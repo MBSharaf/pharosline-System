@@ -12,17 +12,21 @@ import {
 } from 'lucide-react';
 import { GlassCard, MetricRing, StatusBadge } from '../../components/ui/GlassPrimitives';
 import { api, ApiError, type WorkspaceDetail } from '../../lib/api';
+import { LeadsManagerPanel } from '../crm/LeadsManagerPanel';
+import { DealsKanbanPanel } from '../crm/DealsKanbanPanel';
+
+export type WsTab = 'overview' | 'leads' | 'deals' | 'connections' | 'catalog' | 'settings' | 'roadmap';
 
 interface WorkspaceDetailPageProps {
   slug: string;
+  initialTab?: WsTab;
+  onTabChange?: (tab: WsTab) => void;
   onChanged: () => void;
 }
 
-type WsTab = 'overview' | 'settings' | 'catalog' | 'connections' | 'roadmap';
-
-export function WorkspaceDetailPage({ slug, onChanged }: WorkspaceDetailPageProps) {
+export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, onChanged }: WorkspaceDetailPageProps) {
   const [detail, setDetail] = useState<WorkspaceDetail | null>(null);
-  const [activeTab, setActiveTab] = useState<WsTab>('overview');
+  const [activeTab, setActiveTab] = useState<WsTab>(initialTab);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,9 +77,17 @@ export function WorkspaceDetailPage({ slug, onChanged }: WorkspaceDetailPageProp
   }
 
   useEffect(() => {
-    setActiveTab('overview');
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
     load();
   }, [slug]);
+
+  function selectTab(tab: WsTab) {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  }
 
   async function handleSaveSettings(e: FormEvent) {
     e.preventDefault();
@@ -220,16 +232,18 @@ export function WorkspaceDetailPage({ slug, onChanged }: WorkspaceDetailPageProp
         <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--glass-border)] pt-4">
           {(
             [
+              ['leads', `العملاء المحتملين (Leads · ${detail.summary.leadsCount})`],
+              ['deals', `الصفقات (Kanban · ${detail.summary.openDealsCount})`],
+              ['connections', `الحسابات والسوشيال (${detail.connectedAccounts.length})`],
               ['overview', 'نظرة عامة وICP'],
+              ['catalog', `كتالوج الخدمات (${detail.services.length})`],
               ['settings', 'الإعدادات والقانون (PDPL)'],
-              ['catalog', 'كتالوج الخدمات والأسعار'],
-              ['connections', 'حسابات Composio والمنصات'],
-              ['roadmap', 'وحدات المراحل القادمة (2.2–2.10)'],
+              ['roadmap', 'المراحل القادمة (2.3–2.10)'],
             ] as Array<[WsTab, string]>
           ).map(([key, label]) => (
             <button
               key={key}
-              onClick={() => setActiveTab(key)}
+              onClick={() => selectTab(key)}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                 activeTab === key
                   ? 'text-[#121110] shadow'
@@ -252,6 +266,31 @@ export function WorkspaceDetailPage({ slug, onChanged }: WorkspaceDetailPageProp
         <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-semibold text-red-300">
           {error}
         </div>
+      )}
+
+      {activeTab === 'leads' && (
+        <LeadsManagerPanel
+          slug={slug}
+          workspaceId={detail.summary.id}
+          accent={accent}
+          services={detail.services}
+          onDataChanged={async () => {
+            await load();
+            onChanged();
+          }}
+          onJumpToDeals={() => selectTab('deals')}
+        />
+      )}
+
+      {activeTab === 'deals' && (
+        <DealsKanbanPanel
+          slug={slug}
+          accent={accent}
+          onDataChanged={async () => {
+            await load();
+            onChanged();
+          }}
+        />
       )}
 
       {activeTab === 'overview' && (

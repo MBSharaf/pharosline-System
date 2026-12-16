@@ -107,6 +107,7 @@ app.UseMiddleware<WorkspaceResolutionMiddleware>();
 
 app.MapAuthEndpoints();
 app.MapWorkspaceAndVaultEndpoints();
+app.MapCrmEndpoints();
 app.MapHub<LiveHub>("/hubs/live");
 
 // Protect Hangfire Dashboard behind Owner Cookie Auth

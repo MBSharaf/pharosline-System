@@ -22,6 +22,11 @@ public sealed record ExecutiveOverviewDto(
     int ConfiguredCredentialsCount,
     int HealthyCredentialsCount,
     int ConnectedPlatformsCount,
+    int TotalLeadsCount,
+    int OpenDealsCount,
+    decimal OpenPipelineValueEgp,
+    int OverdueFollowUpsCount,
+    int GlobalSuppressionsCount,
     IReadOnlyList<WorkspaceSummaryDto> Workspaces,
     IReadOnlyList<AuditLogDto> RecentAuditLogs,
     DateTimeOffset GeneratedAtUtc);
@@ -35,11 +40,21 @@ public sealed class SystemOpsService(
     {
         var workspaces = await workspaceService.GetAllSummariesAsync(ct);
         var globalPaused = await workspaceService.IsGlobalKillSwitchActiveAsync(ct);
+        var now = clock.UtcNow;
 
         var credStats = await db.IntegrationCredentials
             .AsNoTracking()
             .Select(c => c.Status)
             .ToListAsync(ct);
+
+        var openDeals = await db.Deals
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(d => d.Stage != "ClosedWon" && d.Stage != "ClosedLost")
+            .Select(d => new { d.Value, d.CurrencyCode, d.NextActionAt })
+            .ToListAsync(ct);
+
+        var suppressionsCount = await db.Suppressions.AsNoTracking().CountAsync(ct);
 
         var recentAudits = await db.AuditLogs
             .AsNoTracking()
@@ -55,9 +70,14 @@ public sealed class SystemOpsService(
             credStats.Count,
             credStats.Count(s => s == ConnectionStatuses.Connected),
             workspaces.Sum(w => w.ConnectedAccountsCount),
+            workspaces.Sum(w => w.LeadsCount),
+            openDeals.Count,
+            openDeals.Where(d => d.CurrencyCode == "EGP").Sum(d => d.Value),
+            openDeals.Count(d => d.NextActionAt.HasValue && d.NextActionAt.Value < now),
+            suppressionsCount,
             workspaces,
             recentAudits,
-            clock.UtcNow);
+            now);
     }
 
     public async Task<IReadOnlyList<AuditLogDto>> GetAuditLogsAsync(Guid? workspaceId, int take, CancellationToken ct)

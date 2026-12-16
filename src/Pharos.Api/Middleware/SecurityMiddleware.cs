@@ -68,6 +68,7 @@ public sealed class CsrfHeaderMiddleware(RequestDelegate next)
     {
         if (!SafeMethods.Contains(context.Request.Method) &&
             context.Request.Path.StartsWithSegments("/api") &&
+            !context.Request.Path.StartsWithSegments("/api/public") &&
             !context.Request.Path.StartsWithSegments("/api/auth/setup") &&
             !context.Request.Path.StartsWithSegments("/api/auth/login") &&
             !context.Request.Path.StartsWithSegments("/api/auth/totp/verify-login"))

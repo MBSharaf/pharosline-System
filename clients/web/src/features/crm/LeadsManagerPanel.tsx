@@ -1,0 +1,685 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  Ban,
+  Briefcase,
+  Copy,
+  ExternalLink,
+  FileSpreadsheet,
+  Globe,
+  MessageCircle,
+  Phone,
+  Plus,
+  Search,
+  Upload,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
+import {
+  api,
+  ApiError,
+  type CsvPreviewResult,
+  type LeadDetail,
+  type LeadListItem,
+  type ServiceOffer,
+} from '../../lib/api';
+
+interface LeadsManagerPanelProps {
+  slug: string;
+  workspaceId: string;
+  accent: string;
+  services: ServiceOffer[];
+  onDataChanged: () => void;
+  onJumpToDeals: () => void;
+}
+
+const SAMPLE_CSV: Record<string, string> = {
+  pharosline: `اسم الشركة,القطاع,المدينة,الموقع,الإيميل,الموبايل,فيسبوك,ملاحظات
+مطعم كرم الشام فرع مدينة نصر,مطاعم,القاهرة,https://karamelsham-demo.eg,info@karamelsham-demo.eg,01012345678,https://facebook.com/karamelsham,يحتاج نظام طلبات وبوت واتساب قبل رمضان
+عيادة رويال دنتال,عيادات,الجيزة,https://royaldental-demo.eg,contact@royaldental-demo.eg,+20 111 222 3344,https://facebook.com/royaldental,حجز مواعيد وCRM
+مطعم كرم الشام (مكرر للتجربة),مطاعم,القاهرة,,dup@test.eg,00201012345678,,سيتم اكتشافه كمكرر تلقائياً`,
+  supermalaab: `اسم الشركة,القطاع,المدينة,الموقع,الإيميل,الموبايل,إنستجرام,ملاحظات
+ملعب أرينا التجمع الخامس,ملاعب كرة قدم,القاهرة,,booking@arena5-demo.eg,01022334455,https://instagram.com/arena5,مرشح لبطولة رمضان
+نادي بادل زون الشيخ زايد,ملاعب بادل,الجيزة,,,+20 122 334 4556,https://instagram.com/padelzone,3 ملاعب بادل بدون حجز إلكتروني`,
+  denttag: `اسم الشركة,القطاع,المدينة,الموقع,الإيميل,الموبايل,فيسبوك,ملاحظات
+معمل النور لتركيبات الأسنان,معامل أسنان,القاهرة,,,01055667788,https://facebook.com/alnoorlab,12 فني - مرشح قوي لتجربة 30 يوم
+معمل دلتا كاد كام,معامل أسنان,المنصورة,,lab@deltacad-demo.eg,+20 109 887 7665,,يستخدم شيتات إكسل حالياً`,
+};
+
+export function LeadsManagerPanel({
+  slug,
+  workspaceId,
+  accent,
+  services,
+  onDataChanged,
+  onJumpToDeals,
+}: LeadsManagerPanelProps) {
+  const [leads, setLeads] = useState<LeadListItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [stageFilter, setStageFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Modals / Drawers
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
+  const [selectedLead, setSelectedLead] = useState<LeadDetail | null>(null);
+
+  // Add Lead form
+  const [bizName, setBizName] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [city, setCity] = useState('القاهرة');
+  const [website, setWebsite] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [decisionMaker, setDecisionMaker] = useState('');
+  const [permissionBasis, setPermissionBasis] = useState('None');
+  const [facebookUrl, setFacebookUrl] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [linkedInUrl, setLinkedInUrl] = useState('');
+  const [notes, setNotes] = useState('');
+
+  // CSV Wizard state
+  const [csvText, setCsvText] = useState('');
+  const [csvPreview, setCsvPreview] = useState<CsvPreviewResult | null>(null);
+  const [csvBasis, setCsvBasis] = useState('None');
+  const [csvLoading, setCsvLoading] = useState(false);
+
+  // Quick Deal conversion inside drawer
+  const [dealServiceId, setDealServiceId] = useState('');
+  const [dealValue, setDealValue] = useState('18000');
+
+  async function loadLeads() {
+    setLoading(true);
+    try {
+      const items = await api.listLeads(slug, stageFilter, search);
+      setLeads(items);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذر تحميل العملاء.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadLeads();
+  }, [slug, stageFilter]);
+
+  async function openLead(id: string) {
+    setError(null);
+    const detail = await api.getLeadDetail(slug, id);
+    setSelectedLead(detail);
+    if (services[0]) {
+      setDealServiceId(services[0].id);
+      setDealValue(String(services[0].priceAmount || 18000));
+    }
+  }
+
+  async function handleCreateManual(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    try {
+      await api.createManualLead(slug, {
+        businessName: bizName,
+        industry,
+        city,
+        websiteUrl: website || null,
+        email: email || null,
+        phone: phone || null,
+        whatsApp: phone || null,
+        decisionMakerName: decisionMaker || null,
+        preferredChannel: phone ? 'WhatsAppAssisted' : 'Email',
+        permissionBasis,
+        consentEvidence: 'إدخال يدوي من المالك',
+        facebookUrl: facebookUrl || null,
+        instagramUrl: instagramUrl || null,
+        linkedInUrl: linkedInUrl || null,
+        notes: notes || null,
+        nextAction: 'مراجعة وتأهيل أولي',
+        nextActionAt: new Date(Date.now() + 86400000).toISOString(),
+      });
+      setShowAddModal(false);
+      setBizName('');
+      setIndustry('');
+      setWebsite('');
+      setEmail('');
+      setPhone('');
+      setDecisionMaker('');
+      setFacebookUrl('');
+      setInstagramUrl('');
+      setLinkedInUrl('');
+      setNotes('');
+      setNotice('تمت إضافة العميل المحتمل بنجاح مع فحص التكرار.');
+      await loadLeads();
+      onDataChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذر حفظ العميل.');
+    }
+  }
+
+  function handleCsvFileUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setCsvText(String(reader.result ?? ''));
+    reader.readAsText(file, 'utf-8');
+  }
+
+  async function handlePreviewCsv() {
+    setCsvLoading(true);
+    setError(null);
+    try {
+      const preview = await api.previewCsvImport(slug, csvText);
+      setCsvPreview(preview);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'فشل قراءة ملف CSV.');
+    } finally {
+      setCsvLoading(false);
+    }
+  }
+
+  async function handleCommitCsv() {
+    setCsvLoading(true);
+    setError(null);
+    try {
+      const res = await api.commitCsvImport(slug, csvText, csvBasis, 'استيراد CSV من لوحة التحكم');
+      setShowCsvModal(false);
+      setCsvPreview(null);
+      setCsvText('');
+      setNotice(
+        `تم استيراد ${res.importedCount} عميل جديد بنجاح (تخطي ${res.skippedDuplicates} مكرر، ${res.skippedSuppressed} ممنوع، ${res.skippedInvalid} غير مكتمل).`
+      );
+      await loadLeads();
+      onDataChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'فشل استيراد CSV.');
+    } finally {
+      setCsvLoading(false);
+    }
+  }
+
+  async function handleConvertToDeal(lead: LeadDetail) {
+    setError(null);
+    try {
+      await api.createDeal(slug, {
+        leadId: lead.summary.id,
+        serviceOfferId: dealServiceId || null,
+        title: `صفقة — ${lead.summary.businessName}`,
+        value: Number(dealValue) || 0,
+        currencyCode: 'EGP',
+        nextAction: 'أول تواصل وعرض مقترح',
+        nextActionAt: new Date(Date.now() + 86400000).toISOString(),
+      });
+      setNotice(`تم تحويل "${lead.summary.businessName}" إلى صفقة جديدة في Kanban!`);
+      await openLead(lead.summary.id);
+      onDataChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذر إنشاء الصفقة.');
+    }
+  }
+
+  async function handleSuppressContact(channel: string, value: string) {
+    await api.addSuppression(channel, value, 'تمت الإضافة من بطاقة العميل', workspaceId);
+    setNotice('تمت إضافة وسيلة التواصل لقائمة المنع العالمية (SHA-256 Hash) لجميع المشاريع الثلاثة.');
+    if (selectedLead) await openLead(selectedLead.summary.id);
+    await loadLeads();
+    onDataChanged();
+  }
+
+  const webFormEndpoint = `${window.location.origin}/api/public/w/${slug}/lead-form`;
+
+  return (
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <GlassCard className="p-4">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && loadLeads()}
+                placeholder="بحث بالاسم، القطاع، المدينة، أو الدومين..."
+                className="pharos-input w-full rounded-xl py-2 pe-3 ps-9 text-xs"
+              />
+            </div>
+            <select
+              value={stageFilter}
+              onChange={(e) => setStageFilter(e.target.value)}
+              className="pharos-input rounded-xl px-3 py-2 text-xs"
+            >
+              <option value="all">كل المراحل</option>
+              <option value="Discovered">Discovered (جديد)</option>
+              <option value="PendingOwner">PendingOwner (≤ 50%)</option>
+              <option value="Pitching">Pitching</option>
+              <option value="Contacted">Contacted</option>
+              <option value="Replied">Replied</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <button onClick={loadLeads} className="glass-pill rounded-xl px-3.5 py-2 text-xs font-bold">
+              بحث
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(webFormEndpoint);
+                setNotice(`تم نسخ رابط WebForm العام لهذه المساحة: ${webFormEndpoint}`);
+              }}
+              className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+              title={webFormEndpoint}
+            >
+              <Copy className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+              رابط فورم الموقع
+            </button>
+            <button
+              onClick={() => {
+                setCsvText(SAMPLE_CSV[slug] ?? SAMPLE_CSV.pharosline);
+                setCsvPreview(null);
+                setShowCsvModal(true);
+              }}
+              className="glass-pill flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
+              استيراد CSV
+            </button>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[#121110] shadow"
+              style={{ backgroundColor: accent }}
+            >
+              <UserPlus className="h-4 w-4" />
+              إضافة Lead يدوياً
+            </button>
+          </div>
+        </div>
+      </GlassCard>
+
+      {notice && (
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-300">
+          {notice}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-semibold text-red-300">
+          {error}
+        </div>
+      )}
+
+      {/* Leads Table */}
+      <GlassCard>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-base font-bold">قائمة العملاء المحتملين ({leads.length})</h3>
+          <span className="text-xs text-[var(--text-muted)]">انقر على أي عميل لفتح البطاقة الكاملة والروابط والتحويل لصفقة</span>
+        </div>
+
+        {loading ? (
+          <div className="py-10 text-center text-xs text-[var(--text-muted)]">جاري التحميل...</div>
+        ) : leads.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-10 text-center">
+            <p className="text-sm font-bold">لا يوجد عملاء محتملون في هذه المساحة بعد</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              أضف أول Lead يدوياً أو اضغط «استيراد CSV» (يحتوي على عينة مصرية جاهزة للتجربة الفورية).
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead>
+                <tr className="border-b border-[var(--glass-border)] text-[var(--text-muted)]">
+                  <th className="py-2.5 text-start font-semibold">الشركة / النشاط</th>
+                  <th className="py-2.5 text-start font-semibold">القطاع والمدينة</th>
+                  <th className="py-2.5 text-start font-semibold">التواصل</th>
+                  <th className="py-2.5 text-start font-semibold">أساس التواصل</th>
+                  <th className="py-2.5 text-start font-semibold">المرحلة</th>
+                  <th className="py-2.5 text-start font-semibold">المصدر</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--glass-border)]">
+                {leads.map((l) => (
+                  <tr
+                    key={l.id}
+                    onClick={() => openLead(l.id)}
+                    className="cursor-pointer transition hover:bg-[var(--glass-surface-subtle)]"
+                  >
+                    <td className="py-3">
+                      <div className="flex items-center gap-2 font-bold">
+                        <span>{l.businessName}</span>
+                        {l.hasSuppressedContact && <StatusBadge status="Error" label="ممنوع" />}
+                      </div>
+                      {l.websiteDomain && (
+                        <div className="ltr-value text-[11px] text-[var(--text-muted)]">{l.websiteDomain}</div>
+                      )}
+                    </td>
+                    <td className="py-3 text-[var(--text-secondary)]">
+                      <div>{l.industry}</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">{l.city}</div>
+                    </td>
+                    <td className="ltr-value py-3 text-[11px] text-[var(--text-secondary)]">
+                      {l.primaryPhone && <div>{l.primaryPhone}</div>}
+                      {l.primaryEmail && <div className="text-[var(--text-muted)]">{l.primaryEmail}</div>}
+                    </td>
+                    <td className="py-3">
+                      <StatusBadge
+                        status={l.activePermissionBasis === 'ExplicitConsent' ? 'Connected' : 'NotConnected'}
+                        label={l.activePermissionBasis}
+                      />
+                    </td>
+                    <td className="py-3">
+                      <span className="ltr-value rounded-lg border border-[var(--glass-border)] px-2 py-0.5 text-[11px] font-semibold">
+                        {l.stage}
+                      </span>
+                    </td>
+                    <td className="ltr-value py-3 text-[11px] text-[var(--text-muted)]">{l.sourceType}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </GlassCard>
+
+      {/* Enriched Lead Profile Drawer */}
+      {selectedLead && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
+          <div className="glass-panel-strong h-full w-full max-w-xl overflow-y-auto p-6">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--glass-border)] pb-4">
+              <div>
+                <h3 className="text-xl font-extrabold">{selectedLead.summary.businessName}</h3>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {selectedLead.summary.industry} · {selectedLead.summary.city} ·{' '}
+                  <span className="ltr-value">{selectedLead.dedupeKey}</span>
+                </p>
+              </div>
+              <button onClick={() => setSelectedLead(null)} className="glass-pill rounded-xl p-2">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-5 text-xs">
+              {/* Clickable Links */}
+              <div>
+                <h4 className="mb-2 font-bold">الروابط المباشرة والسوشيال ميديا</h4>
+                <div className="flex flex-wrap gap-2">
+                  {selectedLead.links.map((lk) => (
+                    <a
+                      key={lk.id}
+                      href={lk.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold hover:border-[var(--pharos-amber)]"
+                    >
+                      <Globe className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                      <span>{lk.label}</span>
+                      <ExternalLink className="h-3 w-3 text-[var(--text-muted)]" />
+                    </a>
+                  ))}
+                  {selectedLead.summary.primaryWhatsApp && (
+                    <a
+                      href={`https://wa.me/${selectedLead.summary.primaryWhatsApp.replace(/[^\d]/g, '')}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-bold text-emerald-300"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <span>فتح واتساب (مُساعَد)</span>
+                    </a>
+                  )}
+                  {selectedLead.summary.primaryPhone && (
+                    <a
+                      href={`tel:${selectedLead.summary.primaryPhone}`}
+                      className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold"
+                    >
+                      <Phone className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                      <span className="ltr-value">{selectedLead.summary.primaryPhone}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Contacts & PDPL Permission Basis */}
+              <div>
+                <h4 className="mb-2 font-bold">جهات الاتصال وأسس التواصل القانونية (PDPL)</h4>
+                <div className="space-y-2">
+                  {selectedLead.contacts.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="ltr-value font-bold">{c.value}</span>
+                          <span className="rounded bg-black/25 px-1.5 py-0.5 text-[10px]">{c.channel}</span>
+                          {c.personName && <span className="text-[11px] text-[var(--pharos-amber)]">({c.personName})</span>}
+                        </div>
+                        <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                          الأساس: <span className="ltr-value font-semibold">{c.activePermissionBasis}</span>
+                          {c.permissionEvidence ? ` — ${c.permissionEvidence}` : ''}
+                        </div>
+                      </div>
+                      {c.isSuppressed ? (
+                        <StatusBadge status="Error" label="مدرج بالمنع العالمي" />
+                      ) : (
+                        <button
+                          onClick={() => handleSuppressContact(c.channel, c.value)}
+                          className="flex items-center gap-1 rounded-xl border border-red-500/30 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10"
+                        >
+                          <Ban className="h-3 w-3" />
+                          منع عالمياً
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {selectedLead.notes && (
+                <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+                  <div className="mb-1 font-bold">ملاحظات</div>
+                  <p className="text-[var(--text-secondary)]">{selectedLead.notes}</p>
+                </div>
+              )}
+
+              {/* Convert to Deal */}
+              <div className="rounded-2xl border border-[var(--pharos-amber)]/30 bg-[var(--pharos-amber-soft)] p-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 font-bold">
+                    <Briefcase className="h-4 w-4 text-[var(--pharos-amber)]" />
+                    تحويل هذا العميل إلى صفقة (CRM Kanban)
+                  </span>
+                  {selectedLead.deals.length > 0 && (
+                    <button onClick={onJumpToDeals} className="underline">
+                      عرض الصفقات ({selectedLead.deals.length})
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <select
+                    value={dealServiceId}
+                    onChange={(e) => {
+                      setDealServiceId(e.target.value);
+                      const match = services.find((s) => s.id === e.target.value);
+                      if (match) setDealValue(String(match.priceAmount));
+                    }}
+                    className="pharos-input rounded-xl px-3 py-2"
+                  >
+                    <option value="">اختر الخدمة/الباقة</option>
+                    {services.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.nameAr} ({s.priceAmount.toLocaleString()} {s.currencyCode})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    value={dealValue}
+                    onChange={(e) => setDealValue(e.target.value)}
+                    placeholder="قيمة الصفقة (EGP)"
+                    className="pharos-input ltr-value rounded-xl px-3 py-2"
+                  />
+                </div>
+                <button
+                  onClick={() => handleConvertToDeal(selectedLead)}
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-bold text-[#121110]"
+                  style={{ backgroundColor: accent }}
+                >
+                  <Plus className="h-4 w-4" />
+                  إنشاء صفقة وبدء المتابعة
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Manual Lead Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+          <div className="glass-panel-strong max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-extrabold">إضافة عميل محتمل (Lead) يدوياً</h3>
+              <button onClick={() => setShowAddModal(false)} className="glass-pill rounded-xl p-1.5">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateManual} className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+              <input required value={bizName} onChange={(e) => setBizName(e.target.value)} placeholder="اسم الشركة / المعمل / الملعب *" className="pharos-input rounded-xl px-3 py-2.5 sm:col-span-2" />
+              <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="القطاع (مطاعم، معامل أسنان، ملاعب...)" className="pharos-input rounded-xl px-3 py-2.5" />
+              <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="المدينة" className="pharos-input rounded-xl px-3 py-2.5" />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="الموبايل / واتساب (مثال: 01017300040)" className="pharos-input ltr-value rounded-xl px-3 py-2.5" />
+              <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="الإيميل (اختياري)" className="pharos-input ltr-value rounded-xl px-3 py-2.5" />
+              <input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="الموقع الإلكتروني (https://...)" className="pharos-input ltr-value rounded-xl px-3 py-2.5" />
+              <input value={decisionMaker} onChange={(e) => setDecisionMaker(e.target.value)} placeholder="اسم صاحب القرار (يدوي فقط — لا يُرسل للـ AI)" className="pharos-input rounded-xl px-3 py-2.5" />
+              <input value={facebookUrl} onChange={(e) => setFacebookUrl(e.target.value)} placeholder="رابط فيسبوك" className="pharos-input ltr-value rounded-xl px-3 py-2.5" />
+              <input value={instagramUrl} onChange={(e) => setInstagramUrl(e.target.value)} placeholder="رابط إنستجرام" className="pharos-input ltr-value rounded-xl px-3 py-2.5" />
+              <input value={linkedInUrl} onChange={(e) => setLinkedInUrl(e.target.value)} placeholder="رابط لينكدإن" className="pharos-input ltr-value rounded-xl px-3 py-2.5" />
+              <select value={permissionBasis} onChange={(e) => setPermissionBasis(e.target.value)} className="pharos-input rounded-xl px-3 py-2.5">
+                <option value="None">أساس التواصل: غير محدد (None)</option>
+                <option value="InboundInitiated">العميل تواصل معنا أولاً (Inbound)</option>
+                <option value="ExplicitConsent">موافقة صريحة (ExplicitConsent)</option>
+                <option value="ExistingRelationship">علاقة قائمة (ExistingRelationship)</option>
+                <option value="CorporateChannel">قناة شركة عامة (CorporateChannel)</option>
+              </select>
+              <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="ملاحظات..." className="pharos-input rounded-xl p-3 sm:col-span-2" />
+              <button type="submit" className="rounded-2xl py-3 font-bold text-[#121110] sm:col-span-2" style={{ backgroundColor: accent }}>
+                حفظ العميل المحتمل
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CSV Import Wizard Modal */}
+      {showCsvModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+          <div className="glass-panel-strong max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-lg font-extrabold">
+                <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
+                استيراد عملاء عبر CSV (معاينة ذكية + منع التكرار + تطبيع أرقام مصر)
+              </h3>
+              <button onClick={() => setShowCsvModal(false)} className="glass-pill rounded-xl p-1.5">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 font-bold">
+                  <Upload className="h-4 w-4 text-[var(--pharos-amber)]" />
+                  رفع ملف CSV (UTF-8)
+                  <input type="file" accept=".csv,text/csv" onChange={handleCsvFileUpload} className="hidden" />
+                </label>
+                <select value={csvBasis} onChange={(e) => setCsvBasis(e.target.value)} className="pharos-input rounded-xl px-3 py-2">
+                  <option value="None">أساس التواصل: None</option>
+                  <option value="ExplicitConsent">ExplicitConsent</option>
+                  <option value="ExistingRelationship">ExistingRelationship</option>
+                  <option value="CorporateChannel">CorporateChannel</option>
+                </select>
+                <button
+                  onClick={handlePreviewCsv}
+                  disabled={csvLoading || !csvText.trim()}
+                  className="rounded-xl px-4 py-2 font-bold text-[#121110]"
+                  style={{ backgroundColor: accent }}
+                >
+                  {csvLoading ? 'جاري الفحص...' : 'معاينة وكشف التكرار'}
+                </button>
+              </div>
+
+              <textarea
+                rows={6}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                placeholder="الصق بيانات CSV هنا (يدعم الأعمدة العربية والإنجليزية)..."
+                className="pharos-input ltr-value w-full rounded-2xl p-3 font-mono text-[11px]"
+              />
+
+              {csvPreview && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="glass-pill rounded-xl p-3 text-center">
+                      <div className="ltr-value text-lg font-extrabold text-emerald-400">{csvPreview.validCount}</div>
+                      <div className="text-[11px]">صالح للاستيراد</div>
+                    </div>
+                    <div className="glass-pill rounded-xl p-3 text-center">
+                      <div className="ltr-value text-lg font-extrabold text-amber-400">{csvPreview.duplicateCount}</div>
+                      <div className="text-[11px]">مكرر (سيتم تخطيه)</div>
+                    </div>
+                    <div className="glass-pill rounded-xl p-3 text-center">
+                      <div className="ltr-value text-lg font-extrabold text-red-400">{csvPreview.suppressedCount}</div>
+                      <div className="text-[11px]">ممنوع عالمياً</div>
+                    </div>
+                    <div className="glass-pill rounded-xl p-3 text-center">
+                      <div className="ltr-value text-lg font-extrabold text-[var(--text-muted)]">{csvPreview.invalidCount}</div>
+                      <div className="text-[11px]">غير مكتمل</div>
+                    </div>
+                  </div>
+
+                  <div className="max-h-52 overflow-y-auto rounded-2xl border border-[var(--glass-border)]">
+                    <table className="w-full text-start text-[11px]">
+                      <thead className="bg-black/20 text-[var(--text-muted)]">
+                        <tr>
+                          <th className="p-2">#</th>
+                          <th className="p-2">الشركة</th>
+                          <th className="p-2">الهاتف المطبّع</th>
+                          <th className="p-2">الحالة</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--glass-border)]">
+                        {csvPreview.rows.slice(0, 50).map((r) => (
+                          <tr key={r.rowNumber}>
+                            <td className="ltr-value p-2">{r.rowNumber}</td>
+                            <td className="p-2 font-semibold">{r.businessName || '—'}</td>
+                            <td className="ltr-value p-2">{r.normalizedPhone ?? '—'}</td>
+                            <td className="p-2">
+                              <StatusBadge
+                                status={r.status === 'Valid' ? 'Connected' : r.status === 'Suppressed' ? 'Error' : 'Warning'}
+                                label={r.issue ?? 'جاهز'}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <button
+                    onClick={handleCommitCsv}
+                    disabled={csvLoading || csvPreview.validCount === 0}
+                    className="w-full rounded-2xl bg-emerald-500 py-3 font-bold text-[#121110] disabled:opacity-50"
+                  >
+                    تأكيد استيراد {csvPreview.validCount} عميل صالح الآن
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

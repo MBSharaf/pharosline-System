@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Pharos.Application.Auth;
 using Pharos.Application.Common;
+using Pharos.Application.Crm;
 using Pharos.Application.Integrations;
 using Pharos.Application.Ops;
 using Pharos.Application.Workspaces;
@@ -106,6 +107,8 @@ public static class DependencyInjection
         services.AddScoped<WorkspaceService>();
         services.AddScoped<VaultService>();
         services.AddScoped<SystemOpsService>();
+        services.AddScoped<LeadService>();
+        services.AddScoped<DealService>();
 
         return services;
     }

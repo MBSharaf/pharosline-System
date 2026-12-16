@@ -20,7 +20,9 @@ public sealed record WorkspaceSummaryDto(
     bool CorporateOutreachEnabled,
     int ConnectedAccountsCount,
     int ActiveServicesCount,
-    decimal MonthlyBudgetCapUsd);
+    decimal MonthlyBudgetCapUsd,
+    int LeadsCount = 0,
+    int OpenDealsCount = 0);
 
 public sealed record WorkspaceDetailDto(
     WorkspaceSummaryDto Summary,
@@ -147,6 +149,21 @@ public sealed class WorkspaceService(
             .Where(b => b.Period == "Monthly")
             .ToDictionaryAsync(b => b.WorkspaceId, b => b.LimitUsd, ct);
 
+        var leadCounts = await db.Leads
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .GroupBy(l => l.WorkspaceId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
+        var openDealCounts = await db.Deals
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(d => d.Stage != "ClosedWon" && d.Stage != "ClosedLost")
+            .GroupBy(d => d.WorkspaceId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
         return workspaces.Select(w =>
         {
             settingsMap.TryGetValue(w.Id, out var s);
@@ -163,7 +180,9 @@ public sealed class WorkspaceService(
                 s?.CorporateOutreachEnabled ?? false,
                 connectedCounts.GetValueOrDefault(w.Id),
                 serviceCounts.GetValueOrDefault(w.Id),
-                monthlyBudgets.GetValueOrDefault(w.Id));
+                monthlyBudgets.GetValueOrDefault(w.Id),
+                leadCounts.GetValueOrDefault(w.Id),
+                openDealCounts.GetValueOrDefault(w.Id));
         }).ToList();
     }
 

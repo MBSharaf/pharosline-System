@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Pharos.Domain.Auth;
+using Pharos.Domain.Crm;
 using Pharos.Domain.Integrations;
 using Pharos.Domain.Ops;
 using Pharos.Domain.Workspaces;
@@ -80,6 +81,16 @@ public interface IAppDbContext
     DbSet<IntegrationCredential> IntegrationCredentials { get; }
     DbSet<ConnectedAccount> ConnectedAccounts { get; }
     DbSet<LeadSourceConfig> LeadSourceConfigs { get; }
+    DbSet<Lead> Leads { get; }
+    DbSet<LeadContact> LeadContacts { get; }
+    DbSet<ContactPermission> ContactPermissions { get; }
+    DbSet<LeadLink> LeadLinks { get; }
+    DbSet<LeadFact> LeadFacts { get; }
+    DbSet<Suppression> Suppressions { get; }
+    DbSet<Deal> Deals { get; }
+    DbSet<DealStageHistory> DealStageHistories { get; }
+    DbSet<DealOutcome> DealOutcomes { get; }
+    DbSet<DealActivity> DealActivities { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<SystemSetting> SystemSettings { get; }
 

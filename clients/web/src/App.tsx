@@ -1,32 +1,39 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Ban,
   Bell,
+  Briefcase,
   Compass,
   Globe,
   KeyRound,
   LayoutDashboard,
+  Link2,
   LogOut,
   Menu,
   Moon,
   Radio,
   ShieldAlert,
+  SlidersHorizontal,
   Sun,
+  Users,
   X,
 } from 'lucide-react';
 import { api, type AuthBootstrap, type ExecutiveOverview, type LiveOpsAlert, type OwnerProfile } from './lib/api';
 import { useLiveHub } from './lib/realtime';
 import { AuthGate } from './features/auth/AuthGate';
 import { ExecutiveOverviewPage } from './features/overview/ExecutiveOverviewPage';
-import { WorkspaceDetailPage } from './features/workspaces/WorkspaceDetailPage';
+import { WorkspaceDetailPage, type WsTab } from './features/workspaces/WorkspaceDetailPage';
 import { VaultSettingsPage } from './features/settings/VaultSettingsPage';
+import { SuppressionsPanel } from './features/crm/SuppressionsPanel';
 import { GlassCard } from './components/ui/GlassPrimitives';
 
 type NavView =
   | { kind: 'overview' }
   | { kind: 'pending' }
   | { kind: 'marketing-hub' }
+  | { kind: 'suppressions' }
   | { kind: 'settings' }
-  | { kind: 'workspace'; slug: string };
+  | { kind: 'workspace'; slug: string; tab: WsTab };
 
 export function App() {
   const [bootstrap, setBootstrap] = useState<AuthBootstrap | null>(null);
@@ -147,7 +154,8 @@ export function App() {
             { id: 'overview', labelAr: 'الرئيسية', labelEn: 'Executive Overview', icon: LayoutDashboard, nav: { kind: 'overview' } as NavView },
             { id: 'pending', labelAr: 'بانتظار قرارك (≤50%)', labelEn: 'Pending Decisions', icon: Bell, nav: { kind: 'pending' } as NavView },
             { id: 'marketing-hub', labelAr: 'Marketing Hub الموحد', labelEn: 'Marketing Hub', icon: Compass, nav: { kind: 'marketing-hub' } as NavView },
-            { id: 'settings', labelAr: 'الإعدادات والخزنة', labelEn: 'Settings & Vault', icon: KeyRound, nav: { kind: 'settings' } as NavView },
+            { id: 'suppressions', labelAr: 'قائمة المنع (PDPL)', labelEn: 'Global Suppressions', icon: Ban, nav: { kind: 'suppressions' } as NavView },
+            { id: 'settings', labelAr: 'الإعدادات والخزنة (APIs)', labelEn: 'Settings & Vault', icon: KeyRound, nav: { kind: 'settings' } as NavView },
           ].map((item) => {
             const Icon = item.icon;
             const active = view.kind === item.nav.kind;
@@ -171,36 +179,69 @@ export function App() {
           })}
         </nav>
 
-        {/* Isolated Workspaces */}
-        <nav className="space-y-1.5">
+        {/* Isolated Workspaces with Direct Module Sub-Nav */}
+        <nav className="space-y-2">
           <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
             {lang === 'ar' ? 'المساحات المعزولة (3)' : 'Isolated Workspaces'}
           </div>
           {(overview?.workspaces ?? []).map((ws) => {
             const active = view.kind === 'workspace' && view.slug === ws.slug;
             return (
-              <button
-                key={ws.id}
-                onClick={() => {
-                  setView({ kind: 'workspace', slug: ws.slug });
-                  setMobileNavOpen(false);
-                }}
-                className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-bold transition ${
-                  active
-                    ? 'border-transparent text-[#121110] shadow'
-                    : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--glass-border)] hover:bg-[var(--glass-surface-subtle)] hover:text-[var(--text-primary)]'
-                }`}
-                style={active ? { backgroundColor: ws.accentHex } : undefined}
-              >
-                <div className="flex items-center gap-2.5 truncate">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: active ? '#121110' : ws.accentHex }}
-                  />
-                  <span className="truncate">{lang === 'ar' ? ws.nameAr : ws.nameEn}</span>
-                </div>
-                {ws.sendingPaused && <ShieldAlert className="h-3.5 w-3.5 text-red-400" />}
-              </button>
+              <div key={ws.id} className="space-y-1">
+                <button
+                  onClick={() => {
+                    setView({ kind: 'workspace', slug: ws.slug, tab: 'leads' });
+                    setMobileNavOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs font-bold transition ${
+                    active
+                      ? 'border-transparent text-[#121110] shadow'
+                      : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--glass-border)] hover:bg-[var(--glass-surface-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                  style={active ? { backgroundColor: ws.accentHex } : undefined}
+                >
+                  <div className="flex items-center gap-2.5 truncate">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: active ? '#121110' : ws.accentHex }}
+                    />
+                    <span className="truncate">{lang === 'ar' ? ws.nameAr : ws.nameEn}</span>
+                  </div>
+                  {ws.sendingPaused && <ShieldAlert className="h-3.5 w-3.5 text-red-400" />}
+                </button>
+
+                {active && (
+                  <div className="ms-3 space-y-0.5 border-s border-[var(--glass-border)] ps-2.5">
+                    {(
+                      [
+                        ['leads', 'الـ Leads', Users],
+                        ['deals', 'الصفقات (Kanban)', Briefcase],
+                        ['connections', 'الحسابات والسوشيال', Link2],
+                        ['settings', 'الإعدادات وPDPL', SlidersHorizontal],
+                      ] as Array<[WsTab, string, typeof Users]>
+                    ).map(([tabKey, label, Icon]) => {
+                      const tabActive = view.kind === 'workspace' && view.tab === tabKey;
+                      return (
+                        <button
+                          key={tabKey}
+                          onClick={() => {
+                            setView({ kind: 'workspace', slug: ws.slug, tab: tabKey });
+                            setMobileNavOpen(false);
+                          }}
+                          className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                            tabActive
+                              ? 'bg-[var(--glass-surface-subtle)] text-[var(--text-primary)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" style={tabActive ? { color: ws.accentHex } : undefined} />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
@@ -316,15 +357,22 @@ export function App() {
               <ExecutiveOverviewPage
                 overview={overview}
                 liveAlerts={liveAlerts}
-                onSelectWorkspace={(slug) => setView({ kind: 'workspace', slug })}
+                onSelectWorkspace={(slug, tab) => setView({ kind: 'workspace', slug, tab: tab ?? 'leads' })}
                 onOpenVault={() => setView({ kind: 'settings' })}
                 onToggleGlobalKillSwitch={handleToggleGlobalKillSwitch}
               />
             )}
 
             {view.kind === 'workspace' && (
-              <WorkspaceDetailPage slug={view.slug} onChanged={loadOverview} />
+              <WorkspaceDetailPage
+                slug={view.slug}
+                initialTab={view.tab}
+                onTabChange={(tab) => setView({ kind: 'workspace', slug: view.slug, tab })}
+                onChanged={loadOverview}
+              />
             )}
+
+            {view.kind === 'suppressions' && <SuppressionsPanel onChanged={loadOverview} />}
 
             {view.kind === 'settings' && overview && (
               <VaultSettingsPage

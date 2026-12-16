@@ -30,6 +30,8 @@ export interface WorkspaceSummary {
   connectedAccountsCount: number;
   activeServicesCount: number;
   monthlyBudgetCapUsd: number;
+  leadsCount: number;
+  openDealsCount: number;
 }
 
 export interface WorkspaceSettings {
@@ -147,9 +149,152 @@ export interface ExecutiveOverview {
   configuredCredentialsCount: number;
   healthyCredentialsCount: number;
   connectedPlatformsCount: number;
+  totalLeadsCount: number;
+  openDealsCount: number;
+  openPipelineValueEgp: number;
+  overdueFollowUpsCount: number;
+  globalSuppressionsCount: number;
   workspaces: WorkspaceSummary[];
   recentAuditLogs: AuditLogItem[];
   generatedAtUtc: string;
+}
+
+export interface LeadContact {
+  id: string;
+  kind: string;
+  channel: string;
+  value: string;
+  personName: string | null;
+  isSuppressed: boolean;
+  activePermissionBasis: string;
+  permissionEvidence: string | null;
+  permissionGrantedAt: string | null;
+}
+
+export interface LeadLink {
+  id: string;
+  platform: string;
+  url: string;
+  label: string;
+}
+
+export interface LeadFact {
+  id: string;
+  factType: string;
+  value: string;
+  sourceUrl: string;
+  sourceName: string;
+  collectedAt: string;
+}
+
+export interface LeadListItem {
+  id: string;
+  workspaceId: string;
+  businessName: string;
+  industry: string;
+  city: string;
+  websiteUrl: string | null;
+  websiteDomain: string | null;
+  sourceType: string;
+  preferredChannel: string;
+  stage: string;
+  currentScore: number | null;
+  primaryEmail: string | null;
+  primaryPhone: string | null;
+  primaryWhatsApp: string | null;
+  activePermissionBasis: string;
+  hasSuppressedContact: boolean;
+  nextAction: string | null;
+  nextActionAt: string | null;
+  linksCount: number;
+  createdAt: string;
+}
+
+export interface DealSummary {
+  id: string;
+  leadId: string;
+  leadBusinessName: string;
+  serviceOfferId: string | null;
+  title: string;
+  stage: string;
+  value: number;
+  currencyCode: string;
+  nextAction: string | null;
+  nextActionAt: string | null;
+  isOverdue: boolean;
+  createdAt: string;
+}
+
+export interface DealOutcome {
+  result: string;
+  industry: string;
+  persuasionApproach: string;
+  budgetRange: string;
+  finalValue: number;
+  lossReason: string | null;
+  closedAt: string;
+}
+
+export interface DealActivity {
+  id: string;
+  activityType: string;
+  summary: string;
+  actor: string;
+  occurredAt: string;
+}
+
+export interface DealDetail {
+  summary: DealSummary;
+  outcome: DealOutcome | null;
+  activities: DealActivity[];
+}
+
+export interface LeadDetail {
+  summary: LeadListItem;
+  notes: string | null;
+  dedupeKey: string;
+  contacts: LeadContact[];
+  links: LeadLink[];
+  facts: LeadFact[];
+  deals: DealSummary[];
+}
+
+export interface CsvPreviewRow {
+  rowNumber: number;
+  businessName: string;
+  industry: string;
+  city: string;
+  normalizedPhone: string | null;
+  email: string | null;
+  websiteDomain: string | null;
+  dedupeKey: string;
+  status: 'Valid' | 'DuplicateInCsv' | 'DuplicateInDb' | 'Suppressed' | 'Invalid';
+  issue: string | null;
+}
+
+export interface CsvPreviewResult {
+  totalRows: number;
+  validCount: number;
+  duplicateCount: number;
+  suppressedCount: number;
+  invalidCount: number;
+  rows: CsvPreviewRow[];
+}
+
+export interface CsvCommitResult {
+  importedCount: number;
+  skippedDuplicates: number;
+  skippedSuppressed: number;
+  skippedInvalid: number;
+}
+
+export interface SuppressionItem {
+  id: string;
+  channel: string;
+  normalizedHash: string;
+  reason: string;
+  sourceWorkspaceId: string | null;
+  createdAt: string;
 }
 
 export interface LiveOpsAlert {
@@ -308,4 +453,100 @@ export const api = {
     request<ConnectedAccount>(`/api/w/${slug}/accounts/${id}/confirm`, { method: 'POST' }),
   disconnectAccount: (slug: string, id: string) =>
     request<{ disconnected: boolean }>(`/api/w/${slug}/accounts/${id}/disconnect`, { method: 'POST' }),
+
+  // Phase 2.2: CRM Leads, CSV, Deals & Global Suppressions
+  listLeads: (slug: string, stage?: string, search?: string) => {
+    const params = new URLSearchParams();
+    if (stage && stage !== 'all') params.set('stage', stage);
+    if (search) params.set('search', search);
+    const qs = params.toString();
+    return request<LeadListItem[]>(`/api/w/${slug}/leads${qs ? `?${qs}` : ''}`);
+  },
+  getLeadDetail: (slug: string, id: string) => request<LeadDetail>(`/api/w/${slug}/leads/${id}`),
+  createManualLead: (
+    slug: string,
+    payload: {
+      businessName: string;
+      industry: string;
+      city: string;
+      websiteUrl: string | null;
+      email: string | null;
+      phone: string | null;
+      whatsApp: string | null;
+      decisionMakerName: string | null;
+      preferredChannel: string;
+      permissionBasis: string;
+      consentEvidence: string | null;
+      facebookUrl: string | null;
+      instagramUrl: string | null;
+      linkedInUrl: string | null;
+      notes: string | null;
+      nextAction: string | null;
+      nextActionAt: string | null;
+    }
+  ) => request<LeadListItem>(`/api/w/${slug}/leads`, { method: 'POST', body: JSON.stringify(payload) }),
+  previewCsvImport: (slug: string, csvText: string) =>
+    request<CsvPreviewResult>(`/api/w/${slug}/leads/import-csv/preview`, {
+      method: 'POST',
+      body: JSON.stringify({ csvText, defaultPermissionBasis: 'None', consentEvidence: null }),
+    }),
+  commitCsvImport: (slug: string, csvText: string, defaultPermissionBasis: string, consentEvidence: string) =>
+    request<CsvCommitResult>(`/api/w/${slug}/leads/import-csv/commit`, {
+      method: 'POST',
+      body: JSON.stringify({ csvText, defaultPermissionBasis, consentEvidence }),
+    }),
+  updateLeadStage: (slug: string, id: string, stage: string) =>
+    request<{ updated: boolean }>(`/api/w/${slug}/leads/${id}/stage`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stage }),
+    }),
+  addLeadLink: (slug: string, id: string, platform: string, url: string, label: string) =>
+    request<LeadLink>(`/api/w/${slug}/leads/${id}/links`, {
+      method: 'POST',
+      body: JSON.stringify({ platform, url, label }),
+    }),
+
+  listDeals: (slug: string) => request<DealSummary[]>(`/api/w/${slug}/deals`),
+  getDealDetail: (slug: string, id: string) => request<DealDetail>(`/api/w/${slug}/deals/${id}`),
+  createDeal: (
+    slug: string,
+    payload: {
+      leadId: string;
+      serviceOfferId: string | null;
+      title: string;
+      value: number;
+      currencyCode: string;
+      nextAction: string | null;
+      nextActionAt: string | null;
+    }
+  ) => request<DealSummary>(`/api/w/${slug}/deals`, { method: 'POST', body: JSON.stringify(payload) }),
+  moveDealStage: (slug: string, id: string, toStage: string, note?: string) =>
+    request<DealSummary>(`/api/w/${slug}/deals/${id}/stage`, {
+      method: 'PATCH',
+      body: JSON.stringify({ toStage, note }),
+    }),
+  closeDeal: (
+    slug: string,
+    id: string,
+    payload: {
+      won: boolean;
+      industry: string;
+      persuasionApproach: string;
+      budgetRange: string;
+      finalValue: number;
+      lossReason: string | null;
+    }
+  ) => request<DealOutcome>(`/api/w/${slug}/deals/${id}/close`, { method: 'POST', body: JSON.stringify(payload) }),
+  addDealActivity: (slug: string, id: string, activityType: string, summary: string) =>
+    request<DealActivity>(`/api/w/${slug}/deals/${id}/activities`, {
+      method: 'POST',
+      body: JSON.stringify({ activityType, summary }),
+    }),
+
+  listSuppressions: () => request<SuppressionItem[]>('/api/suppressions'),
+  addSuppression: (channel: string, value: string, reason: string, sourceWorkspaceId?: string) =>
+    request<SuppressionItem>('/api/suppressions', {
+      method: 'POST',
+      body: JSON.stringify({ channel, value, reason, sourceWorkspaceId: sourceWorkspaceId ?? null }),
+    }),
 };

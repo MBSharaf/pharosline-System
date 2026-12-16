@@ -1,11 +1,12 @@
-import { Activity, ArrowUpLeft, CheckCircle2, Layers, ShieldAlert, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { Activity, ArrowUpLeft, Briefcase, CheckCircle2, ShieldAlert, Sparkles, Users, Wallet } from 'lucide-react';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import type { ExecutiveOverview, LiveOpsAlert } from '../../lib/api';
+import type { WsTab } from '../workspaces/WorkspaceDetailPage';
 
 interface ExecutiveOverviewPageProps {
   overview: ExecutiveOverview;
   liveAlerts: LiveOpsAlert[];
-  onSelectWorkspace: (slug: string) => void;
+  onSelectWorkspace: (slug: string, tab?: WsTab) => void;
   onOpenVault: () => void;
   onToggleGlobalKillSwitch: () => void;
 }
@@ -26,7 +27,7 @@ export function ExecutiveOverviewPage({
             <div>
               <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--pharos-amber)]/35 bg-[var(--pharos-amber-soft)] px-3 py-1 text-xs font-bold text-[var(--pharos-amber)]">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>المرحلة 2.1 نشطة · المعمارية المجانية بالكامل ($0)</span>
+                <span>المرحلة 2.2 نشطة (CRM + Leads + Kanban) · المعمارية المجانية ($0)</span>
               </div>
               <h2 className="text-2xl font-extrabold sm:text-3xl">مركز قيادة PHAROSLINE Dashboards</h2>
               <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
@@ -58,26 +59,30 @@ export function ExecutiveOverviewPage({
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="glass-pill rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                <span>المساحات المعزولة</span>
-                <Layers className="h-4 w-4 text-[var(--pharos-amber)]" />
+                <span>إجمالي الـ Leads</span>
+                <Users className="h-4 w-4 text-[var(--pharos-amber)]" />
               </div>
-              <div className="ltr-value mt-2 text-2xl font-extrabold">{overview.totalWorkspaces}</div>
+              <div className="ltr-value mt-2 text-2xl font-extrabold">{overview.totalLeadsCount}</div>
             </div>
             <div className="glass-pill rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                <span>المفاتيح المشفرة</span>
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                <span>الصفقات المفتوحة</span>
+                <Briefcase className="h-4 w-4 text-emerald-400" />
               </div>
-              <div className="ltr-value mt-2 text-2xl font-extrabold">
-                {overview.healthyCredentialsCount} / {overview.configuredCredentialsCount}
+              <div className="ltr-value mt-2 text-2xl font-extrabold">{overview.openDealsCount}</div>
+              <div className="ltr-value text-[10px] text-[var(--text-muted)]">
+                {overview.openPipelineValueEgp.toLocaleString()} EGP
               </div>
             </div>
             <div className="glass-pill rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                <span>المنصات المتصلة</span>
+                <span>الحسابات والمنصات</span>
                 <CheckCircle2 className="h-4 w-4 text-[var(--ai-cyan)]" />
               </div>
               <div className="ltr-value mt-2 text-2xl font-extrabold">{overview.connectedPlatformsCount}</div>
+              <div className="ltr-value text-[10px] text-[var(--text-muted)]">
+                Keys: {overview.configuredCredentialsCount} · Blocked: {overview.globalSuppressionsCount}
+              </div>
             </div>
             <div className="glass-pill rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
@@ -85,6 +90,7 @@ export function ExecutiveOverviewPage({
                 <Wallet className="h-4 w-4 text-[var(--pharos-amber)]" />
               </div>
               <div className="ltr-value mt-2 text-2xl font-extrabold text-emerald-400">$0</div>
+              <div className="text-[10px] text-[var(--text-muted)]">متابعات متأخرة: {overview.overdueFollowUpsCount}</div>
             </div>
           </div>
         </GlassCard>
@@ -176,17 +182,38 @@ export function ExecutiveOverviewPage({
 
               <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--glass-border)] pt-3 text-center">
                 <div>
-                  <div className="ltr-value text-sm font-extrabold">{ws.activeServicesCount}</div>
-                  <div className="text-[10px] text-[var(--text-muted)]">الخدمات</div>
+                  <div className="ltr-value text-sm font-extrabold">{ws.leadsCount}</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">Leads</div>
+                </div>
+                <div>
+                  <div className="ltr-value text-sm font-extrabold">{ws.openDealsCount}</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">صفقات</div>
                 </div>
                 <div>
                   <div className="ltr-value text-sm font-extrabold">{ws.connectedAccountsCount}</div>
-                  <div className="text-[10px] text-[var(--text-muted)]">حسابات متصلة</div>
+                  <div className="text-[10px] text-[var(--text-muted)]">حسابات سوشيال</div>
                 </div>
-                <div>
-                  <div className="ltr-value text-sm font-extrabold">${ws.monthlyBudgetCapUsd}</div>
-                  <div className="text-[10px] text-[var(--text-muted)]">سقف شهري</div>
-                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>
+                <button
+                  onClick={() => onSelectWorkspace(ws.slug, 'leads')}
+                  className="glass-pill flex-1 rounded-xl py-1.5 text-[11px] font-bold hover:border-[var(--pharos-amber)]"
+                >
+                  الـ Leads
+                </button>
+                <button
+                  onClick={() => onSelectWorkspace(ws.slug, 'deals')}
+                  className="glass-pill flex-1 rounded-xl py-1.5 text-[11px] font-bold hover:border-[var(--pharos-amber)]"
+                >
+                  الصفقات
+                </button>
+                <button
+                  onClick={() => onSelectWorkspace(ws.slug, 'connections')}
+                  className="glass-pill flex-1 rounded-xl py-1.5 text-[11px] font-bold hover:border-[var(--pharos-amber)]"
+                >
+                  السوشيال والحسابات
+                </button>
               </div>
             </GlassCard>
           ))}
