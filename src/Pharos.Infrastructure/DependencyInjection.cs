@@ -9,9 +9,11 @@ using Pharos.Application.Common;
 using Pharos.Application.Crm;
 using Pharos.Application.Integrations;
 using Pharos.Application.Ops;
+using Pharos.Application.Pipeline;
 using Pharos.Application.Workspaces;
 using Pharos.Infrastructure.Ops;
 using Pharos.Infrastructure.Persistence;
+using Pharos.Infrastructure.Pipeline;
 using Pharos.Infrastructure.Realtime;
 using Pharos.Infrastructure.Security;
 
@@ -91,7 +93,13 @@ public static class DependencyInjection
         services.AddHttpClient("VaultTester", client =>
         {
             client.Timeout = TimeSpan.FromSeconds(8);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("PHAROSLINE-Dashboards/2.1");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("PHAROSLINE-Dashboards/2.3");
+        });
+
+        services.AddHttpClient("AuditEngine", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(7);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("PHAROSLINE-DigitalAuditBot/1.0 (+https://pharosline.com)");
         });
 
         services.AddSingleton<IClock, SystemClock>();
@@ -102,6 +110,14 @@ public static class DependencyInjection
         services.AddScoped<ILiveEventPublisher, SignalRLiveEventPublisher>();
         services.AddScoped<SystemHeartbeatJob>();
 
+        // Phase 2.3 Pipeline Adapters & Orchestrator ($0 Stack)
+        services.AddScoped<IDigitalAuditEngine, DigitalAuditEngine>();
+        services.AddScoped<IFreeAiGateway, FreeAiGateway>();
+        services.AddScoped<ILeadSource, OvertureEgyptLeadSource>();
+        services.AddScoped<ILeadSource, SellbirdLeadSourceAdapter>();
+        services.AddScoped<IPipelineJobScheduler, HangfirePipelineJobScheduler>();
+        services.AddScoped<WorkspacePipelineWorker>();
+
         // Application Services
         services.AddScoped<AuthService>();
         services.AddScoped<WorkspaceService>();
@@ -109,6 +125,7 @@ public static class DependencyInjection
         services.AddScoped<SystemOpsService>();
         services.AddScoped<LeadService>();
         services.AddScoped<DealService>();
+        services.AddScoped<PipelineOrchestratorService>();
 
         return services;
     }

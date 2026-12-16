@@ -12,6 +12,7 @@ import {
   Menu,
   Moon,
   Package,
+  Radar,
   Radio,
   ShieldAlert,
   SlidersHorizontal,
@@ -20,7 +21,14 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { api, type AuthBootstrap, type ExecutiveOverview, type LiveOpsAlert, type OwnerProfile } from './lib/api';
+import {
+  api,
+  type AuthBootstrap,
+  type ExecutiveOverview,
+  type LiveOpsAlert,
+  type OwnerProfile,
+  type PipelineEventItem,
+} from './lib/api';
 import { useLiveHub } from './lib/realtime';
 import { getWorkspaceTheme } from './lib/workspaceTheme';
 import { AuthGate } from './features/auth/AuthGate';
@@ -28,10 +36,13 @@ import { ExecutiveOverviewPage } from './features/overview/ExecutiveOverviewPage
 import { WorkspaceDetailPage, type WsTab } from './features/workspaces/WorkspaceDetailPage';
 import { VaultSettingsPage } from './features/settings/VaultSettingsPage';
 import { SuppressionsPanel } from './features/crm/SuppressionsPanel';
+import { AgentPipelinePage } from './features/pipeline/AgentPipelinePage';
+import { PendingDecisionsPage } from './features/pipeline/PendingDecisionsPage';
 import { GlassCard } from './components/ui/GlassPrimitives';
 
 type NavView =
   | { kind: 'overview' }
+  | { kind: 'pipeline' }
   | { kind: 'pending' }
   | { kind: 'marketing-hub' }
   | { kind: 'suppressions' }
@@ -55,6 +66,8 @@ export function App() {
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [liveAlerts, setLiveAlerts] = useState<LiveOpsAlert[]>([]);
+  const [pipelineEvents, setPipelineEvents] = useState<PipelineEventItem[]>([]);
+  const [reconnectCounter, setReconnectCounter] = useState(0);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -90,9 +103,19 @@ export function App() {
   }, [bootstrap?.isAuthenticated, loadOverview]);
 
   const activeSlug = view.kind === 'workspace' ? view.slug : null;
-  const realtimeStatus = useLiveHub(Boolean(bootstrap?.isAuthenticated), activeSlug, (alert) => {
-    setLiveAlerts((prev) => [alert, ...prev].slice(0, 12));
-    loadOverview();
+  const realtimeStatus = useLiveHub({
+    isAuthenticated: Boolean(bootstrap?.isAuthenticated),
+    activeWorkspaceSlug: activeSlug,
+    onAlert: (alert) => {
+      setLiveAlerts((prev) => [alert, ...prev].slice(0, 12));
+      loadOverview();
+    },
+    onPipelineEvent: (evt) => {
+      setPipelineEvents((prev) => [evt, ...prev].slice(0, 100));
+    },
+    onReconnected: () => {
+      setReconnectCounter((c) => c + 1);
+    },
   });
 
   if (!bootstrap) {
@@ -171,11 +194,12 @@ export function App() {
             {lang === 'ar' ? 'القيادة المركزية' : 'Command Center'}
           </div>
           {[
-            { id: 'overview', labelAr: 'الرئيسية التنفيذية', labelEn: 'Executive Overview', icon: LayoutDashboard, nav: { kind: 'overview' } as NavView },
-            { id: 'pending', labelAr: 'بانتظار قرارك (≤50%)', labelEn: 'Pending Decisions', icon: Bell, nav: { kind: 'pending' } as NavView },
-            { id: 'marketing-hub', labelAr: 'Marketing Hub', labelEn: 'Marketing Hub', icon: Compass, nav: { kind: 'marketing-hub' } as NavView },
-            { id: 'suppressions', labelAr: 'قائمة المنع (PDPL)', labelEn: 'Suppressions', icon: Ban, nav: { kind: 'suppressions' } as NavView },
-            { id: 'settings', labelAr: 'الإعدادات والخزنة', labelEn: 'Settings & Vault', icon: KeyRound, nav: { kind: 'settings' } as NavView },
+            { id: 'overview', labelAr: 'الرئيسية التنفيذية', labelEn: 'Executive Overview', icon: LayoutDashboard, nav: { kind: 'overview' } as NavView, badge: 0 },
+            { id: 'pipeline', labelAr: 'خط الوكلاء الحي (Run Leads)', labelEn: 'Live Agent Pipeline', icon: Radar, nav: { kind: 'pipeline' } as NavView, badge: 0 },
+            { id: 'pending', labelAr: 'بانتظار قرارك (≤50%)', labelEn: 'Pending Decisions', icon: Bell, nav: { kind: 'pending' } as NavView, badge: overview?.pendingOwnerDecisionsCount ?? 0 },
+            { id: 'marketing-hub', labelAr: 'Marketing Hub', labelEn: 'Marketing Hub', icon: Compass, nav: { kind: 'marketing-hub' } as NavView, badge: 0 },
+            { id: 'suppressions', labelAr: 'قائمة المنع (PDPL)', labelEn: 'Suppressions', icon: Ban, nav: { kind: 'suppressions' } as NavView, badge: 0 },
+            { id: 'settings', labelAr: 'الإعدادات والخزنة', labelEn: 'Settings & Vault', icon: KeyRound, nav: { kind: 'settings' } as NavView, badge: 0 },
           ].map((item) => {
             const Icon = item.icon;
             const active = view.kind === item.nav.kind;
@@ -186,14 +210,25 @@ export function App() {
                   setView(item.nav);
                   setMobileNavOpen(false);
                 }}
-                className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-bold transition ${
                   active
                     ? 'bg-[var(--pharos-amber)] text-[#11100E] shadow-md'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--glass-surface-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{lang === 'ar' ? item.labelAr : item.labelEn}</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{lang === 'ar' ? item.labelAr : item.labelEn}</span>
+                </div>
+                {item.badge > 0 && (
+                  <span
+                    className={`ltr-value rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      active ? 'bg-black/20 text-[#11100E]' : 'bg-amber-500/20 text-amber-400'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -349,11 +384,12 @@ export function App() {
               <div className="nav-pill-track hidden items-center gap-1 rounded-full p-1 md:flex">
                 {[
                   { label: lang === 'ar' ? 'الرئيسية' : 'Overview', nav: { kind: 'overview' } as NavView },
+                  { label: lang === 'ar' ? 'الوكلاء الحي (Pipeline)' : 'Live Pipeline', nav: { kind: 'pipeline' } as NavView },
                   { label: 'PHAROSLINE', nav: { kind: 'workspace', slug: 'pharosline', tab: 'leads' } as NavView },
                   { label: 'SuperMalaab', nav: { kind: 'workspace', slug: 'supermalaab', tab: 'leads' } as NavView },
                   { label: 'DentTag', nav: { kind: 'workspace', slug: 'denttag', tab: 'leads' } as NavView },
                 ].map((pill) => {
-                  const active = view.kind === pill.nav.kind && (pill.nav.kind !== 'workspace' || false);
+                  const active = view.kind === pill.nav.kind && pill.nav.kind !== 'workspace';
                   return (
                     <button
                       key={pill.label}
@@ -412,8 +448,19 @@ export function App() {
                 liveAlerts={liveAlerts}
                 isDark={isDark}
                 onSelectWorkspace={(slug, tab) => setView({ kind: 'workspace', slug, tab: tab ?? 'leads' })}
+                onOpenPipeline={() => setView({ kind: 'pipeline' })}
                 onOpenVault={() => setView({ kind: 'settings' })}
                 onToggleGlobalKillSwitch={handleToggleGlobalKillSwitch}
+              />
+            )}
+
+            {view.kind === 'pipeline' && overview && (
+              <AgentPipelinePage
+                workspaces={overview.workspaces}
+                incomingEvents={pipelineEvents}
+                reconnectCounter={reconnectCounter}
+                onDataChanged={loadOverview}
+                onOpenPendingDecisions={() => setView({ kind: 'pending' })}
               />
             )}
 
@@ -438,14 +485,8 @@ export function App() {
               />
             )}
 
-            {view.kind === 'pending' && (
-              <GlassCard strong className="p-10 text-center">
-                <Bell className="mx-auto h-10 w-10 text-[var(--pharos-amber)]" />
-                <h2 className="mt-3 text-xl font-extrabold">قائمة «بانتظار قرار المالك» (≤ 50%)</h2>
-                <p className="mx-auto mt-2 max-w-lg text-sm text-[var(--text-secondary)]">
-                  ستُفعَّل هذه الشاشة في المرحلة 2.3 مباشرة مع محرك الـ 3 وكلاء المتوازين ونظام التقييم (0–100%).
-                </p>
-              </GlassCard>
+            {view.kind === 'pending' && overview && (
+              <PendingDecisionsPage workspaces={overview.workspaces} onDecided={loadOverview} />
             )}
 
             {view.kind === 'marketing-hub' && (

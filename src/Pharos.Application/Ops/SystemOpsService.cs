@@ -27,6 +27,7 @@ public sealed record ExecutiveOverviewDto(
     decimal OpenPipelineValueEgp,
     int OverdueFollowUpsCount,
     int GlobalSuppressionsCount,
+    int PendingOwnerDecisionsCount,
     IReadOnlyList<WorkspaceSummaryDto> Workspaces,
     IReadOnlyList<AuditLogDto> RecentAuditLogs,
     DateTimeOffset GeneratedAtUtc);
@@ -55,6 +56,10 @@ public sealed class SystemOpsService(
             .ToListAsync(ct);
 
         var suppressionsCount = await db.Suppressions.AsNoTracking().CountAsync(ct);
+        var pendingDecisionsCount = await db.Leads
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .CountAsync(l => l.Stage == "PendingOwner", ct);
 
         var recentAudits = await db.AuditLogs
             .AsNoTracking()
@@ -75,6 +80,7 @@ public sealed class SystemOpsService(
             openDeals.Where(d => d.CurrencyCode == "EGP").Sum(d => d.Value),
             openDeals.Count(d => d.NextActionAt.HasValue && d.NextActionAt.Value < now),
             suppressionsCount,
+            pendingDecisionsCount,
             workspaces,
             recentAudits,
             now);

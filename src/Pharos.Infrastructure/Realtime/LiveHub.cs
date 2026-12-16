@@ -61,4 +61,10 @@ public sealed class SignalRLiveEventPublisher(IHubContext<LiveHub> hubContext) :
             await hubContext.Clients.Group("global:owner").SendAsync("ops.alert", alert, ct);
         }
     }
+
+    public async Task PublishPipelineEventAsync(PipelineEventDto evt, CancellationToken ct)
+    {
+        await hubContext.Clients.Group($"ws:{evt.WorkspaceId}").SendAsync("pipeline.event", evt, ct);
+        await hubContext.Clients.Group("global:owner").SendAsync("pipeline.event", evt, ct);
+    }
 }

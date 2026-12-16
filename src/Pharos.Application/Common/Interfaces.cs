@@ -3,6 +3,7 @@ using Pharos.Domain.Auth;
 using Pharos.Domain.Crm;
 using Pharos.Domain.Integrations;
 using Pharos.Domain.Ops;
+using Pharos.Domain.Pipeline;
 using Pharos.Domain.Workspaces;
 
 namespace Pharos.Application.Common;
@@ -51,9 +52,27 @@ public sealed record LiveOpsAlert(
     Guid? WorkspaceId,
     DateTimeOffset OccurredAt);
 
+public sealed record PipelineEventDto(
+    long Id,
+    Guid WorkspaceId,
+    string WorkspaceSlug,
+    Guid RunId,
+    int Sequence,
+    Guid? LeadId,
+    string? LeadName,
+    string FromStage,
+    string ToStage,
+    string AgentName,
+    string EventType,
+    int? Score,
+    decimal CostUsd,
+    string Summary,
+    DateTimeOffset OccurredAt);
+
 public interface ILiveEventPublisher
 {
     Task PublishOpsAlertAsync(LiveOpsAlert alert, CancellationToken ct);
+    Task PublishPipelineEventAsync(PipelineEventDto evt, CancellationToken ct);
 }
 
 public interface IAuditService
@@ -91,6 +110,16 @@ public interface IAppDbContext
     DbSet<DealStageHistory> DealStageHistories { get; }
     DbSet<DealOutcome> DealOutcomes { get; }
     DbSet<DealActivity> DealActivities { get; }
+    DbSet<RunBatch> RunBatches { get; }
+    DbSet<AgentRun> AgentRuns { get; }
+    DbSet<AgentStep> AgentSteps { get; }
+    DbSet<AgentEvent> AgentEvents { get; }
+    DbSet<LeadAudit> LeadAudits { get; }
+    DbSet<LeadAnalysis> LeadAnalyses { get; }
+    DbSet<LeadScore> LeadScores { get; }
+    DbSet<LeadScoreItem> LeadScoreItems { get; }
+    DbSet<LeadDecision> LeadDecisions { get; }
+    DbSet<AiUsageRecord> AiUsageRecords { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<SystemSetting> SystemSettings { get; }
 

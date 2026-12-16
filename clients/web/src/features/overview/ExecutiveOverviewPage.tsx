@@ -24,6 +24,7 @@ interface ExecutiveOverviewPageProps {
   liveAlerts: LiveOpsAlert[];
   isDark: boolean;
   onSelectWorkspace: (slug: string, tab?: WsTab) => void;
+  onOpenPipeline: () => void;
   onOpenVault: () => void;
   onToggleGlobalKillSwitch: () => void;
 }
@@ -33,6 +34,7 @@ export function ExecutiveOverviewPage({
   liveAlerts,
   isDark,
   onSelectWorkspace,
+  onOpenPipeline,
   onOpenVault,
   onToggleGlobalKillSwitch,
 }: ExecutiveOverviewPageProps) {
@@ -95,16 +97,16 @@ export function ExecutiveOverviewPage({
 
             <div className="flex flex-wrap items-center gap-3">
               <button
-                onClick={() => onSelectWorkspace('pharosline', 'leads')}
+                onClick={onOpenPipeline}
                 className="rounded-2xl bg-[#F8F3E8] px-5 py-2.5 text-xs font-extrabold text-[#121110] shadow-lg transition hover:scale-[1.02]"
               >
-                فتح إدارة الـ Leads
+                ▶ تشغيل الوكلاء الحي (Run Leads)
               </button>
               <button
-                onClick={() => onSelectWorkspace('pharosline', 'connections')}
+                onClick={() => onSelectWorkspace('pharosline', 'leads')}
                 className="rounded-2xl border border-white/25 bg-white/12 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20"
               >
-                الحسابات والسوشيال
+                إدارة الـ Leads
               </button>
               <button
                 onClick={onOpenVault}

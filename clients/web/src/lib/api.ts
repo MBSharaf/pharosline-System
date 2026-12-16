@@ -154,6 +154,7 @@ export interface ExecutiveOverview {
   openPipelineValueEgp: number;
   overdueFollowUpsCount: number;
   globalSuppressionsCount: number;
+  pendingOwnerDecisionsCount: number;
   workspaces: WorkspaceSummary[];
   recentAuditLogs: AuditLogItem[];
   generatedAtUtc: string;
@@ -295,6 +296,124 @@ export interface SuppressionItem {
   reason: string;
   sourceWorkspaceId: string | null;
   createdAt: string;
+}
+
+export interface AgentRunItem {
+  id: string;
+  batchId: string;
+  workspaceId: string;
+  workspaceSlug: string;
+  status: string;
+  leadsDiscovered: number;
+  leadsAudited: number;
+  leadsQualified: number;
+  leadsPendingOwner: number;
+  leadsDiscarded: number;
+  error: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface RunBatchItem {
+  id: string;
+  trigger: string;
+  requestedBy: string;
+  status: string;
+  startedAt: string;
+  finishedAt: string | null;
+  runs: AgentRunItem[];
+}
+
+export interface PipelineEventItem {
+  id: number;
+  workspaceId: string;
+  workspaceSlug: string;
+  runId: string;
+  sequence: number;
+  leadId: string | null;
+  leadName: string | null;
+  fromStage: string;
+  toStage: string;
+  agentName: string;
+  eventType: string;
+  score: number | null;
+  costUsd: number;
+  summary: string;
+  occurredAt: string;
+}
+
+export interface LeadAuditInfo {
+  targetUrl: string;
+  hasHttps: boolean;
+  httpStatus: number;
+  ttfbMs: number;
+  hasMobileViewport: boolean;
+  hasSeoMeta: boolean;
+  hasOnlineOrderingOrBooking: boolean;
+  findings: string[];
+  auditedAt: string;
+}
+
+export interface LeadScoreItemInfo {
+  criterion: string;
+  rawScore: number;
+  weight: number;
+  factId: string | null;
+  reason: string;
+}
+
+export interface AgentStepSummary {
+  id: string;
+  agent: string;
+  status: string;
+  modelUsed: string;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  summary: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface LeadEvaluationDetail {
+  leadId: string;
+  workspaceSlug: string;
+  businessName: string;
+  industry: string;
+  city: string;
+  stage: string;
+  currentScore: number | null;
+  websiteUrl: string | null;
+  weaknesses: string[];
+  recommendedOfferName: string | null;
+  rationale: string | null;
+  model: string | null;
+  audit: LeadAuditInfo | null;
+  scoreBreakdown: LeadScoreItemInfo[];
+  links: LeadLink[];
+  facts: LeadFact[];
+  steps: AgentStepSummary[];
+}
+
+export interface PendingOwnerLead {
+  leadId: string;
+  workspaceId: string;
+  workspaceSlug: string;
+  workspaceNameAr: string;
+  workspaceAccentHex: string;
+  businessName: string;
+  industry: string;
+  city: string;
+  score: number;
+  websiteUrl: string | null;
+  primaryPhone: string | null;
+  primaryEmail: string | null;
+  recommendedOfferName: string | null;
+  rationale: string | null;
+  weaknesses: string[];
+  scoreBreakdown: LeadScoreItemInfo[];
+  links: LeadLink[];
+  updatedAt: string;
 }
 
 export interface LiveOpsAlert {
@@ -548,5 +667,35 @@ export const api = {
     request<SuppressionItem>('/api/suppressions', {
       method: 'POST',
       body: JSON.stringify({ channel, value, reason, sourceWorkspaceId: sourceWorkspaceId ?? null }),
+    }),
+
+  // Phase 2.3: Parallel 3-Agent Pipeline, Digital Audit & Pending Owner Decisions
+  startRunBatch: (workspaceSlugs?: string[], maxLeadsPerWorkspace?: number) =>
+    request<RunBatchItem>('/api/runs', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': `ui-run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` },
+      body: JSON.stringify({ workspaceSlugs: workspaceSlugs ?? null, maxLeadsPerWorkspace: maxLeadsPerWorkspace ?? null }),
+    }),
+  getLatestBatch: () => request<RunBatchItem | null>('/api/runs/latest'),
+  getRunEventsAfter: (runId: string, afterSeq: number) =>
+    request<PipelineEventItem[]>(`/api/runs/${runId}/events?after=${afterSeq}`),
+  getLeadEvaluation: (leadId: string) => request<LeadEvaluationDetail>(`/api/leads/${leadId}/evaluation`),
+  auditLeadNow: (slug: string, leadId: string) =>
+    request<LeadEvaluationDetail>(`/api/w/${slug}/leads/${leadId}/audit-now`, { method: 'POST' }),
+  listPendingDecisions: (workspaceSlug?: string) =>
+    request<PendingOwnerLead[]>(
+      workspaceSlug && workspaceSlug !== 'all'
+        ? `/api/pending-decisions?workspaceSlug=${encodeURIComponent(workspaceSlug)}`
+        : '/api/pending-decisions'
+    ),
+  decidePendingLead: (slug: string, leadId: string, decision: 'Approved' | 'Rejected' | 'Archived', reason?: string) =>
+    request<{ decided: boolean }>(`/api/w/${slug}/leads/${leadId}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, reason: reason ?? null }),
+    }),
+  decidePendingBulk: (slug: string, leadIds: string[], decision: 'Approved' | 'Rejected' | 'Archived', reason?: string) =>
+    request<{ processedCount: number }>(`/api/w/${slug}/leads/decisions/bulk`, {
+      method: 'POST',
+      body: JSON.stringify({ leadIds, decision, reason: reason ?? null }),
     }),
 };

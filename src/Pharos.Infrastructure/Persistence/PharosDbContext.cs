@@ -7,6 +7,7 @@ using Pharos.Domain.Auth;
 using Pharos.Domain.Crm;
 using Pharos.Domain.Integrations;
 using Pharos.Domain.Ops;
+using Pharos.Domain.Pipeline;
 using Pharos.Domain.Workspaces;
 
 namespace Pharos.Infrastructure.Persistence;
@@ -68,6 +69,16 @@ public sealed class PharosDbContext(
     public DbSet<DealStageHistory> DealStageHistories => Set<DealStageHistory>();
     public DbSet<DealOutcome> DealOutcomes => Set<DealOutcome>();
     public DbSet<DealActivity> DealActivities => Set<DealActivity>();
+    public DbSet<RunBatch> RunBatches => Set<RunBatch>();
+    public DbSet<AgentRun> AgentRuns => Set<AgentRun>();
+    public DbSet<AgentStep> AgentSteps => Set<AgentStep>();
+    public DbSet<AgentEvent> AgentEvents => Set<AgentEvent>();
+    public DbSet<LeadAudit> LeadAudits => Set<LeadAudit>();
+    public DbSet<LeadAnalysis> LeadAnalyses => Set<LeadAnalysis>();
+    public DbSet<LeadScore> LeadScores => Set<LeadScore>();
+    public DbSet<LeadScoreItem> LeadScoreItems => Set<LeadScoreItem>();
+    public DbSet<LeadDecision> LeadDecisions => Set<LeadDecision>();
+    public DbSet<AiUsageRecord> AiUsageRecords => Set<AiUsageRecord>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
@@ -333,6 +344,115 @@ public sealed class PharosDbContext(
                 .HasPrincipalKey(d => new { d.WorkspaceId, d.Id })
                 .HasForeignKey(a => new { a.WorkspaceId, a.DealId })
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        // === Phase 2.3 Parallel 3-Agent Pipeline, Digital Audits, Scoring & Decisions ===
+        modelBuilder.Entity<RunBatch>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.IdempotencyKey).IsUnique();
+            e.Property(x => x.IdempotencyKey).HasMaxLength(160).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(40).IsRequired();
+        });
+
+        modelBuilder.Entity<AgentRun>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasAlternateKey(x => new { x.WorkspaceId, x.Id });
+            e.HasIndex(x => new { x.WorkspaceId, x.Status });
+            e.Property(x => x.WorkspaceSlug).HasMaxLength(60).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(40).IsRequired();
+            e.HasOne<RunBatch>().WithMany(b => b.Runs).HasForeignKey(r => r.BatchId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Workspace>().WithMany().HasForeignKey(r => r.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<AgentStep>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.CostUsd).HasPrecision(18, 6);
+            e.HasOne<AgentRun>()
+                .WithMany()
+                .HasPrincipalKey(r => new { r.WorkspaceId, r.Id })
+                .HasForeignKey(s => new { s.WorkspaceId, s.RunId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Lead>()
+                .WithMany()
+                .HasPrincipalKey(l => new { l.WorkspaceId, l.Id })
+                .HasForeignKey(s => new { s.WorkspaceId, s.LeadId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<AgentEvent>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.RunId, x.Sequence }).IsUnique();
+            e.Property(x => x.CostUsd).HasPrecision(18, 6);
+            e.HasOne<AgentRun>()
+                .WithMany()
+                .HasPrincipalKey(r => new { r.WorkspaceId, r.Id })
+                .HasForeignKey(ev => new { ev.WorkspaceId, ev.RunId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<LeadAudit>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Lead>()
+                .WithMany()
+                .HasPrincipalKey(l => new { l.WorkspaceId, l.Id })
+                .HasForeignKey(a => new { a.WorkspaceId, a.LeadId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<LeadAnalysis>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Lead>()
+                .WithMany()
+                .HasPrincipalKey(l => new { l.WorkspaceId, l.Id })
+                .HasForeignKey(a => new { a.WorkspaceId, a.LeadId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<LeadScore>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Lead>()
+                .WithMany()
+                .HasPrincipalKey(l => new { l.WorkspaceId, l.Id })
+                .HasForeignKey(s => new { s.WorkspaceId, s.LeadId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<LeadScoreItem>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<LeadScore>().WithMany(s => s.Items).HasForeignKey(i => i.ScoreId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<LeadDecision>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne<Lead>()
+                .WithMany()
+                .HasPrincipalKey(l => new { l.WorkspaceId, l.Id })
+                .HasForeignKey(d => new { d.WorkspaceId, d.LeadId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<AiUsageRecord>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.CostUsd).HasPrecision(18, 6);
+            e.HasOne<Workspace>().WithMany().HasForeignKey(u => u.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
         });
 

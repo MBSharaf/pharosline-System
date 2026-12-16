@@ -6,6 +6,7 @@ using Pharos.Api.Middleware;
 using Pharos.Infrastructure;
 using Pharos.Infrastructure.Ops;
 using Pharos.Infrastructure.Persistence;
+using Pharos.Infrastructure.Pipeline;
 using Pharos.Infrastructure.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -91,6 +92,12 @@ if (!string.Equals(builder.Configuration["Hangfire:DisableServer"], "true", Stri
         "system-heartbeat",
         j => j.ExecuteAsync(),
         "*/30 * * * *");
+
+    // Daily automated 3-workspace parallel Lead Scout run at 07:00 Cairo (05:00 UTC)
+    recurringJobs.AddOrUpdate<WorkspacePipelineWorker>(
+        "daily-leads-run",
+        w => w.ExecuteScheduledDailyRunAsync(),
+        "0 5 * * *");
 }
 
 if (app.Environment.IsDevelopment())
@@ -108,6 +115,7 @@ app.UseMiddleware<WorkspaceResolutionMiddleware>();
 app.MapAuthEndpoints();
 app.MapWorkspaceAndVaultEndpoints();
 app.MapCrmEndpoints();
+app.MapPipelineEndpoints();
 app.MapHub<LiveHub>("/hubs/live");
 
 // Protect Hangfire Dashboard behind Owner Cookie Auth

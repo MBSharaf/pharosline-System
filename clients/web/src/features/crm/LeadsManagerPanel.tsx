@@ -10,6 +10,7 @@ import {
   Phone,
   Plus,
   Search,
+  Sparkles,
   Upload,
   UserPlus,
   X,
@@ -91,6 +92,23 @@ export function LeadsManagerPanel({
   // Quick Deal conversion inside drawer
   const [dealServiceId, setDealServiceId] = useState('');
   const [dealValue, setDealValue] = useState('18000');
+  const [auditingNow, setAuditingNow] = useState(false);
+
+  async function handleAuditSingleLead(leadId: string) {
+    setAuditingNow(true);
+    setError(null);
+    try {
+      const res = await api.auditLeadNow(slug, leadId);
+      setNotice(`اكتمل الفحص والتقييم: ${res.currentScore ?? 0}% (${res.stage}) — الخدمة الأنسب: ${res.recommendedOfferName ?? '—'}`);
+      await openLead(leadId);
+      await loadLeads();
+      onDataChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذر فحص وتقييم العميل.');
+    } finally {
+      setAuditingNow(false);
+    }
+  }
 
   async function loadLeads() {
     setLoading(true);
@@ -364,6 +382,7 @@ export function LeadsManagerPanel({
                   <th className="py-2.5 text-start font-semibold">القطاع والمدينة</th>
                   <th className="py-2.5 text-start font-semibold">التواصل</th>
                   <th className="py-2.5 text-start font-semibold">أساس التواصل</th>
+                  <th className="py-2.5 text-start font-semibold">التقييم</th>
                   <th className="py-2.5 text-start font-semibold">المرحلة</th>
                   <th className="py-2.5 text-start font-semibold">المصدر</th>
                 </tr>
@@ -399,6 +418,19 @@ export function LeadsManagerPanel({
                       />
                     </td>
                     <td className="py-3">
+                      {l.currentScore !== null ? (
+                        <span
+                          className={`ltr-value rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
+                            l.currentScore > 50 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
+                          }`}
+                        >
+                          {l.currentScore}%
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-[var(--text-muted)]">—</span>
+                      )}
+                    </td>
+                    <td className="py-3">
                       <span className="ltr-value rounded-lg border border-[var(--glass-border)] px-2 py-0.5 text-[11px] font-semibold">
                         {l.stage}
                       </span>
@@ -430,6 +462,31 @@ export function LeadsManagerPanel({
             </div>
 
             <div className="mt-5 space-y-5 text-xs">
+              {/* Instant Digital Audit & AI Score Trigger */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3.5">
+                <div>
+                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-cyan)]">
+                    <Sparkles className="h-4 w-4" />
+                    <span>
+                      التقييم الحالي:{' '}
+                      <span className="ltr-value">
+                        {selectedLead.summary.currentScore !== null ? `${selectedLead.summary.currentScore}%` : 'لم يُقيَّم بعد'}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                    يفحص الموقع تقنياً ويقيّم الملاءمة (0–100%) ويقترح الخدمة الأنسب من الكتالوج مجاناً ($0).
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleAuditSingleLead(selectedLead.summary.id)}
+                  disabled={auditingNow}
+                  className="rounded-xl bg-[var(--ai-cyan)] px-3.5 py-2 text-xs font-extrabold text-[#0B0A09] disabled:opacity-60"
+                >
+                  {auditingNow ? 'جاري الفحص...' : 'فحص وتقييم الآن'}
+                </button>
+              </div>
+
               {/* Clickable Links */}
               <div>
                 <h4 className="mb-2 font-bold">الروابط المباشرة والسوشيال ميديا</h4>

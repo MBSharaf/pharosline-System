@@ -15,6 +15,7 @@ public static class DatabaseSeeder
         if (db.Database.IsSqlite())
         {
             await EnsurePhase22SqliteTablesAsync(db, ct);
+            await EnsurePhase23SqliteTablesAsync(db, ct);
         }
 
         if (!await db.SystemSettings.AnyAsync(s => s.Key == "GlobalSendingPaused", ct))
@@ -264,6 +265,169 @@ public static class DatabaseSeeder
                 "OccurredAt" INTEGER NOT NULL,
                 "CreatedAt" INTEGER NOT NULL,
                 CONSTRAINT "FK_DealActivities_Deals_WorkspaceId_DealId" FOREIGN KEY ("WorkspaceId", "DealId") REFERENCES "Deals" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+            """;
+
+        await db.Database.ExecuteSqlRawAsync(ddl, ct);
+    }
+
+    private static async Task EnsurePhase23SqliteTablesAsync(PharosDbContext db, CancellationToken ct)
+    {
+        const string ddl = """
+            CREATE TABLE IF NOT EXISTS "RunBatches" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_RunBatches" PRIMARY KEY,
+                "Trigger" TEXT NOT NULL,
+                "RequestedBy" TEXT NOT NULL,
+                "IdempotencyKey" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "StartedAt" INTEGER NOT NULL,
+                "FinishedAt" INTEGER NULL,
+                "CreatedAt" INTEGER NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_RunBatches_IdempotencyKey" ON "RunBatches" ("IdempotencyKey");
+
+            CREATE TABLE IF NOT EXISTS "AgentRuns" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_AgentRuns" PRIMARY KEY,
+                "BatchId" TEXT NOT NULL,
+                "WorkspaceId" TEXT NOT NULL,
+                "WorkspaceSlug" TEXT NOT NULL,
+                "Trigger" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "LeadsDiscovered" INTEGER NOT NULL,
+                "LeadsAudited" INTEGER NOT NULL,
+                "LeadsQualified" INTEGER NOT NULL,
+                "LeadsPendingOwner" INTEGER NOT NULL,
+                "LeadsDiscarded" INTEGER NOT NULL,
+                "Error" TEXT NULL,
+                "StartedAt" INTEGER NULL,
+                "FinishedAt" INTEGER NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "AK_AgentRuns_WorkspaceId_Id" UNIQUE ("WorkspaceId", "Id"),
+                CONSTRAINT "FK_AgentRuns_RunBatches_BatchId" FOREIGN KEY ("BatchId") REFERENCES "RunBatches" ("Id") ON DELETE RESTRICT,
+                CONSTRAINT "FK_AgentRuns_Workspaces_WorkspaceId" FOREIGN KEY ("WorkspaceId") REFERENCES "Workspaces" ("Id") ON DELETE RESTRICT
+            );
+            CREATE INDEX IF NOT EXISTS "IX_AgentRuns_WorkspaceId_Status" ON "AgentRuns" ("WorkspaceId", "Status");
+
+            CREATE TABLE IF NOT EXISTS "AgentSteps" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_AgentSteps" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "RunId" TEXT NOT NULL,
+                "LeadId" TEXT NOT NULL,
+                "Agent" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "ModelUsed" TEXT NOT NULL,
+                "InputTokens" INTEGER NOT NULL,
+                "OutputTokens" INTEGER NOT NULL,
+                "CostUsd" REAL NOT NULL,
+                "Summary" TEXT NULL,
+                "Error" TEXT NULL,
+                "StartedAt" INTEGER NOT NULL,
+                "FinishedAt" INTEGER NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_AgentSteps_AgentRuns_WorkspaceId_RunId" FOREIGN KEY ("WorkspaceId", "RunId") REFERENCES "AgentRuns" ("WorkspaceId", "Id") ON DELETE RESTRICT,
+                CONSTRAINT "FK_AgentSteps_Leads_WorkspaceId_LeadId" FOREIGN KEY ("WorkspaceId", "LeadId") REFERENCES "Leads" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+
+            CREATE TABLE IF NOT EXISTS "AgentEvents" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_AgentEvents" PRIMARY KEY AUTOINCREMENT,
+                "WorkspaceId" TEXT NOT NULL,
+                "RunId" TEXT NOT NULL,
+                "Sequence" INTEGER NOT NULL,
+                "LeadId" TEXT NULL,
+                "LeadName" TEXT NULL,
+                "FromStage" TEXT NOT NULL,
+                "ToStage" TEXT NOT NULL,
+                "AgentName" TEXT NOT NULL,
+                "EventType" TEXT NOT NULL,
+                "Score" INTEGER NULL,
+                "CostUsd" REAL NOT NULL,
+                "Summary" TEXT NOT NULL,
+                "PayloadJson" TEXT NOT NULL,
+                "OccurredAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_AgentEvents_AgentRuns_WorkspaceId_RunId" FOREIGN KEY ("WorkspaceId", "RunId") REFERENCES "AgentRuns" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_AgentEvents_RunId_Sequence" ON "AgentEvents" ("RunId", "Sequence");
+
+            CREATE TABLE IF NOT EXISTS "LeadAudits" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_LeadAudits" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "LeadId" TEXT NOT NULL,
+                "TargetUrl" TEXT NOT NULL,
+                "HasHttps" INTEGER NOT NULL,
+                "HttpStatus" INTEGER NOT NULL,
+                "TtfbMs" INTEGER NOT NULL,
+                "HasMobileViewport" INTEGER NOT NULL,
+                "HasSeoMeta" INTEGER NOT NULL,
+                "HasOnlineOrderingOrBooking" INTEGER NOT NULL,
+                "DetectedSocialJson" TEXT NOT NULL,
+                "FindingsJson" TEXT NOT NULL,
+                "AuditedAt" INTEGER NOT NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_LeadAudits_Leads_WorkspaceId_LeadId" FOREIGN KEY ("WorkspaceId", "LeadId") REFERENCES "Leads" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+
+            CREATE TABLE IF NOT EXISTS "LeadAnalyses" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_LeadAnalyses" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "LeadId" TEXT NOT NULL,
+                "WeaknessesJson" TEXT NOT NULL,
+                "RecommendedOfferId" TEXT NULL,
+                "RecommendedOfferName" TEXT NOT NULL,
+                "Rationale" TEXT NOT NULL,
+                "Model" TEXT NOT NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_LeadAnalyses_Leads_WorkspaceId_LeadId" FOREIGN KEY ("WorkspaceId", "LeadId") REFERENCES "Leads" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+
+            CREATE TABLE IF NOT EXISTS "LeadScores" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_LeadScores" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "LeadId" TEXT NOT NULL,
+                "IcpVersionId" TEXT NOT NULL,
+                "Total" INTEGER NOT NULL,
+                "Summary" TEXT NOT NULL,
+                "Model" TEXT NOT NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_LeadScores_Leads_WorkspaceId_LeadId" FOREIGN KEY ("WorkspaceId", "LeadId") REFERENCES "Leads" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+
+            CREATE TABLE IF NOT EXISTS "LeadScoreItems" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_LeadScoreItems" PRIMARY KEY,
+                "ScoreId" TEXT NOT NULL,
+                "FactId" TEXT NULL,
+                "Criterion" TEXT NOT NULL,
+                "RawScore" INTEGER NOT NULL,
+                "Weight" INTEGER NOT NULL,
+                "Reason" TEXT NOT NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_LeadScoreItems_LeadScores_ScoreId" FOREIGN KEY ("ScoreId") REFERENCES "LeadScores" ("Id") ON DELETE RESTRICT
+            );
+
+            CREATE TABLE IF NOT EXISTS "LeadDecisions" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_LeadDecisions" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "LeadId" TEXT NOT NULL,
+                "Decision" TEXT NOT NULL,
+                "Reason" TEXT NULL,
+                "DecidedBy" TEXT NOT NULL,
+                "DecidedAt" INTEGER NOT NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_LeadDecisions_Leads_WorkspaceId_LeadId" FOREIGN KEY ("WorkspaceId", "LeadId") REFERENCES "Leads" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+
+            CREATE TABLE IF NOT EXISTS "AiUsageRecords" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_AiUsageRecords" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "StepId" TEXT NULL,
+                "Purpose" TEXT NOT NULL,
+                "Provider" TEXT NOT NULL,
+                "Model" TEXT NOT NULL,
+                "InputTokens" INTEGER NOT NULL,
+                "OutputTokens" INTEGER NOT NULL,
+                "CostUsd" REAL NOT NULL,
+                "RecordedAt" INTEGER NOT NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_AiUsageRecords_Workspaces_WorkspaceId" FOREIGN KEY ("WorkspaceId") REFERENCES "Workspaces" ("Id") ON DELETE RESTRICT
             );
             """;
 

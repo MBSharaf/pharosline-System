@@ -1,14 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
-import type { LiveOpsAlert } from './api';
+import type { LiveOpsAlert, PipelineEventItem } from './api';
 
 export type RealtimeStatus = 'connected' | 'reconnecting' | 'disconnected';
 
-export function useLiveHub(isAuthenticated: boolean, activeWorkspaceSlug: string | null, onAlert: (alert: LiveOpsAlert) => void) {
+interface UseLiveHubOptions {
+  isAuthenticated: boolean;
+  activeWorkspaceSlug: string | null;
+  onAlert: (alert: LiveOpsAlert) => void;
+  onPipelineEvent?: (evt: PipelineEventItem) => void;
+  onReconnected?: () => void;
+}
+
+export function useLiveHub({
+  isAuthenticated,
+  activeWorkspaceSlug,
+  onAlert,
+  onPipelineEvent,
+  onReconnected,
+}: UseLiveHubOptions) {
   const [status, setStatus] = useState<RealtimeStatus>('disconnected');
   const connRef = useRef<signalR.HubConnection | null>(null);
   const onAlertRef = useRef(onAlert);
+  const onPipelineRef = useRef(onPipelineEvent);
+  const onReconnectedRef = useRef(onReconnected);
+
   onAlertRef.current = onAlert;
+  onPipelineRef.current = onPipelineEvent;
+  onReconnectedRef.current = onReconnected;
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -18,7 +37,7 @@ export function useLiveHub(isAuthenticated: boolean, activeWorkspaceSlug: string
 
     const connection = new signalR.HubConnectionBuilder()
       .withUrl('/hubs/live', { withCredentials: true })
-      .withAutomaticReconnect([0, 2000, 5000, 10000])
+      .withAutomaticReconnect([0, 1500, 4000, 8000])
       .configureLogging(signalR.LogLevel.Warning)
       .build();
 
@@ -28,8 +47,15 @@ export function useLiveHub(isAuthenticated: boolean, activeWorkspaceSlug: string
       onAlertRef.current(alert);
     });
 
+    connection.on('pipeline.event', (evt: PipelineEventItem) => {
+      onPipelineRef.current?.(evt);
+    });
+
     connection.onreconnecting(() => setStatus('reconnecting'));
-    connection.onreconnected(() => setStatus('connected'));
+    connection.onreconnected(() => {
+      setStatus('connected');
+      onReconnectedRef.current?.();
+    });
     connection.onclose(() => setStatus('disconnected'));
 
     connection
