@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from 'react';
+import * as signalR from '@microsoft/signalr';
+import type { LiveOpsAlert } from './api';
+
+export type RealtimeStatus = 'connected' | 'reconnecting' | 'disconnected';
+
+export function useLiveHub(isAuthenticated: boolean, activeWorkspaceSlug: string | null, onAlert: (alert: LiveOpsAlert) => void) {
+  const [status, setStatus] = useState<RealtimeStatus>('disconnected');
+  const connRef = useRef<signalR.HubConnection | null>(null);
+  const onAlertRef = useRef(onAlert);
+  onAlertRef.current = onAlert;
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setStatus('disconnected');
+      return;
+    }
+
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl('/hubs/live', { withCredentials: true })
+      .withAutomaticReconnect([0, 2000, 5000, 10000])
+      .configureLogging(signalR.LogLevel.Warning)
+      .build();
+
+    connRef.current = connection;
+
+    connection.on('ops.alert', (alert: LiveOpsAlert) => {
+      onAlertRef.current(alert);
+    });
+
+    connection.onreconnecting(() => setStatus('reconnecting'));
+    connection.onreconnected(() => setStatus('connected'));
+    connection.onclose(() => setStatus('disconnected'));
+
+    connection
+      .start()
+      .then(() => {
+        setStatus('connected');
+        if (activeWorkspaceSlug) {
+          connection.invoke('JoinWorkspace', activeWorkspaceSlug).catch(() => {});
+        }
+      })
+      .catch(() => setStatus('disconnected'));
+
+    return () => {
+      connection.stop().catch(() => {});
+      connRef.current = null;
+    };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    const conn = connRef.current;
+    if (!conn || conn.state !== signalR.HubConnectionState.Connected || !activeWorkspaceSlug) return;
+    conn.invoke('JoinWorkspace', activeWorkspaceSlug).catch(() => {});
+    return () => {
+      if (conn.state === signalR.HubConnectionState.Connected) {
+        conn.invoke('LeaveWorkspace', activeWorkspaceSlug).catch(() => {});
+      }
+    };
+  }, [activeWorkspaceSlug]);
+
+  return status;
+}

@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+:root {
+  --font-ar: "Cairo", system-ui, -apple-system, sans-serif;
+  --font-en: "Familjen Grotesk", system-ui, -apple-system, sans-serif;
+
+  /* Brand Palette — PHAROSLINE (No random brand blues) */
+  --pharos-amber: #dd9933;
+  --pharos-amber-soft: rgba(221, 153, 51, 0.16);
+  --pharos-cream: #f2ecdf;
+  --pharos-ink: #121110;
+  --pharos-stone: #8c877c;
+
+  /* Workspace Accents */
+  --ws-pharos: #dd9933;
+  --ws-supermalaab: #0b6e4f;
+  --ws-supermalaab-alt: #ff5b14;
+  --ws-denttag: #76abae;
+
+  /* Reserved STRICTLY for Active AI / SignalR / Avatar */
+  --ai-cyan: #22d3ee;
+  --ai-cyan-glow: rgba(34, 211, 238, 0.35);
+
+  /* Status Semantics */
+  --status-ok: #22c55e;
+  --status-warn: #f59e0b;
+  --status-danger: #ef4444;
+
+  /* Light Mode (Ref-2 & Ref-4 Warm Depth) */
+  --bg-canvas: #f4efe4;
+  --bg-mesh-1: rgba(221, 153, 51, 0.14);
+  --bg-mesh-2: rgba(118, 171, 174, 0.12);
+  --glass-surface: rgba(255, 253, 248, 0.74);
+  --glass-surface-strong: rgba(255, 253, 248, 0.90);
+  --glass-surface-subtle: rgba(255, 253, 248, 0.48);
+  --glass-border: rgba(20, 18, 16, 0.09);
+  --glass-specular: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 14px 36px -14px rgba(20, 18, 16, 0.12), 0 2px 6px rgba(20, 18, 16, 0.05);
+  --text-primary: #151311;
+  --text-secondary: #5c574f;
+  --text-muted: #847e73;
+  --input-bg: rgba(255, 255, 255, 0.78);
+}
+
+.dark {
+  /* Dark Mode (Ref-1 Neo-Tactile & Ref-3 Ethereal Dark in PHAROSLINE Ink & Amber) */
+  --bg-canvas: #0b0a09;
+  --bg-mesh-1: rgba(221, 153, 51, 0.12);
+  --bg-mesh-2: rgba(34, 211, 238, 0.06);
+  --glass-surface: rgba(26, 24, 21, 0.66);
+  --glass-surface-strong: rgba(32, 29, 25, 0.86);
+  --glass-surface-subtle: rgba(255, 248, 235, 0.04);
+  --glass-border: rgba(242, 236, 223, 0.10);
+  --glass-specular: rgba(242, 236, 223, 0.16);
+  --glass-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 var(--glass-specular);
+  --text-primary: #f2ecdf;
+  --text-secondary: #b7b0a2;
+  --text-muted: #837d72;
+  --input-bg: rgba(16, 15, 13, 0.72);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-ar);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-en,
+.ltr-value {
+  font-family: var(--font-en);
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ambient Glass Canvas */
+.pharos-canvas {
+  background:
+    radial-gradient(65% 55% at 12% 8%, var(--bg-mesh-1), transparent 65%),
+    radial-gradient(50% 45% at 88% 12%, var(--bg-mesh-2), transparent 65%),
+    var(--bg-canvas);
+}
+
+/* Primary Glass Surface — capped blur for 60fps */
+.glass-panel {
+  background: var(--glass-surface);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-panel-strong {
+  background: var(--glass-surface-strong);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-pill {
+  background: var(--glass-surface-subtle);
+  border: 1px solid var(--glass-border);
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.glass-pill:hover {
+  border-color: rgba(221, 153, 51, 0.35);
+}
+
+/* Neo-Tactile AI Pulse Ring (Reserved for AI / SignalR Live) */
+.ai-pulse-ring {
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45), 0 0 18px var(--ai-cyan-glow);
+}
+
+.pharos-input {
+  background: var(--input-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pharos-input:focus {
+  outline: none;
+  border-color: var(--pharos-amber);
+  box-shadow: 0 0 0 3px rgba(221, 153, 51, 0.18);
+}
+
+/* Accessible Reduced Motion & Weak GPU Fallback */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@supports not (backdrop-filter: blur(10px)) {
+  .glass-panel,
+  .glass-panel-strong {
+    background: var(--glass-surface-strong);
+  }
+}

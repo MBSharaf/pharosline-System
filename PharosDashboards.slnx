@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pharos.Domain/Pharos.Domain.csproj" />
+    <Project Path="src/Pharos.Application/Pharos.Application.csproj" />
+    <Project Path="src/Pharos.Infrastructure/Pharos.Infrastructure.csproj" />
+    <Project Path="src/Pharos.Api/Pharos.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pharos.Domain.Tests/Pharos.Domain.Tests.csproj" />
+    <Project Path="tests/Pharos.Integration.Tests/Pharos.Integration.Tests.csproj" />
+  </Folder>
+</Solution>
