@@ -28,6 +28,7 @@ interface LeadsManagerPanelProps {
   slug: string;
   workspaceId: string;
   accent: string;
+  accentText: string;
   services: ServiceOffer[];
   onDataChanged: () => void;
   onJumpToDeals: () => void;
@@ -50,6 +51,7 @@ export function LeadsManagerPanel({
   slug,
   workspaceId,
   accent,
+  accentText,
   services,
   onDataChanged,
   onJumpToDeals,
@@ -289,8 +291,8 @@ export function LeadsManagerPanel({
             </button>
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[#121110] shadow"
-              style={{ backgroundColor: accent }}
+              className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold shadow transition hover:brightness-110"
+              style={{ backgroundColor: accent, color: accentText }}
             >
               <UserPlus className="h-4 w-4" />
               إضافة Lead يدوياً
@@ -320,11 +322,38 @@ export function LeadsManagerPanel({
         {loading ? (
           <div className="py-10 text-center text-xs text-[var(--text-muted)]">جاري التحميل...</div>
         ) : leads.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-10 text-center">
-            <p className="text-sm font-bold">لا يوجد عملاء محتملون في هذه المساحة بعد</p>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              أضف أول Lead يدوياً أو اضغط «استيراد CSV» (يحتوي على عينة مصرية جاهزة للتجربة الفورية).
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-6 py-12 text-center">
+            <div
+              className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl shadow-lg"
+              style={{ backgroundColor: `${accent}22`, color: accent }}
+            >
+              <UserPlus className="h-6 w-6" />
+            </div>
+            <p className="text-base font-extrabold">ابدأ ببناء قائمة العملاء المحتملين لهذه المساحة</p>
+            <p className="mt-1.5 max-w-md text-xs text-[var(--text-secondary)]">
+              أضف أول عميل يدوياً أو استورد ملف CSV عربي مع تطبيع أرقام مصر وكشف التكرار الفوري.
             </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="flex items-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-extrabold shadow"
+                style={{ backgroundColor: accent, color: accentText }}
+              >
+                <Plus className="h-4 w-4" />
+                إضافة أول عميل يدوياً
+              </button>
+              <button
+                onClick={() => {
+                  setCsvText(SAMPLE_CSV[slug] ?? SAMPLE_CSV.pharosline);
+                  setCsvPreview(null);
+                  setShowCsvModal(true);
+                }}
+                className="glass-pill flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-bold"
+              >
+                <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
+                جرّب استيراد عينة CSV مصرية جاهزة
+              </button>
+            </div>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -524,8 +553,8 @@ export function LeadsManagerPanel({
                 </div>
                 <button
                   onClick={() => handleConvertToDeal(selectedLead)}
-                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-bold text-[#121110]"
-                  style={{ backgroundColor: accent }}
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-extrabold"
+                  style={{ backgroundColor: accent, color: accentText }}
                 >
                   <Plus className="h-4 w-4" />
                   إنشاء صفقة وبدء المتابعة
@@ -565,7 +594,7 @@ export function LeadsManagerPanel({
                 <option value="CorporateChannel">قناة شركة عامة (CorporateChannel)</option>
               </select>
               <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="ملاحظات..." className="pharos-input rounded-xl p-3 sm:col-span-2" />
-              <button type="submit" className="rounded-2xl py-3 font-bold text-[#121110] sm:col-span-2" style={{ backgroundColor: accent }}>
+              <button type="submit" className="rounded-2xl py-3 font-extrabold sm:col-span-2" style={{ backgroundColor: accent, color: accentText }}>
                 حفظ العميل المحتمل
               </button>
             </form>
@@ -603,8 +632,8 @@ export function LeadsManagerPanel({
                 <button
                   onClick={handlePreviewCsv}
                   disabled={csvLoading || !csvText.trim()}
-                  className="rounded-xl px-4 py-2 font-bold text-[#121110]"
-                  style={{ backgroundColor: accent }}
+                  className="rounded-xl px-4 py-2 font-extrabold"
+                  style={{ backgroundColor: accent, color: accentText }}
                 >
                   {csvLoading ? 'جاري الفحص...' : 'معاينة وكشف التكرار'}
                 </button>

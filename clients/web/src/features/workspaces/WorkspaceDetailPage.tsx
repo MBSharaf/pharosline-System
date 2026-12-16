@@ -1,32 +1,50 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  Briefcase,
   CheckCircle2,
   Database,
+  Facebook,
   Globe,
+  Instagram,
   Link2,
+  Linkedin,
+  Mail,
+  MessageCircle,
+  Package,
   Plus,
   Scale,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
+  Users,
 } from 'lucide-react';
 import { GlassCard, MetricRing, StatusBadge } from '../../components/ui/GlassPrimitives';
+import { TactileMetricCard } from '../../components/ui/BentoWidgets';
 import { api, ApiError, type WorkspaceDetail } from '../../lib/api';
+import { getWorkspaceTheme } from '../../lib/workspaceTheme';
 import { LeadsManagerPanel } from '../crm/LeadsManagerPanel';
 import { DealsKanbanPanel } from '../crm/DealsKanbanPanel';
 
-export type WsTab = 'overview' | 'leads' | 'deals' | 'connections' | 'catalog' | 'settings' | 'roadmap';
+export type WsTab = 'leads' | 'deals' | 'connections' | 'overview' | 'catalog' | 'settings';
 
 interface WorkspaceDetailPageProps {
   slug: string;
-  initialTab?: WsTab;
-  onTabChange?: (tab: WsTab) => void;
+  activeTab: WsTab;
+  isDark: boolean;
+  onTabChange: (tab: WsTab) => void;
   onChanged: () => void;
 }
 
-export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, onChanged }: WorkspaceDetailPageProps) {
+const PLATFORM_CARDS = [
+  { key: 'Gmail', label: 'Gmail / البريد الرسمي', desc: 'إرسال العروض واستقبال الردود عبر Composio أو SMTP المجاني', color: '#EA4335', icon: Mail },
+  { key: 'Instagram', label: 'Instagram Business', desc: 'نشر الريلز والبوستات وسحب الرسائل والتعليقات', color: '#E1306C', icon: Instagram },
+  { key: 'Facebook', label: 'Facebook Page', desc: 'نشر المحتوى وإدارة رسائل الإعلانات والتعليقات', color: '#1877F2', icon: Facebook },
+  { key: 'LinkedIn', label: 'LinkedIn Page / Profile', desc: 'نشر المحتوى الاحترافي والتواصل المُساعَد الآمن', color: '#0A66C2', icon: Linkedin },
+  { key: 'WhatsAppAssisted', label: 'WhatsApp (سوق مصر)', desc: 'تواصل فوري مُساعَد بضغطة زر للعملاء في مصر', color: '#25D366', icon: MessageCircle },
+];
+
+export function WorkspaceDetailPage({ slug, activeTab, isDark, onTabChange, onChanged }: WorkspaceDetailPageProps) {
   const [detail, setDetail] = useState<WorkspaceDetail | null>(null);
-  const [activeTab, setActiveTab] = useState<WsTab>(initialTab);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +64,7 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
   // Add service form
   const [svcNameAr, setSvcNameAr] = useState('');
   const [svcNameEn, setSvcNameEn] = useState('');
-  const [svcPrice, setSvcPrice] = useState('15000');
+  const [svcPrice, setSvcPrice] = useState('18000');
   const [svcSummary, setSvcSummary] = useState('');
 
   // Connect account form
@@ -54,6 +72,8 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
   const [accExternalId, setAccExternalId] = useState('');
   const [accDisplayName, setAccDisplayName] = useState('');
   const [accHandle, setAccHandle] = useState('');
+
+  const theme = getWorkspaceTheme(slug);
 
   async function load() {
     setLoading(true);
@@ -77,17 +97,8 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
   }
 
   useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
-
-  useEffect(() => {
     load();
   }, [slug]);
-
-  function selectTab(tab: WsTab) {
-    setActiveTab(tab);
-    onTabChange?.(tab);
-  }
 
   async function handleSaveSettings(e: FormEvent) {
     e.preventDefault();
@@ -170,7 +181,7 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
       setAccExternalId('');
       setAccDisplayName('');
       setAccHandle('');
-      setNotice('تم تسجيل الحساب — يرجى تأكيد الهوية الفعلية لتفعيل قفل الحساب (Account Identity Lock).');
+      setNotice('تم تسجيل الحساب — اضغط «تأكيد الهوية» لتفعيل قفل الحساب (Account Identity Lock).');
       await load();
       onChanged();
     } catch (err) {
@@ -190,80 +201,95 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
     return <GlassCard className="p-8 text-center text-sm text-red-400">{error ?? 'المساحة غير متاحة.'}</GlassCard>;
   }
 
-  const accent = detail.summary.accentHex;
   const weights = detail.activeIcp ? (JSON.parse(detail.activeIcp.weightsJson) as Record<string, number>) : null;
 
   return (
     <div className="space-y-5">
-      {/* Workspace Header */}
-      <GlassCard strong accentColor={accent} className="ps-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+      {/* Sleek Workspace Glass Hero Banner (No redundant duplicate 7-button row!) */}
+      <div
+        className="relative overflow-hidden rounded-[2rem] border p-5 sm:p-6"
+        style={{
+          background: isDark ? theme.cardGradientDark : theme.cardGradientLight,
+          borderColor: theme.borderGlow,
+          boxShadow: theme.shadowGlow,
+        }}
+      >
+        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="ltr-value rounded-full px-3 py-0.5 text-xs font-bold"
-                style={{ backgroundColor: `${accent}24`, color: accent }}
+                className="ltr-value rounded-full px-3 py-0.5 text-[11px] font-extrabold"
+                style={{ backgroundColor: theme.accent, color: theme.accentText }}
               >
                 /api/w/{detail.summary.slug}
               </span>
               <StatusBadge
                 status={detail.settings.sendingPaused ? 'Paused' : 'Ready'}
-                label={detail.settings.sendingPaused ? 'إيقاف طوارئ مفعل' : 'معزول ونشط'}
+                label={detail.settings.sendingPaused ? 'إيقاف طوارئ مفعل' : 'مساحة معزولة بالكامل'}
               />
             </div>
             <h2 className="mt-2 text-2xl font-extrabold">{detail.summary.nameAr}</h2>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">{detail.summary.descriptionAr}</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">{detail.summary.descriptionAr}</p>
           </div>
 
           <button
             onClick={handleToggleKillSwitch}
-            className={`flex items-center gap-2 self-start rounded-2xl border px-4 py-2.5 text-xs font-bold transition md:self-auto ${
+            className={`flex items-center gap-2 self-start rounded-2xl border px-4 py-2.5 text-xs font-bold backdrop-blur-md transition sm:self-auto ${
               detail.settings.sendingPaused
-                ? 'border-red-500/50 bg-red-500/20 text-red-300'
-                : 'border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] hover:border-red-500/40'
+                ? 'border-red-500/60 bg-red-500/20 text-red-300'
+                : 'glass-pill text-[var(--text-primary)] hover:border-red-500/40'
             }`}
           >
             <ShieldAlert className="h-4 w-4" />
             {detail.settings.sendingPaused ? 'استئناف الإرسال للمساحة' : 'إيقاف طوارئ للمساحة'}
           </button>
         </div>
+      </div>
 
-        {/* Workspace Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2 border-t border-[var(--glass-border)] pt-4">
-          {(
-            [
-              ['leads', `العملاء المحتملين (Leads · ${detail.summary.leadsCount})`],
-              ['deals', `الصفقات (Kanban · ${detail.summary.openDealsCount})`],
-              ['connections', `الحسابات والسوشيال (${detail.connectedAccounts.length})`],
-              ['overview', 'نظرة عامة وICP'],
-              ['catalog', `كتالوج الخدمات (${detail.services.length})`],
-              ['settings', 'الإعدادات والقانون (PDPL)'],
-              ['roadmap', 'المراحل القادمة (2.3–2.10)'],
-            ] as Array<[WsTab, string]>
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => selectTab(key)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                activeTab === key
-                  ? 'text-[#121110] shadow'
-                  : 'glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-              style={activeTab === key ? { backgroundColor: accent } : undefined}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </GlassCard>
+      {/* Compact 4-Card Workspace Bento KPI Strip */}
+      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+        <TactileMetricCard
+          title="العملاء المحتملين (Leads)"
+          value={detail.summary.leadsCount}
+          subtitle="بانتظار التقييم أو المتابعة"
+          percent={Math.min(100, Math.max(12, detail.summary.leadsCount * 5))}
+          accentColor={theme.accent}
+          icon={<Users className="h-4 w-4" />}
+        />
+        <TactileMetricCard
+          title="الصفقات المفتوحة (Kanban)"
+          value={detail.summary.openDealsCount}
+          subtitle="متابعة وإغلاق الصفقات"
+          percent={detail.summary.openDealsCount > 0 ? 68 : 10}
+          accentColor="#10B981"
+          icon={<Briefcase className="h-4 w-4" />}
+        />
+        <TactileMetricCard
+          title="حسابات السوشيال المتصلة"
+          value={detail.connectedAccounts.length}
+          subtitle="مربوطة بـ Account Identity Lock"
+          percent={Math.min(100, Math.max(15, detail.connectedAccounts.length * 25))}
+          accentColor="#22D3EE"
+          icon={<Link2 className="h-4 w-4" />}
+        />
+        <TactileMetricCard
+          title="كتالوج الخدمات المعتمد"
+          value={detail.services.length}
+          subtitle={`القبول التلقائي > ${detail.settings.defaultLeadPassThreshold}%`}
+          percent={100}
+          badgeText={`${detail.settings.defaultLeadPassThreshold}%`}
+          accentColor="#DD9933"
+          icon={<Package className="h-4 w-4" />}
+        />
+      </div>
 
       {notice && (
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-300">
+        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/12 px-4 py-3 text-xs font-bold text-emerald-400">
           {notice}
         </div>
       )}
       {error && (
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-semibold text-red-300">
+        <div className="rounded-2xl border border-red-500/35 bg-red-500/12 px-4 py-3 text-xs font-bold text-red-400">
           {error}
         </div>
       )}
@@ -272,20 +298,22 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
         <LeadsManagerPanel
           slug={slug}
           workspaceId={detail.summary.id}
-          accent={accent}
+          accent={theme.accent}
+          accentText={theme.accentText}
           services={detail.services}
           onDataChanged={async () => {
             await load();
             onChanged();
           }}
-          onJumpToDeals={() => selectTab('deals')}
+          onJumpToDeals={() => onTabChange('deals')}
         />
       )}
 
       {activeTab === 'deals' && (
         <DealsKanbanPanel
           slug={slug}
-          accent={accent}
+          accent={theme.accent}
+          accentText={theme.accentText}
           onDataChanged={async () => {
             await load();
             onChanged();
@@ -293,31 +321,178 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
         />
       )}
 
+      {activeTab === 'connections' && (
+        <div className="space-y-5">
+          {/* Platform Glass Grid (Gmail, IG, FB, LinkedIn, WhatsApp) */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            {PLATFORM_CARDS.map((p) => {
+              const Icon = p.icon;
+              const matched = detail.connectedAccounts.find((a) => a.platform === p.key);
+              return (
+                <GlassCard key={p.key} accentColor={p.color} className="flex flex-col justify-between p-4 pe-5">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span
+                        className="flex h-9 w-9 items-center justify-center rounded-2xl"
+                        style={{ backgroundColor: `${p.color}22`, color: p.color }}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <StatusBadge
+                        status={matched ? (matched.ownerConfirmedAt ? 'Connected' : 'Warning') : 'NotConnected'}
+                        label={matched ? (matched.ownerConfirmedAt ? 'متصل' : 'بانتظار تأكيد') : 'غير مربوط'}
+                      />
+                    </div>
+                    <h4 className="mt-3 text-sm font-extrabold">{p.label}</h4>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">{p.desc}</p>
+                  </div>
+                  <button
+                    onClick={() => setAccPlatform(p.key)}
+                    className="glass-pill mt-3 w-full rounded-xl py-1.5 text-[11px] font-bold"
+                  >
+                    {matched ? matched.displayName : 'تحديد للربط ↓'}
+                  </button>
+                </GlassCard>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <GlassCard className="lg:col-span-7">
+              <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+                <Link2 className="h-4 w-4" style={{ color: theme.accent }} />
+                الحسابات المسجّلة لهذه المساحة (Account Identity Lock)
+              </h3>
+              {detail.connectedAccounts.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-8 text-center text-xs text-[var(--text-muted)]">
+                  لا توجد حسابات مربوطة لهذه المساحة بعد. اختر منصة من الأعلى وأضف حسابها الفعلي لتأكيده.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {detail.connectedAccounts.map((acc) => (
+                    <div
+                      key={acc.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold">{acc.displayName}</span>
+                          <span className="ltr-value rounded-md bg-black/25 px-2 py-0.5 text-[10px] font-bold">
+                            {acc.platform}
+                          </span>
+                        </div>
+                        <div className="ltr-value mt-1 text-[11px] text-[var(--text-muted)]">
+                          ID: {acc.externalAccountId} {acc.handleOrEmail ? `· ${acc.handleOrEmail}` : ''}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge
+                          status={acc.status}
+                          label={acc.ownerConfirmedAt ? 'مؤكد ومقفل' : 'بانتظار تأكيد الهوية'}
+                        />
+                        {!acc.ownerConfirmedAt ? (
+                          <button
+                            onClick={async () => {
+                              await api.confirmAccount(slug, acc.id);
+                              await load();
+                              onChanged();
+                            }}
+                            className="flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-1.5 font-bold text-[#121110]"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            تأكيد الحساب
+                          </button>
+                        ) : (
+                          <button
+                            onClick={async () => {
+                              await api.disconnectAccount(slug, acc.id);
+                              await load();
+                              onChanged();
+                            }}
+                            className="rounded-xl border border-red-500/35 px-3 py-1.5 font-semibold text-red-400"
+                          >
+                            فصل
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </GlassCard>
+
+            <GlassCard strong className="lg:col-span-5">
+              <h3 className="mb-3 text-base font-extrabold">ربط حساب سوشيال / بريد جديد</h3>
+              <form onSubmit={handleAddAccount} className="space-y-3 text-xs">
+                <select
+                  value={accPlatform}
+                  onChange={(e) => setAccPlatform(e.target.value)}
+                  className="pharos-input w-full rounded-xl px-3 py-2.5"
+                >
+                  {PLATFORM_CARDS.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  required
+                  value={accDisplayName}
+                  onChange={(e) => setAccDisplayName(e.target.value)}
+                  placeholder="اسم الحساب الفعلي (مثال: PHAROSLINE Official)"
+                  className="pharos-input w-full rounded-xl px-3 py-2.5"
+                />
+                <input
+                  required
+                  value={accExternalId}
+                  onChange={(e) => setAccExternalId(e.target.value)}
+                  placeholder="External Account ID / Email"
+                  className="pharos-input ltr-value w-full rounded-xl px-3 py-2.5"
+                />
+                <input
+                  value={accHandle}
+                  onChange={(e) => setAccHandle(e.target.value)}
+                  placeholder="Handle أو Email (اختياري)"
+                  className="pharos-input ltr-value w-full rounded-xl px-3 py-2.5"
+                />
+                <button
+                  type="submit"
+                  className="w-full rounded-2xl py-2.5 font-extrabold shadow transition hover:brightness-110"
+                  style={{ backgroundColor: theme.accent, color: theme.accentText }}
+                >
+                  إضافة الحساب لهذه المساحة
+                </button>
+              </form>
+            </GlassCard>
+          </div>
+        </div>
+      )}
+
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <GlassCard className="lg:col-span-7">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-base font-bold">
-                <Sparkles className="h-4 w-4" style={{ color: accent }} />
+              <h3 className="flex items-center gap-2 text-base font-extrabold">
+                <Sparkles className="h-4 w-4" style={{ color: theme.accent }} />
                 أوزان تقييم العملاء (ICP v{detail.activeIcp?.version ?? 1})
               </h3>
-              <span className="ltr-value text-xs text-[var(--text-muted)]">
-                Threshold &gt; {detail.settings.defaultLeadPassThreshold}%
+              <span className="ltr-value text-xs font-bold text-[var(--text-muted)]">
+                Auto-Pitch &gt; {detail.settings.defaultLeadPassThreshold}%
               </span>
             </div>
 
             {weights && (
               <div className="grid grid-cols-3 gap-4 sm:grid-cols-5">
-                <MetricRing value={weights.icpFit ?? 30} label="ملاءمة ICP" color={accent} />
-                <MetricRing value={weights.digitalNeed ?? 25} label="الاحتياج الرقمي" color={accent} />
-                <MetricRing value={weights.buyingPower ?? 20} label="القدرة الشرائية" color={accent} />
-                <MetricRing value={weights.reachability ?? 15} label="الوصول القانوني" color={accent} />
-                <MetricRing value={weights.timing ?? 10} label="التوقيت" color={accent} />
+                <MetricRing value={weights.icpFit ?? 30} label="ملاءمة ICP" color={theme.accent} />
+                <MetricRing value={weights.digitalNeed ?? 25} label="الاحتياج الرقمي" color={theme.accent} />
+                <MetricRing value={weights.buyingPower ?? 20} label="القدرة الشرائية" color={theme.accent} />
+                <MetricRing value={weights.reachability ?? 15} label="الوصول القانوني" color={theme.accent} />
+                <MetricRing value={weights.timing ?? 10} label="التوقيت" color={theme.accent} />
               </div>
             )}
 
             <div className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 text-xs">
-              <div className="mb-1.5 font-bold text-[var(--text-primary)]">الهوية الرسمية ونبرة الخطاب</div>
+              <div className="mb-1.5 font-bold">الهوية الرسمية ونبرة الخطاب</div>
               <p className="text-[var(--text-secondary)]">{detail.brand.toneAr}</p>
               <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-[var(--text-muted)]">
                 <span className="ltr-value flex items-center gap-1">
@@ -330,8 +505,8 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
           </GlassCard>
 
           <GlassCard className="lg:col-span-5">
-            <h3 className="mb-3 flex items-center gap-2 text-base font-bold">
-              <Database className="h-4 w-4" style={{ color: accent }} />
+            <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+              <Database className="h-4 w-4" style={{ color: theme.accent }} />
               مصادر جلب العملاء المجانية ($0)
             </h3>
             <div className="space-y-2.5">
@@ -346,7 +521,7 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
                       {src.sourceKey} · Max {src.dailyQuota}/day
                     </div>
                   </div>
-                  <StatusBadge status={src.isEnabled ? 'Ready' : 'NotConnected'} label={src.isEnabled ? 'مفعّل' : 'معلّق حتى 2.3'} />
+                  <StatusBadge status={src.isEnabled ? 'Ready' : 'NotConnected'} label={src.isEnabled ? 'مفعّل' : 'المرحلة 2.3'} />
                 </div>
               ))}
             </div>
@@ -354,150 +529,22 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
         </div>
       )}
 
-      {activeTab === 'settings' && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <GlassCard>
-            <h3 className="mb-4 flex items-center gap-2 text-base font-bold">
-              <SlidersHorizontal className="h-4 w-4" style={{ color: accent }} />
-              ضوابط التشغيل والـ Approval Toggle
-            </h3>
-            <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
-              <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
-                <div>
-                  <div className="font-bold">طلب موافقتي قبل الإرسال (Approval Toggle)</div>
-                  <div className="text-[11px] text-[var(--text-muted)]">
-                    الافتراضي مُفعَّل: فوق 50% يتجهز تلقائياً وينتظر تأكيدك قبل الإرسال.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={approvalRequired}
-                  onChange={(e) => setApprovalRequired(e.target.checked)}
-                  className="h-5 w-5 accent-[var(--pharos-amber)]"
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-[var(--text-secondary)]">وقت التشغيل اليومي (القاهرة)</label>
-                  <input
-                    type="text"
-                    value={dailyRunTime}
-                    onChange={(e) => setDailyRunTime(e.target.value)}
-                    className="pharos-input ltr-value w-full rounded-xl px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[var(--text-secondary)]">حد التأهل التلقائي (%)</label>
-                  <input
-                    type="number"
-                    min={10}
-                    max={95}
-                    value={passThreshold}
-                    onChange={(e) => setPassThreshold(Number(e.target.value))}
-                    className="pharos-input ltr-value w-full rounded-xl px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[var(--text-secondary)]">الحد اليومي للـ Leads</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={dailyLeadLimit}
-                    onChange={(e) => setDailyLeadLimit(Number(e.target.value))}
-                    className="pharos-input ltr-value w-full rounded-xl px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[var(--text-secondary)]">الحد اليومي للإرسال (Warm-up)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={dailySendLimit}
-                    onChange={(e) => setDailySendLimit(Number(e.target.value))}
-                    className="pharos-input ltr-value w-full rounded-xl px-3 py-2"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[var(--text-secondary)]">مسار الذكاء الاصطناعي</label>
-                <select
-                  value={aiRoute}
-                  onChange={(e) => setAiRoute(e.target.value)}
-                  className="pharos-input w-full rounded-xl px-3 py-2.5"
-                >
-                  <option value="zero-cost-auto">مجاني تلقائي ($0: Ollama / Gemini Free / Groq Free)</option>
-                  <option value="ollama-local">Ollama محلي فقط (خصوصية كاملة 100%)</option>
-                  <option value="sellbird-local">Sellbird / Local CLI Adapter</option>
-                  <option value="claude-tiered">Claude API (اختياري لاحقاً)</option>
-                </select>
-              </div>
-
-              <button
-                type="submit"
-                className="rounded-2xl px-5 py-2.5 text-xs font-bold text-[#121110]"
-                style={{ backgroundColor: accent }}
-              >
-                حفظ إعدادات المساحة
-              </button>
-            </form>
-          </GlassCard>
-
-          <GlassCard>
-            <h3 className="mb-4 flex items-center gap-2 text-base font-bold">
-              <Scale className="h-4 w-4 text-amber-400" />
-              بوابة الامتثال القانوني (قانون 151 لسنة 2020)
-            </h3>
-            <p className="mb-4 text-xs leading-relaxed text-[var(--text-secondary)]">
-              التواصل مع إيميلات الشركات العامة (<span className="ltr-value">CorporateChannel</span>) مقفول افتراضياً في الـ Backend حتى تسجّل ملخص رأي المحامي هنا.
-            </p>
-            <form onSubmit={handleLegalSubmit} className="space-y-3 text-xs">
-              <textarea
-                rows={3}
-                value={legalNote}
-                onChange={(e) => setLegalNote(e.target.value)}
-                placeholder="ملخص رأي المحامي وتاريخ المراجعة القانونية..."
-                className="pharos-input w-full rounded-2xl p-3"
-              />
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={enableCorporate}
-                  onChange={(e) => setEnableCorporate(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--pharos-amber)]"
-                />
-                <span>فتح قناة إيميلات الشركات العامة (تظل خاضعة لموافقتي قبل الإرسال)</span>
-              </label>
-              <button
-                type="submit"
-                className="rounded-2xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 font-bold text-amber-300"
-              >
-                توثيق المراجعة القانونية
-              </button>
-            </form>
-          </GlassCard>
-        </div>
-      )}
-
       {activeTab === 'catalog' && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <GlassCard className="lg:col-span-7">
-            <h3 className="mb-4 text-base font-bold">كتالوج الخدمات والأسعار المعتمد (مصدر الحقيقة لوكيل العروض)</h3>
+            <h3 className="mb-4 text-base font-extrabold">كتالوج الخدمات والأسعار المعتمد</h3>
             <div className="space-y-2.5">
               {detail.services.map((s) => (
                 <div
                   key={s.id}
-                  className="flex flex-col justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <div className="font-bold">{s.nameAr}</div>
-                    <div className="text-xs text-[var(--text-secondary)]">{s.summaryAr}</div>
+                    <div className="font-extrabold">{s.nameAr}</div>
+                    <div className="mt-0.5 text-xs text-[var(--text-secondary)]">{s.summaryAr}</div>
                   </div>
                   <div className="ltr-value shrink-0 text-end">
-                    <span className="text-base font-extrabold" style={{ color: accent }}>
+                    <span className="text-base font-extrabold" style={{ color: theme.accent }}>
                       {s.priceAmount.toLocaleString()} {s.currencyCode}
                     </span>
                     <div className="text-[10px] text-[var(--text-muted)]">{s.billingCycle}</div>
@@ -507,9 +554,9 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
             </div>
           </GlassCard>
 
-          <GlassCard className="lg:col-span-5">
-            <h3 className="mb-3 flex items-center gap-2 text-base font-bold">
-              <Plus className="h-4 w-4" style={{ color: accent }} />
+          <GlassCard strong className="lg:col-span-5">
+            <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+              <Plus className="h-4 w-4" style={{ color: theme.accent }} />
               إضافة خدمة أو باقة جديدة
             </h3>
             <form onSubmit={handleAddService} className="space-y-3 text-xs">
@@ -543,8 +590,8 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
               />
               <button
                 type="submit"
-                className="w-full rounded-2xl py-2.5 font-bold text-[#121110]"
-                style={{ backgroundColor: accent }}
+                className="w-full rounded-2xl py-2.5 font-extrabold shadow transition hover:brightness-110"
+                style={{ backgroundColor: theme.accent, color: theme.accentText }}
               >
                 حفظ في كتالوج المساحة
               </button>
@@ -553,137 +600,99 @@ export function WorkspaceDetailPage({ slug, initialTab = 'leads', onTabChange, o
         </div>
       )}
 
-      {activeTab === 'connections' && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <GlassCard className="lg:col-span-7">
-            <h3 className="mb-3 flex items-center gap-2 text-base font-bold">
-              <Link2 className="h-4 w-4" style={{ color: accent }} />
-              الحسابات المربوطة بهذه المساحة (Account Identity Lock)
+      {activeTab === 'settings' && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <GlassCard>
+            <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold">
+              <SlidersHorizontal className="h-4 w-4" style={{ color: theme.accent }} />
+              ضوابط التشغيل والـ Approval Toggle
             </h3>
-            {detail.connectedAccounts.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-6 text-center text-xs text-[var(--text-muted)]">
-                لا توجد حسابات مربوطة لهذه المساحة بعد. أضف حساب Gmail أو سوشيال ثم أكّد هويته الفعلية لمنع النشر على حساب خطأ.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {detail.connectedAccounts.map((acc) => (
-                  <div
-                    key={acc.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold">{acc.displayName}</span>
-                        <span className="ltr-value rounded-md bg-black/20 px-2 py-0.5 text-[10px]">{acc.platform}</span>
-                      </div>
-                      <div className="ltr-value mt-1 text-[11px] text-[var(--text-muted)]">
-                        ID: {acc.externalAccountId} {acc.handleOrEmail ? `· ${acc.handleOrEmail}` : ''}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge
-                        status={acc.status}
-                        label={acc.ownerConfirmedAt ? 'مؤكد ومتصل' : 'بانتظار تأكيد الهوية'}
-                      />
-                      {!acc.ownerConfirmedAt ? (
-                        <button
-                          onClick={async () => {
-                            await api.confirmAccount(slug, acc.id);
-                            await load();
-                            onChanged();
-                          }}
-                          className="flex items-center gap-1 rounded-xl bg-emerald-500/20 px-3 py-1.5 font-bold text-emerald-300"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          تأكيد الحساب
-                        </button>
-                      ) : (
-                        <button
-                          onClick={async () => {
-                            await api.disconnectAccount(slug, acc.id);
-                            await load();
-                            onChanged();
-                          }}
-                          className="rounded-xl border border-red-500/30 px-3 py-1.5 text-red-300"
-                        >
-                          فصل
-                        </button>
-                      )}
-                    </div>
+            <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
+              <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+                <div>
+                  <div className="font-bold">طلب موافقتي قبل الإرسال (Approval Toggle)</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    فوق 50% يتجهز تلقائياً وينتظر تأكيدك قبل الإرسال.
                   </div>
-                ))}
-              </div>
-            )}
-          </GlassCard>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={approvalRequired}
+                  onChange={(e) => setApprovalRequired(e.target.checked)}
+                  className="h-5 w-5 accent-[var(--pharos-amber)]"
+                />
+              </label>
 
-          <GlassCard className="lg:col-span-5">
-            <h3 className="mb-3 text-base font-bold">تسجيل حساب منصة للمساحة</h3>
-            <form onSubmit={handleAddAccount} className="space-y-3 text-xs">
-              <select
-                value={accPlatform}
-                onChange={(e) => setAccPlatform(e.target.value)}
-                className="pharos-input w-full rounded-xl px-3 py-2.5"
-              >
-                <option value="Gmail">Gmail (عبر Composio / SMTP مجاني)</option>
-                <option value="Instagram">Instagram Business / Creator</option>
-                <option value="Facebook">Facebook Page</option>
-                <option value="LinkedIn">LinkedIn Page / Profile</option>
-                <option value="WhatsAppAssisted">WhatsApp (مسار مُساعَد)</option>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[var(--text-secondary)]">وقت التشغيل اليومي (القاهرة)</label>
+                  <input value={dailyRunTime} onChange={(e) => setDailyRunTime(e.target.value)} className="pharos-input ltr-value w-full rounded-xl px-3 py-2" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[var(--text-secondary)]">حد التأهل التلقائي (%)</label>
+                  <input type="number" min={10} max={95} value={passThreshold} onChange={(e) => setPassThreshold(Number(e.target.value))} className="pharos-input ltr-value w-full rounded-xl px-3 py-2" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[var(--text-secondary)]">الحد اليومي للـ Leads</label>
+                  <input type="number" min={1} max={200} value={dailyLeadLimit} onChange={(e) => setDailyLeadLimit(Number(e.target.value))} className="pharos-input ltr-value w-full rounded-xl px-3 py-2" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[var(--text-secondary)]">الحد اليومي للإرسال</label>
+                  <input type="number" min={1} max={50} value={dailySendLimit} onChange={(e) => setDailySendLimit(Number(e.target.value))} className="pharos-input ltr-value w-full rounded-xl px-3 py-2" />
+                </div>
+              </div>
+
+              <select value={aiRoute} onChange={(e) => setAiRoute(e.target.value)} className="pharos-input w-full rounded-xl px-3 py-2.5">
+                <option value="zero-cost-auto">مجاني تلقائي ($0: Ollama / Gemini Free / Groq Free)</option>
+                <option value="ollama-local">Ollama محلي فقط</option>
+                <option value="sellbird-local">Sellbird / Local CLI Adapter</option>
+                <option value="claude-tiered">Claude API (اختياري لاحقاً)</option>
               </select>
-              <input
-                required
-                value={accDisplayName}
-                onChange={(e) => setAccDisplayName(e.target.value)}
-                placeholder="اسم الحساب الفعلي الظاهر (مثلاً: PHAROSLINE Official)"
-                className="pharos-input w-full rounded-xl px-3 py-2.5"
-              />
-              <input
-                required
-                value={accExternalId}
-                onChange={(e) => setAccExternalId(e.target.value)}
-                placeholder="External Account ID / Email"
-                className="pharos-input ltr-value w-full rounded-xl px-3 py-2.5"
-              />
-              <input
-                value={accHandle}
-                onChange={(e) => setAccHandle(e.target.value)}
-                placeholder="Handle أو Email (اختياري)"
-                className="pharos-input ltr-value w-full rounded-xl px-3 py-2.5"
-              />
+
               <button
                 type="submit"
-                className="w-full rounded-2xl py-2.5 font-bold text-[#121110]"
-                style={{ backgroundColor: accent }}
+                className="rounded-2xl px-5 py-2.5 text-xs font-extrabold shadow"
+                style={{ backgroundColor: theme.accent, color: theme.accentText }}
               >
-                إضافة الحساب للمساحة
+                حفظ إعدادات المساحة
+              </button>
+            </form>
+          </GlassCard>
+
+          <GlassCard>
+            <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold">
+              <Scale className="h-4 w-4 text-amber-400" />
+              بوابة الامتثال القانوني (قانون 151 لسنة 2020)
+            </h3>
+            <p className="mb-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+              التواصل مع إيميلات الشركات العامة (<span className="ltr-value">CorporateChannel</span>) مقفول افتراضياً في الـ Backend حتى تسجّل ملخص رأي المحامي هنا.
+            </p>
+            <form onSubmit={handleLegalSubmit} className="space-y-3 text-xs">
+              <textarea
+                rows={3}
+                value={legalNote}
+                onChange={(e) => setLegalNote(e.target.value)}
+                placeholder="ملخص رأي المحامي وتاريخ المراجعة القانونية..."
+                className="pharos-input w-full rounded-2xl p-3"
+              />
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={enableCorporate}
+                  onChange={(e) => setEnableCorporate(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--pharos-amber)]"
+                />
+                <span>فتح قناة إيميلات الشركات العامة (تظل خاضعة لموافقتي)</span>
+              </label>
+              <button
+                type="submit"
+                className="rounded-2xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 font-bold text-amber-400"
+              >
+                توثيق المراجعة القانونية
               </button>
             </form>
           </GlassCard>
         </div>
-      )}
-
-      {activeTab === 'roadmap' && (
-        <GlassCard>
-          <h3 className="mb-3 text-base font-bold">الوحدات المجدولة لهذه المساحة حسب خطة التنفيذ المرحلية</h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              ['2.2', 'Leads & Deals CRM', 'إدخال يدوي، CSV، فورم الموقع، Kanban الصفقات، والمتابعات'],
-              ['2.3', 'Agent Pipeline الحي', '3 وكلاء بالتوازي + الفحص الرقمي + Sellbird Adapter + الأنيميشن الحي'],
-              ['2.4', 'Pitch & Presentations', 'توليد إيميلات وعروض ويب تفاعلية + PDF عربي + شاشة الموافقات'],
-              ['2.5', 'Outreach & Unified Inbox', 'بوابة الإرسال + Playbooks واتساب ومكالمات + استقبال الردود + التقرير الصباحي'],
-              ['2.8', 'Content Studio', 'Reels / Posts / Carousels + مراحل مرئية + flow-video Bridge + Composio'],
-              ['2.9', 'Marketing Tab & Learning', 'Marketing Skills + حملات المواسم + حلقة التعلم الذاتي للـ ICP'],
-            ].map(([phase, title, desc]) => (
-              <div key={phase} className="glass-pill rounded-2xl p-4">
-                <span className="ltr-value text-[11px] font-bold" style={{ color: accent }}>
-                  Phase {phase}
-                </span>
-                <div className="mt-1 font-bold">{title}</div>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </GlassCard>
       )}
     </div>
   );

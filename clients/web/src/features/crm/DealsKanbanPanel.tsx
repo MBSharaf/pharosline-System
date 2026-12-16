@@ -6,6 +6,7 @@ import { api, ApiError, type DealDetail, type DealSummary } from '../../lib/api'
 interface DealsKanbanPanelProps {
   slug: string;
   accent: string;
+  accentText: string;
   onDataChanged: () => void;
 }
 
@@ -19,7 +20,7 @@ const STAGES: Array<{ key: string; labelAr: string; next?: string }> = [
   { key: 'ClosedLost', labelAr: 'خاسرة (Lost)' },
 ];
 
-export function DealsKanbanPanel({ slug, accent, onDataChanged }: DealsKanbanPanelProps) {
+export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: DealsKanbanPanelProps) {
   const [deals, setDeals] = useState<DealSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDeal, setSelectedDeal] = useState<DealDetail | null>(null);
@@ -301,7 +302,7 @@ export function DealsKanbanPanel({ slug, accent, onDataChanged }: DealsKanbanPan
                   placeholder="ماذا حدث مع العميل؟"
                   className="pharos-input flex-1 rounded-xl px-3 py-2"
                 />
-                <button type="submit" className="rounded-xl px-3 py-2 font-bold text-[#121110]" style={{ backgroundColor: accent }}>
+                <button type="submit" className="rounded-xl px-3 py-2 font-bold" style={{ backgroundColor: accent, color: accentText }}>
                   <MessageSquarePlus className="h-4 w-4" />
                 </button>
               </div>
