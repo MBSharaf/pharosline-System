@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Hangfire;
 using Microsoft.AspNetCore.HttpOverrides;
 using Pharos.Api.Endpoints;
+using Pharos.Api.Mcp;
 using Pharos.Api.Middleware;
 using Pharos.Infrastructure;
 using Pharos.Infrastructure.Ops;
@@ -9,6 +10,17 @@ using Pharos.Infrastructure.Outreach;
 using Pharos.Infrastructure.Persistence;
 using Pharos.Infrastructure.Pipeline;
 using Pharos.Infrastructure.Realtime;
+
+// One-time move from the local SQLite file: dotnet Pharos.Api.dll copy-sqlite <file>
+if (args is ["copy-sqlite", var sqlitePath])
+{
+    var target = Environment.GetEnvironmentVariable("ConnectionStrings__Default")
+        ?? throw new InvalidOperationException("Set ConnectionStrings__Default to the Postgres database first.");
+    foreach (var (table, rows) in await DataTransfer.CopySqliteToPostgresAsync(sqlitePath, target))
+        if (rows > 0) Console.WriteLine($"{table}: {rows}");
+    Console.WriteLine("Copied and verified.");
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +60,7 @@ builder.Services.AddAuthentication(AuthSchemes.OwnerCookie)
     });
 
 builder.Services.AddAuthorization();
+builder.AddPharosMcp();
 
 // Rate limiting for Auth endpoints
 builder.Services.AddRateLimiter(opt =>
@@ -63,6 +76,7 @@ builder.Services.AddRateLimiter(opt =>
     PerIp("PublicPresentation", 60);
     PerIp("PublicUnsubscribe", 30);
     PerIp("Webhook", 120);
+    PerIp("Mcp", 120);
 });
 
 // Strict CORS for local React Vite dev server
@@ -163,6 +177,15 @@ if (behindProxy) app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
+
+// In production the API also serves the built web app (wwwroot); in development Vite does
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl =
+        ctx.Context.Request.Path.StartsWithSegments("/assets") && ctx.File.Name.Contains('-') && ctx.File.Name.EndsWith("s", StringComparison.Ordinal)
+            ? "public, max-age=31536000, immutable"
+            : "no-cache"
+});
 app.UseCors("PharosWeb");
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -181,6 +204,8 @@ app.MapContentAndBridgeEndpoints();
 app.MapMarketingEndpoints();
 app.MapLearningEndpoints();
 app.MapFawzyEndpoints();
+app.MapDeviceAndAgentEndpoints();
+app.MapMcp("/mcp").RequireAuthorization(McpSetup.Scheme).RequireRateLimiting("Mcp");
 app.MapHub<LiveHub>("/hubs/live");
 
 // Protect Hangfire Dashboard behind Owner Cookie Auth
@@ -189,6 +214,9 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
     Authorization = [new OwnerHangfireAuthFilter()],
     DashboardTitle = "PHAROSLINE Jobs"
 });
+
+app.MapFallback("/api/{**rest}", () => Results.NotFound(new { code = "NOT_FOUND", message = "المسار غير موجود." }));
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

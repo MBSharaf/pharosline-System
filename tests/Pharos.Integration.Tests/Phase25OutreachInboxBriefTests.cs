@@ -48,8 +48,7 @@ public sealed class Phase25ApiFactory : WebApplicationFactory<Program>, IDisposa
     {
         Directory.CreateDirectory(_tempRoot);
         builder.UseEnvironment("Development");
-        builder.UseSetting("Database:Provider", "Sqlite");
-        builder.UseSetting("ConnectionStrings:Default", $"Data Source={Path.Combine(_tempRoot, "p25.db")}");
+        builder.UseTestDatabase(Path.Combine(_tempRoot, "p25.db"));
         builder.UseSetting("Security:KeyRingPath", Path.Combine(_tempRoot, "keys"));
         builder.UseSetting("Hangfire:DisableServer", "true");
 

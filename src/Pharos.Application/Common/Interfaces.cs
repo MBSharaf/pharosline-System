@@ -184,6 +184,7 @@ public interface IAppDbContext
     DbSet<ProposalEvidence> ProposalEvidences { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<SystemSetting> SystemSettings { get; }
+    DbSet<OwnerDevice> OwnerDevices { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

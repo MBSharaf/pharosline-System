@@ -1,0 +1,26 @@
+name: pharos
+services:
+  app:
+    build: .
+    image: pharos-app:latest
+    container_name: pharos-app
+    restart: unless-stopped
+    init: true
+    env_file: /opt/pharos/secrets/app.env
+    environment:
+      Database__Provider: Postgres
+      ReverseProxy__Enabled: "true"
+      HOME: /tmp
+    ports: ["127.0.0.1:5180:8080"]
+    volumes:
+      - /opt/pharos/data:/data
+      - /opt/pharos/data/knowledge:/app/company/knowledge
+    tmpfs: ["/tmp:size=512m"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1200m
+    cpus: 1.5
+    pids_limit: 400
+    shm_size: 256m
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }

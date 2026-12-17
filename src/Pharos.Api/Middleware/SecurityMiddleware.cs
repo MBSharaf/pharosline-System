@@ -18,6 +18,15 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
             headers["X-Permitted-Cross-Domain-Policies"] = "none";
             headers["Permissions-Policy"] = "camera=(), geolocation=(), payment=(), usb=()";
 
+            // The Hangfire dashboard ships its own inline scripts and is owner-only
+            if (!context.Request.Path.StartsWithSegments("/hangfire"))
+            {
+                headers["Content-Security-Policy"] =
+                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; " +
+                    "connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+            }
+
             if (context.Request.Path.StartsWithSegments("/api"))
             {
                 headers["Cache-Control"] = "no-store, no-cache, must-revalidate";

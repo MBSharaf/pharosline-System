@@ -1308,7 +1308,29 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export interface OwnerDeviceItem {
+  id: string;
+  label: string;
+  createdAt: string;
+  lastDeliveredAt: string | null;
+}
+
+export interface AgentAccess {
+  url: string;
+  status: { enabled: boolean; keyCreatedAt: string | null; lastUsedAt: string | null };
+}
+
 export const api = {
+  // Phone notifications & Claude access
+  listDevices: () => request<{ publicKey: string; devices: OwnerDeviceItem[] }>('/api/devices'),
+  registerDevice: (payload: { endpoint: string; p256dh: string; auth: string; label: string }) =>
+    request<OwnerDeviceItem>('/api/devices', { method: 'POST', body: JSON.stringify(payload) }),
+  removeDevice: (id: string) => request<{ removed: boolean }>(`/api/devices/${id}`, { method: 'DELETE' }),
+  testDevices: () => request<{ queued: boolean }>('/api/devices/test', { method: 'POST' }),
+  getAgentAccess: () => request<AgentAccess>('/api/agent-access'),
+  rotateAgentKey: () => request<{ key: string }>('/api/agent-access/key', { method: 'POST' }),
+  revokeAgentKey: () => request<{ revoked: boolean }>('/api/agent-access/key', { method: 'DELETE' }),
+
   // Auth & 2FA
   bootstrap: () => request<AuthBootstrap>('/api/auth/bootstrap'),
   setupOwner: (payload: { email: string; displayName: string; password: string; setupToken?: string }) =>

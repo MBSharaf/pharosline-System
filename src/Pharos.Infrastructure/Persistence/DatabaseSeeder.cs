@@ -12,7 +12,10 @@ public static class DatabaseSeeder
 {
     public static async Task SeedAsync(PharosDbContext db, CancellationToken ct = default)
     {
-        await db.Database.EnsureCreatedAsync(ct);
+        if (db.Database.IsNpgsql())
+            await db.Database.MigrateAsync(ct);
+        else
+            await db.Database.EnsureCreatedAsync(ct);
 
         // Seamless incremental schema upgrade for existing local SQLite databases (preserves Owner & Vault data)
         if (db.Database.IsSqlite())
@@ -27,6 +30,18 @@ public static class DatabaseSeeder
             await EnsurePhase28SqliteTablesAsync(db, ct);
             await EnsurePhase29SqliteTablesAsync(db, ct);
             await EnsurePhase210SqliteTablesAsync(db, ct);
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE IF NOT EXISTS "OwnerDevices" (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_OwnerDevices" PRIMARY KEY,
+                    "Endpoint" TEXT NOT NULL,
+                    "P256dh" TEXT NOT NULL,
+                    "Auth" TEXT NOT NULL,
+                    "Label" TEXT NOT NULL,
+                    "LastDeliveredAt" INTEGER NULL,
+                    "CreatedAt" INTEGER NOT NULL
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS "IX_OwnerDevices_Endpoint" ON "OwnerDevices" ("Endpoint");
+                """, ct);
         }
 
         if (!await db.SystemSettings.AnyAsync(s => s.Key == "GlobalSendingPaused", ct))

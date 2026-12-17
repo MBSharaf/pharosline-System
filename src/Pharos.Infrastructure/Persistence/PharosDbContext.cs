@@ -52,9 +52,13 @@ public sealed class PharosDbContext(
     IWorkspaceContext workspaceContext)
     : DbContext(options), IAppDbContext
 {
+    /// <summary>Own schema on Postgres: Supabase only ever exposes "public" through its HTTP API.</summary>
+    public const string PostgresSchema = "pharos";
+
     private Guid? CurrentWorkspaceId => workspaceContext.CurrentWorkspaceId;
 
     public DbSet<OwnerUser> OwnerUsers => Set<OwnerUser>();
+    public DbSet<OwnerDevice> OwnerDevices => Set<OwnerDevice>();
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<WorkspaceMember> WorkspaceMembers => Set<WorkspaceMember>();
     public DbSet<WorkspaceSettings> WorkspaceSettings => Set<WorkspaceSettings>();
@@ -950,12 +954,38 @@ public sealed class PharosDbContext(
             e.Property(x => x.TargetType).HasMaxLength(80).IsRequired();
         });
 
+        modelBuilder.Entity<OwnerDevice>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.Endpoint).IsUnique();
+            e.Property(x => x.Endpoint).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.P256dh).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Auth).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Label).HasMaxLength(80).IsRequired();
+        });
+
         modelBuilder.Entity<SystemSetting>(e =>
         {
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(100);
             e.Property(x => x.Value).HasMaxLength(1000).IsRequired();
         });
+
+        if (Database.IsNpgsql())
+        {
+            modelBuilder.HasDefaultSchema(PostgresSchema);
+
+            // timestamptz only accepts UTC values, while requests may carry the owner's +02:00/+03:00 offset
+            var toUtc = new ValueConverter<DateTimeOffset, DateTimeOffset>(v => v.ToUniversalTime(), v => v);
+            foreach (var prop in modelBuilder.Model.GetEntityTypes().SelectMany(t => t.GetProperties()))
+            {
+                if (prop.ClrType == typeof(DateTimeOffset) || prop.ClrType == typeof(DateTimeOffset?))
+                    prop.SetValueConverter(toUtc);
+                // Postgres text has no cost for being unbounded, and a long AI answer or error must not fail the save
+                else if (prop.ClrType == typeof(string))
+                    prop.SetMaxLength(null);
+            }
+        }
 
         // SQLite cannot natively ORDER BY DateTimeOffset or decimal; convert cleanly on SQLite only
         // while keeping native datetimeoffset and decimal(18,2) on SQL Server.

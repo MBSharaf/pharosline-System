@@ -46,8 +46,7 @@ public sealed class Phase28ApiFactory : WebApplicationFactory<Program>, IDisposa
     {
         Directory.CreateDirectory(_tempRoot);
         builder.UseEnvironment("Development");
-        builder.UseSetting("Database:Provider", "Sqlite");
-        builder.UseSetting("ConnectionStrings:Default", $"Data Source={Path.Combine(_tempRoot, "p28.db")}");
+        builder.UseTestDatabase(Path.Combine(_tempRoot, "p28.db"));
         builder.UseSetting("Security:KeyRingPath", Path.Combine(_tempRoot, "keys"));
         builder.UseSetting("Content:AssetRoot", Path.Combine(_tempRoot, "assets"));
         builder.UseSetting("Hangfire:DisableServer", "true");

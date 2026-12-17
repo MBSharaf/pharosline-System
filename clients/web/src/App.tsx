@@ -106,6 +106,7 @@ function OwnerAppShell() {
   const [reconnectCounter, setReconnectCounter] = useState(0);
   const [fawzyOpenSignal, setFawzyOpenSignal] = useState(0);
   const [fawzyBriefSignal, setFawzyBriefSignal] = useState(0);
+  const [agentMessage, setAgentMessage] = useState<{ text: string; at: string } | null>(null);
   const [fawzyMicSignal, setFawzyMicSignal] = useState(0);
   const [fawzyVoiceState, setFawzyVoiceState] = useState({
     alwaysListening: false,
@@ -154,6 +155,7 @@ function OwnerAppShell() {
     activeWorkspaceSlug: activeSlug,
     onAlert: (alert) => {
       setLiveAlerts((prev) => [alert, ...prev].slice(0, 12));
+      if (alert.type === 'AgentMessage') setAgentMessage({ text: alert.messageAr, at: alert.occurredAt });
       loadOverview();
     },
     onPipelineEvent: (evt) => {
@@ -182,6 +184,27 @@ function OwnerAppShell() {
       setReconnectCounter((c) => c + 1);
     },
   });
+
+  // A tapped notification opens the app at the right place, whether it was closed or already open
+  const isAuthenticated = Boolean(bootstrap?.isAuthenticated);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const openFrom = (search: string) => {
+      const target = new URLSearchParams(search).get('open');
+      if (target === 'inbox') setView({ kind: 'inbox' });
+      else if (target === 'fawzy') setFawzyOpenSignal((s) => s + 1);
+      else if (target === 'brief') setView({ kind: 'overview' });
+    };
+    if (window.location.search.includes('open=')) {
+      openFrom(window.location.search);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'open') openFrom(event.data.search);
+    };
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+  }, [isAuthenticated]);
 
   if (!bootstrap) {
     return (
@@ -617,6 +640,7 @@ function OwnerAppShell() {
       <FawzyFreeCompanion
         externalOpenSignal={fawzyOpenSignal}
         externalSpeakBriefSignal={fawzyBriefSignal}
+        agentMessage={agentMessage}
         externalToggleMicSignal={fawzyMicSignal}
         onVoiceStateChange={setFawzyVoiceState}
         onNavigateView={(target) => {

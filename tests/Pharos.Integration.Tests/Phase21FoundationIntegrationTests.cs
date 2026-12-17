@@ -29,8 +29,7 @@ public sealed class PharosApiFactory : WebApplicationFactory<Program>, IDisposab
         Directory.CreateDirectory(Path.Combine(knowPath, "knowledge"));
 
         builder.UseEnvironment("Development");
-        builder.UseSetting("Database:Provider", "Sqlite");
-        builder.UseSetting("ConnectionStrings:Default", $"Data Source={dbPath}");
+        builder.UseTestDatabase(dbPath);
         builder.UseSetting("Security:KeyRingPath", keyPath);
         builder.UseSetting("Fawzy:KnowledgeRoot", knowPath);
         builder.UseSetting("Hangfire:DisableServer", "true");

@@ -1,0 +1,21 @@
+{
+  "name": "PHAROSLINE Dashboards",
+  "short_name": "PHAROSLINE",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#121110",
+  "theme_color": "#121110",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "صندوق الرسائل", "url": "/?open=inbox" },
+    { "name": "فوزي", "url": "/?open=fawzy" }
+  ]
+}

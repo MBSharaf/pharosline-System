@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { KeyRound, RefreshCw, Shield, ShieldCheck, Trash2, CheckCircle2 } from 'lucide-react';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
+import { PhoneAndClaudePanel } from './PhoneAndClaudePanel';
 import { api, ApiError, type CredentialItem, type OwnerProfile, type WorkspaceSummary } from '../../lib/api';
 
 interface VaultSettingsPageProps {
@@ -146,6 +147,8 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
           {error}
         </div>
       )}
+
+      <PhoneAndClaudePanel />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Add / Rotate Credential Form */}

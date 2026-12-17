@@ -34,6 +34,8 @@ interface FawzyFreeCompanionProps {
   externalOpenSignal?: number;
   externalSpeakBriefSignal?: number;
   externalToggleMicSignal?: number;
+  /** A message Claude (Duet, Claude Code) sent through the system: Fawzy says it aloud. */
+  agentMessage?: { text: string; at: string } | null;
   onVoiceStateChange?: (state: { alwaysListening: boolean; micActive: boolean; isAwake: boolean; isSpeaking: boolean; interim: string }) => void;
   onNavigateView: (target: string) => void;
   onDataChanged: () => void;
@@ -45,6 +47,7 @@ export function FawzyFreeCompanion({
   externalOpenSignal = 0,
   externalSpeakBriefSignal = 0,
   externalToggleMicSignal = 0,
+  agentMessage = null,
   onVoiceStateChange,
   onNavigateView,
   onDataChanged,
@@ -273,6 +276,22 @@ export function FawzyFreeCompanion({
       voice.speak(bootstrap.spokenMorningBriefAr, 'ar-EG');
     }
   }, [externalSpeakBriefSignal]);
+
+  useEffect(() => {
+    if (!agentMessage) return;
+    flashMood('waving', 1800);
+    showBubble(agentMessage.text, 14000);
+    voice.speak(agentMessage.text, 'ar-EG');
+    // Bring the saved message into the open chat as well; the spoken copy is enough if this fails
+    const refreshChat = async () => {
+      try {
+        setMessages((await api.getFawzyBootstrap()).recentMessages);
+      } catch {
+        // the next time the chat opens it loads the message anyway
+      }
+    };
+    void refreshChat();
+  }, [agentMessage]);
 
   useEffect(() => {
     if (externalToggleMicSignal > 0) {

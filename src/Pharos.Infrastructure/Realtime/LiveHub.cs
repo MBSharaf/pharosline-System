@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Pharos.Application.Common;
+using Pharos.Application.Integrations;
+using Pharos.Application.Notifications;
+using Pharos.Domain.Outreach;
 using Pharos.Infrastructure.Persistence;
 
 namespace Pharos.Infrastructure.Realtime;
@@ -49,7 +52,7 @@ public sealed class LiveHub(PharosDbContext db) : Hub
     }
 }
 
-public sealed class SignalRLiveEventPublisher(IHubContext<LiveHub> hubContext) : ILiveEventPublisher
+public sealed class SignalRLiveEventPublisher(IHubContext<LiveHub> hubContext, IOwnerNotifier notifier) : ILiveEventPublisher
 {
     public async Task PublishOpsAlertAsync(LiveOpsAlert alert, CancellationToken ct)
     {
@@ -60,6 +63,10 @@ public sealed class SignalRLiveEventPublisher(IHubContext<LiveHub> hubContext) :
         {
             await hubContext.Clients.Group("global:owner").SendAsync("ops.alert", alert, ct);
         }
+
+        // Agent messages queue their own notification
+        if (alert.Severity is "warning" or "critical" && alert.Type != AgentAccessService.MessageAlertType)
+            notifier.Notify(new OwnerNotification("تنبيه من النظام", alert.MessageAr, "/", $"alert-{alert.Type}", alert.Severity == "critical"));
     }
 
     public async Task PublishPipelineEventAsync(PipelineEventDto evt, CancellationToken ct)
@@ -72,6 +79,9 @@ public sealed class SignalRLiveEventPublisher(IHubContext<LiveHub> hubContext) :
     {
         await hubContext.Clients.Group($"ws:{evt.WorkspaceId}").SendAsync("inbox.message.received", evt, ct);
         await hubContext.Clients.Group("global:owner").SendAsync("inbox.message.received", evt, ct);
+
+        if (evt.Intent is not (ReplyIntents.AutoReply or ReplyIntents.Unsubscribe))
+            notifier.Notify(new OwnerNotification($"رد جديد من {evt.ParticipantName}", evt.Preview, "/?open=inbox", $"inbox-{evt.ConversationId}", Urgent: true));
     }
 
     public async Task PublishContentStageUpdatedAsync(ContentStageUpdatedEventDto evt, CancellationToken ct)

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Pharos.Application.Content;
 using Pharos.Application.Integrations;
 using Pharos.Application.Marketing;
+using Pharos.Application.Notifications;
 using Pharos.Application.Outreach;
 
 namespace Pharos.Infrastructure.Outreach;
@@ -13,6 +14,7 @@ public sealed class HangfireOutreachJobs(
     SocialIntegrationService socialIntegrationService,
     ContentStudioService contentStudioService,
     MarketingHubService marketingHubService,
+    IOwnerNotifier notifier,
     IConfiguration configuration,
     ILogger<HangfireOutreachJobs> logger)
 {
@@ -38,6 +40,7 @@ public sealed class HangfireOutreachJobs(
         try
         {
             var brief = await morningBriefService.GetOrGenerateTodayBriefAsync(forceRefresh: true, CancellationToken.None);
+            notifier.Notify(new OwnerNotification("صباح الخير يا ريس ☀️", brief.SummaryAr, "/?open=brief", "morning-brief"));
             logger.LogInformation("Generated verified Morning Brief for {DateCairo} ({GeneratedBy})", brief.DateCairo, brief.GeneratedBy);
         }
         catch (Exception ex)

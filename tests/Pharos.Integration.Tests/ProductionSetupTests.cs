@@ -20,8 +20,7 @@ public sealed class ProductionSetupTests : IDisposable
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
-            builder.UseSetting("Database:Provider", "Sqlite");
-            builder.UseSetting("ConnectionStrings:Default", $"Data Source={Path.Combine(_root, $"{id}.db")}");
+            builder.UseTestDatabase(Path.Combine(_root, $"{id}.db"));
             builder.UseSetting("Security:KeyRingPath", Path.Combine(_root, id));
             builder.UseSetting("Hangfire:DisableServer", "true");
             if (configuredToken is not null) builder.UseSetting("Auth:SetupToken", configuredToken);

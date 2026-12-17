@@ -1,5 +1,6 @@
 using Hangfire;
 using Hangfire.InMemory;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -12,6 +13,7 @@ using Pharos.Application.Crm;
 using Pharos.Application.Integrations;
 using Pharos.Application.Learning;
 using Pharos.Application.Marketing;
+using Pharos.Application.Notifications;
 using Pharos.Application.Ops;
 using Pharos.Application.Outreach;
 using Pharos.Application.Pipeline;
@@ -21,6 +23,7 @@ using Pharos.Infrastructure.Avatar;
 using Pharos.Infrastructure.Content;
 using Pharos.Infrastructure.Integrations;
 using Pharos.Infrastructure.Marketing;
+using Pharos.Infrastructure.Notifications;
 using Pharos.Infrastructure.Ops;
 using Pharos.Infrastructure.Outreach;
 using Pharos.Infrastructure.Persistence;
@@ -66,6 +69,12 @@ public static class DependencyInjection
             {
                 opt.UseSqlServer(activeConn, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
             }
+            else if (string.Equals(activeProvider, "Postgres", StringComparison.OrdinalIgnoreCase))
+            {
+                opt.UseNpgsql(activeConn, o => o
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                    .MigrationsHistoryTable("__EFMigrationsHistory", PharosDbContext.PostgresSchema));
+            }
             else
             {
                 opt.UseSqlite(activeConn, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
@@ -85,6 +94,11 @@ public static class DependencyInjection
             if (string.Equals(dbProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
             {
                 cfg.UseSqlServerStorage(connectionString);
+            }
+            else if (string.Equals(dbProvider, "Postgres", StringComparison.OrdinalIgnoreCase))
+            {
+                // Jobs survive restarts
+                cfg.UsePostgreSqlStorage(o => o.UseNpgsqlConnection(connectionString), new PostgreSqlStorageOptions { SchemaName = "pharos_jobs" });
             }
             else
             {
@@ -187,6 +201,13 @@ public static class DependencyInjection
 
         // Phase 2.10 ICP Self-Learning Loop (DealOutcomes -> IcpChangeProposals -> Approval & Rollback)
         services.AddScoped<IcpLearningService>();
+
+        // Phone notifications and Claude access
+        services.AddHttpClient(nameof(WebPushSender), client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped<IOwnerNotifier, HangfireOwnerNotifier>();
+        services.AddScoped<WebPushSender>();
+        services.AddScoped<OwnerDeviceService>();
+        services.AddScoped<AgentAccessService>();
 
         // Application Services
         services.AddScoped<AuthService>();
