@@ -58,8 +58,10 @@ public sealed class LiveConnectionTester(IHttpClientFactory httpClientFactory) :
                 CredentialProviders.Sellbird => ValidateLocalOrRemoteAdapter("Sellbird (ethanplusai/sellbird)", endpointUrl, decryptedSecret),
                 CredentialProviders.Scriber => ValidateLocalOrRemoteAdapter("Scriber Adapter", endpointUrl, decryptedSecret),
                 CredentialProviders.SpeechFree => new ConnectionTestResult(ConnectionStatuses.Connected, "وضع الصوت المجاني (Web Speech / Edge-TTS ar-EG) جاهز بدون تكلفة."),
-                CredentialProviders.Composio => await ProbeWithHeaderAsync("https://backend.composio.dev/api/v1/actions?limit=1", "x-api-key", decryptedSecret, "Composio", ct),
+                CredentialProviders.Composio => await ProbeWithHeaderAsync("https://backend.composio.dev/api/v3.1/auth_configs?limit=1", "x-api-key", decryptedSecret, "Composio", ct),
                 CredentialProviders.GroqFree => await ProbeBearerAsync("https://api.groq.com/openai/v1/models", decryptedSecret, "Groq Free Tier", ct),
+                CredentialProviders.SerperFree => await ProbeSerperAsync(decryptedSecret, ct),
+                CredentialProviders.TavilyFree => await ProbeTavilyAsync(decryptedSecret, ct),
                 CredentialProviders.OpenRouterFree => await ProbeBearerAsync("https://openrouter.ai/api/v1/models", decryptedSecret, "OpenRouter Free", ct),
                 CredentialProviders.GeminiFree => await ProbeGeminiAsync(decryptedSecret, ct),
                 CredentialProviders.GitHubModelsFree => await ProbeBearerAsync("https://models.inference.ai.azure.com/models", decryptedSecret, "GitHub Models Free", ct),
@@ -137,6 +139,38 @@ public sealed class LiveConnectionTester(IHttpClientFactory httpClientFactory) :
             : new ConnectionTestResult(ConnectionStatuses.Expired, $"رفض Gemini المفتاح ({(int)resp.StatusCode}).");
     }
 
+    private async Task<ConnectionTestResult> ProbeSerperAsync(string apiKey, CancellationToken ct)
+    {
+        if (apiKey.Length < 10)
+            return new ConnectionTestResult(ConnectionStatuses.Error, "مفتاح Serper.dev غير صالح.");
+
+        var client = httpClientFactory.CreateClient("VaultTester");
+        using var req = new HttpRequestMessage(HttpMethod.Post, "https://google.serper.dev/maps");
+        req.Headers.TryAddWithoutValidation("X-API-KEY", apiKey);
+        req.Content = new StringContent("""{"q":"Cairo Egypt","gl":"eg"}""", System.Text.Encoding.UTF8, "application/json");
+        using var resp = await client.SendAsync(req, ct);
+
+        return resp.IsSuccessStatusCode
+            ? new ConnectionTestResult(ConnectionStatuses.Connected, "تم الاتصال بنجاح بـ Serper.dev Google Maps ($0 — 2,500 بحث مجاني).")
+            : new ConnectionTestResult(ConnectionStatuses.Expired, $"رفض Serper.dev المفتاح ({(int)resp.StatusCode}).");
+    }
+
+    private async Task<ConnectionTestResult> ProbeTavilyAsync(string apiKey, CancellationToken ct)
+    {
+        if (apiKey.Length < 10)
+            return new ConnectionTestResult(ConnectionStatuses.Error, "مفتاح Tavily API غير صالح.");
+
+        var client = httpClientFactory.CreateClient("VaultTester");
+        using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.tavily.com/search");
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { api_key = apiKey, query = "Egypt", max_results = 1 });
+        req.Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+        using var resp = await client.SendAsync(req, ct);
+
+        return resp.IsSuccessStatusCode
+            ? new ConnectionTestResult(ConnectionStatuses.Connected, "تم الاتصال بنجاح بـ Tavily Search API ($0 — 1,000 بحث شهرياً).")
+            : new ConnectionTestResult(ConnectionStatuses.Expired, $"رفض Tavily المفتاح ({(int)resp.StatusCode}).");
+    }
+
     private async Task<ConnectionTestResult> ProbeClaudeAsync(string apiKey, CancellationToken ct)
     {
         if (!apiKey.StartsWith("sk-ant-", StringComparison.OrdinalIgnoreCase))
@@ -166,23 +200,75 @@ public sealed class LiveConnectionTester(IHttpClientFactory httpClientFactory) :
 
     public static async Task<bool> IsExternalPublicHostAsync(Uri uri, CancellationToken ct)
     {
-        if (uri.IsLoopback) return false;
-        var addresses = await Dns.GetHostAddressesAsync(uri.Host, ct);
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            return false;
+        if (uri.IsLoopback)
+            return false;
+
+        var host = uri.Host.Trim().TrimEnd('.').ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(host) ||
+            host == "localhost" ||
+            host.EndsWith(".local", StringComparison.Ordinal) ||
+            host.EndsWith(".internal", StringComparison.Ordinal) ||
+            host == "metadata.google.internal")
+            return false;
+
+        if (IPAddress.TryParse(host, out var literalIp))
+            return IsPublicRoutableIp(literalIp);
+
+        var addresses = await Dns.GetHostAddressesAsync(host, ct);
+        if (addresses.Length == 0)
+            return false;
+
         foreach (var addr in addresses)
         {
-            if (IPAddress.IsLoopback(addr) || addr.AddressFamily == AddressFamily.InterNetwork && IsPrivateIPv4(addr))
+            if (!IsPublicRoutableIp(addr))
                 return false;
         }
-        return addresses.Length > 0;
+
+        return true;
     }
 
-    private static bool IsPrivateIPv4(IPAddress addr)
+    public static bool IsPublicRoutableIp(IPAddress addr)
+    {
+        if (addr.IsIPv4MappedToIPv6)
+            addr = addr.MapToIPv4();
+
+        if (IPAddress.IsLoopback(addr) || addr.Equals(IPAddress.Any) || addr.Equals(IPAddress.IPv6Any))
+            return false;
+
+        if (addr.AddressFamily == AddressFamily.InterNetwork)
+            return !IsNonPublicIPv4(addr);
+
+        if (addr.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            if (addr.IsIPv6LinkLocal || addr.IsIPv6SiteLocal || addr.IsIPv6Multicast || addr.IsIPv6Teredo)
+                return false;
+
+            var bytes = addr.GetAddressBytes();
+            // Unique Local Address fc00::/7 (0xFC or 0xFD) or unspecified ::
+            if ((bytes[0] & 0xFE) == 0xFC)
+                return false;
+            if (bytes.All(b => b == 0))
+                return false;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsNonPublicIPv4(IPAddress addr)
     {
         var b = addr.GetAddressBytes();
-        return b[0] == 10
-            || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
-            || (b[0] == 192 && b[1] == 168)
-            || (b[0] == 169 && b[1] == 254)
-            || b[0] == 127;
+        return b[0] == 0                                      // 0.0.0.0/8 (this network)
+            || b[0] == 10                                     // 10.0.0.0/8 (RFC1918)
+            || (b[0] == 100 && b[1] >= 64 && b[1] <= 127)     // 100.64.0.0/10 (CGNAT)
+            || b[0] == 127                                    // 127.0.0.0/8 (loopback)
+            || (b[0] == 169 && b[1] == 254)                   // 169.254.0.0/16 (link-local & cloud metadata!)
+            || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)      // 172.16.0.0/12 (RFC1918)
+            || (b[0] == 192 && b[1] == 168)                   // 192.168.0.0/16 (RFC1918)
+            || (b[0] == 192 && b[1] == 0 && b[2] == 0)        // 192.0.0.0/24 (IETF protocol)
+            || (b[0] == 198 && (b[1] == 18 || b[1] == 19))    // 198.18.0.0/15 (benchmarking)
+            || b[0] >= 224;                                   // Multicast & reserved
     }
 }

@@ -94,7 +94,21 @@ public sealed class BrandProfile : Entity, IWorkspaceScoped
 {
     private BrandProfile() { }
 
-    public BrandProfile(Guid workspaceId, string displayName, string websiteUrl, string officialEmail, string officialPhone, string primaryColorHex, string toneAr)
+    public BrandProfile(
+        Guid workspaceId,
+        string displayName,
+        string websiteUrl,
+        string officialEmail,
+        string officialPhone,
+        string primaryColorHex,
+        string toneAr,
+        string taglineAr = "",
+        string whoWeAreAr = "",
+        string whatWeDoAr = "",
+        string productModulesJson = "[]",
+        string portfolioItemsJson = "[]",
+        string targetPainPointsJson = "[]",
+        string defaultDeckTemplate = "bento-modern")
     {
         WorkspaceId = workspaceId;
         DisplayName = displayName;
@@ -103,6 +117,13 @@ public sealed class BrandProfile : Entity, IWorkspaceScoped
         OfficialPhone = officialPhone;
         PrimaryColorHex = primaryColorHex;
         ToneAr = toneAr;
+        TaglineAr = taglineAr;
+        WhoWeAreAr = whoWeAreAr;
+        WhatWeDoAr = whatWeDoAr;
+        ProductModulesJson = productModulesJson;
+        PortfolioItemsJson = portfolioItemsJson;
+        TargetPainPointsJson = targetPainPointsJson;
+        DefaultDeckTemplate = defaultDeckTemplate;
     }
 
     public Guid WorkspaceId { get; private set; }
@@ -112,6 +133,43 @@ public sealed class BrandProfile : Entity, IWorkspaceScoped
     public string OfficialPhone { get; private set; } = default!;
     public string PrimaryColorHex { get; private set; } = default!;
     public string ToneAr { get; private set; } = default!;
+    public string TaglineAr { get; private set; } = string.Empty;
+    public string WhoWeAreAr { get; private set; } = string.Empty;
+    public string WhatWeDoAr { get; private set; } = string.Empty;
+    public string ProductModulesJson { get; private set; } = "[]";
+    public string PortfolioItemsJson { get; private set; } = "[]";
+    public string TargetPainPointsJson { get; private set; } = "[]";
+    public string DefaultDeckTemplate { get; private set; } = "bento-modern";
+
+    public void UpdateDossier(
+        string displayName,
+        string websiteUrl,
+        string officialEmail,
+        string officialPhone,
+        string toneAr,
+        string taglineAr,
+        string whoWeAreAr,
+        string whatWeDoAr,
+        string productModulesJson,
+        string portfolioItemsJson,
+        string targetPainPointsJson,
+        string defaultDeckTemplate)
+    {
+        DisplayName = displayName.Trim();
+        WebsiteUrl = websiteUrl.Trim();
+        OfficialEmail = officialEmail.Trim();
+        OfficialPhone = officialPhone.Trim();
+        ToneAr = toneAr.Trim();
+        TaglineAr = taglineAr.Trim();
+        WhoWeAreAr = whoWeAreAr.Trim();
+        WhatWeDoAr = whatWeDoAr.Trim();
+        ProductModulesJson = string.IsNullOrWhiteSpace(productModulesJson) ? "[]" : productModulesJson;
+        PortfolioItemsJson = string.IsNullOrWhiteSpace(portfolioItemsJson) ? "[]" : portfolioItemsJson;
+        TargetPainPointsJson = string.IsNullOrWhiteSpace(targetPainPointsJson) ? "[]" : targetPainPointsJson;
+        DefaultDeckTemplate = defaultDeckTemplate is "editorial-proposal" or "bento-modern" or "liquid-glass-dark"
+            ? defaultDeckTemplate
+            : "bento-modern";
+    }
 }
 
 public sealed class ServiceOffer : Entity, IWorkspaceScoped
@@ -138,6 +196,19 @@ public sealed class ServiceOffer : Entity, IWorkspaceScoped
     public string BillingCycle { get; private set; } = "OneTime";
     public string SummaryAr { get; private set; } = default!;
     public bool IsActive { get; private set; }
+
+    public void Update(string nameAr, string nameEn, decimal priceAmount, string currencyCode, string billingCycle, string summaryAr, bool isActive)
+    {
+        NameAr = nameAr.Trim();
+        NameEn = nameEn.Trim();
+        PriceAmount = Math.Max(0, priceAmount);
+        CurrencyCode = string.IsNullOrWhiteSpace(currencyCode) ? "EGP" : currencyCode.Trim().ToUpperInvariant();
+        BillingCycle = string.IsNullOrWhiteSpace(billingCycle) ? "OneTime" : billingCycle.Trim();
+        SummaryAr = summaryAr.Trim();
+        IsActive = isActive;
+    }
+
+    public void SetActive(bool active) => IsActive = active;
 }
 
 public sealed class IcpVersion : Entity, IWorkspaceScoped
@@ -161,6 +232,7 @@ public sealed class IcpVersion : Entity, IWorkspaceScoped
     public int PassThreshold { get; private set; }
     public bool IsActive { get; private set; }
 
+    public void Activate() => IsActive = true;
     public void Deactivate() => IsActive = false;
 }
 

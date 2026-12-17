@@ -187,6 +187,16 @@ public sealed class DealService(
             return Result<DealOutcomeDto>.Failure("ALREADY_CLOSED", "الصفقة مغلقة بالفعل.");
 
         var lead = await db.Leads.AsNoTracking().FirstAsync(l => l.Id == deal.LeadId, ct);
+        var latestScore = await db.LeadScores.AsNoTracking()
+            .Include(s => s.Items)
+            .Where(s => s.WorkspaceId == deal.WorkspaceId && s.LeadId == lead.Id)
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+
+        var criterionScores = latestScore?.Items
+            .GroupBy(i => i.Criterion, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().RawScore, StringComparer.OrdinalIgnoreCase);
+
         var snapshotJson = JsonSerializer.Serialize(new
         {
             lead.BusinessName,
@@ -195,7 +205,8 @@ public sealed class DealService(
             lead.SourceType,
             lead.PreferredChannel,
             lead.CurrentScore,
-            lead.WebsiteDomain
+            lead.WebsiteDomain,
+            criterionScores
         });
 
         var now = clock.UtcNow;

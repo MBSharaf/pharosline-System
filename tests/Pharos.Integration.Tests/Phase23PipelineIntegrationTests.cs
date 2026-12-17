@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Pharos.Application.Auth;
 using Pharos.Application.Common;
+using Pharos.Application.Crm;
 using Pharos.Application.Pipeline;
 using Pharos.Domain.Crm;
 using Pharos.Domain.Pipeline;
@@ -57,6 +58,25 @@ public sealed class Phase23PipelineIntegrationTests : IClassFixture<PharosApiFac
             Assert.Equal("SSRF Blocked", ssrfOut.Error);
         }
 
+        // 1b. Seed 2 realistic leads per workspace (1 rich high-signal >50% + 1 sparse <=50%) so offline sandbox test is 100% deterministic with zero fake production fallback
+        var testSeeds = new[]
+        {
+            ("pharosline", "سلسلة مطاعم الشام (3 فروع)", "مطاعم بفروع", "القاهرة", "01091112233", "info@elsham.eg", "https://facebook.com/elsham", "توسع قبل رمضان", "متجر محلي صغير", "تجارة", "القاهرة"),
+            ("supermalaab", "ملاعب أرينا التجمع (4 ملاعب بادل)", "ملاعب بادل وكرة قدم", "القاهرة الجديدة", "01067773301", "booking@arena5.eg", "https://instagram.com/arena5", "تجهيز بطولة رمضان", "ملعب صغير", "ملعب", "القاهرة"),
+            ("denttag", "معمل الصفوة لتركيبات الأسنان CAD/CAM", "معامل أسنان", "مدينة نصر", "01021114401", "info@alsafwa.eg", "https://facebook.com/alsafwa", "14 فني ضغط موسم العيد", "ورشة أسنان", "أسنان", "القاهرة")
+        };
+
+        foreach (var (slug, richName, richInd, richCity, phone, email, fb, notes, sparseName, sparseInd, sparseCity) in testSeeds)
+        {
+            var r1 = await client.PostAsJsonAsync($"/api/w/{slug}/leads", new CreateManualLeadRequest(
+                richName, richInd, richCity, null, email, phone, phone, null, "WhatsAppAssisted", PermissionBases.None, null, fb, null, null, notes, null, null));
+            Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
+
+            var r2 = await client.PostAsJsonAsync($"/api/w/{slug}/leads", new CreateManualLeadRequest(
+                sparseName, sparseInd, sparseCity, null, null, null, null, null, "WhatsAppAssisted", PermissionBases.None, null, null, null, null, null, null, null));
+            Assert.Equal(HttpStatusCode.OK, r2.StatusCode);
+        }
+
         // 2. Trigger unified Run Leads across all 3 workspaces with Idempotency-Key
         var idemKey = $"test-batch-{Guid.NewGuid():N}";
         var startResp = await client.PostAsJsonAsync("/api/runs", new StartRunBatchRequest(null, idemKey, 3));
@@ -76,7 +96,7 @@ public sealed class Phase23PipelineIntegrationTests : IClassFixture<PharosApiFac
         {
             using var scope = _factory.Services.CreateScope();
             var orchestrator = scope.ServiceProvider.GetRequiredService<PipelineOrchestratorService>();
-            await orchestrator.ExecuteWorkspaceRunAsync(run.Id, run.WorkspaceId, maxLeadsOverride: 3);
+            await orchestrator.ExecuteWorkspaceRunAsync(run.Id, run.WorkspaceId, maxLeadsOverride: 2);
         }));
 
         // 4. Verify all 3 runs completed independently with discovered, qualified (>50%), AND pending (<=50%) leads
@@ -85,7 +105,7 @@ public sealed class Phase23PipelineIntegrationTests : IClassFixture<PharosApiFac
         Assert.All(latest!.Runs, r =>
         {
             Assert.Equal(AgentRunStatuses.Completed, r.Status);
-            Assert.True(r.LeadsAudited >= 3);
+            Assert.True(r.LeadsAudited >= 2);
             Assert.True(r.LeadsQualified >= 1, $"Workspace {r.WorkspaceSlug} should have at least 1 >50% lead");
             Assert.True(r.LeadsPendingOwner >= 1, $"Workspace {r.WorkspaceSlug} should have at least 1 <=50% lead");
         });

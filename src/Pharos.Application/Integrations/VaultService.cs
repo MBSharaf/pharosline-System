@@ -34,7 +34,9 @@ public sealed record ConnectAccountRequest(
     string ExternalAccountId,
     string DisplayName,
     string? HandleOrEmail,
-    string? ComposioConnectionId);
+    string? ComposioConnectionId,
+    string? ProfileAvatarUrl = null,
+    DateTimeOffset? TokenExpiresAt = null);
 
 public sealed class VaultService(
     IAppDbContext db,
@@ -183,21 +185,32 @@ public sealed class VaultService(
 
         var wsId = workspaceContext.CurrentWorkspaceId.Value;
 
-        if (req.CredentialId.HasValue)
+        Guid? resolvedCredentialId = req.CredentialId;
+        if (resolvedCredentialId.HasValue)
         {
-            var cred = await db.IntegrationCredentials.AsNoTracking().FirstOrDefaultAsync(c => c.Id == req.CredentialId.Value, ct);
+            var cred = await db.IntegrationCredentials.AsNoTracking().FirstOrDefaultAsync(c => c.Id == resolvedCredentialId.Value, ct);
             if (cred is null || cred.WorkspaceId != wsId)
                 return Result<ConnectedAccountDto>.Failure("CROSS_WORKSPACE_CREDENTIAL", "لا يمكن ربط حساب باستخدام مفتاح Composio من مساحة عمل أخرى.");
+        }
+        else if (SocialPlatforms.IsComposioSocialPlatform(req.Platform) || !string.IsNullOrWhiteSpace(req.ComposioConnectionId))
+        {
+            // Automatically bind ONLY this workspace's own Composio credential if present (never another workspace's!)
+            resolvedCredentialId = await db.IntegrationCredentials.AsNoTracking()
+                .Where(c => c.WorkspaceId == wsId && c.Provider == CredentialProviders.Composio)
+                .Select(c => (Guid?)c.Id)
+                .FirstOrDefaultAsync(ct);
         }
 
         var account = new ConnectedAccount(
             wsId,
-            req.CredentialId,
+            resolvedCredentialId,
             req.Platform,
             req.ExternalAccountId,
             req.DisplayName,
             req.HandleOrEmail,
-            req.ComposioConnectionId);
+            req.ComposioConnectionId,
+            req.ProfileAvatarUrl,
+            req.TokenExpiresAt);
 
         db.ConnectedAccounts.Add(account);
         await db.SaveChangesAsync(ct);
@@ -237,5 +250,7 @@ public sealed class VaultService(
         new(c.Id, c.WorkspaceId, slug, c.Provider, c.Label, c.LastFour, c.EndpointUrl, c.Status, c.LastTestMessage, c.LastTestedAt, c.CreatedAt, c.UpdatedAt);
 
     private static ConnectedAccountDto MapAccount(ConnectedAccount a) =>
-        new(a.Id, a.WorkspaceId, a.Platform, a.ExternalAccountId, a.DisplayName, a.HandleOrEmail, a.Status, a.OwnerConfirmedAt, a.LastError);
+        new(a.Id, a.WorkspaceId, a.Platform, a.ExternalAccountId, a.DisplayName, a.HandleOrEmail,
+            a.Status, a.OwnerConfirmedAt, a.LastError, a.ComposioConnectionId,
+            a.ProfileAvatarUrl, a.TokenExpiresAt, a.LastCheckedAt, a.CredentialId);
 }

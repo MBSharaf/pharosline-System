@@ -212,6 +212,15 @@ public sealed class PipelineOrchestratorService(
                             lead.Links.Add(new LeadLink(ws.Id, lead.Id, "Instagram", cand.InstagramUrl, "إنستجرام"));
                         if (!string.IsNullOrWhiteSpace(cand.LinkedInUrl))
                             lead.Links.Add(new LeadLink(ws.Id, lead.Id, "LinkedIn", cand.LinkedInUrl, "لينكدإن"));
+                        if (!string.IsNullOrWhiteSpace(cand.SourceUrl) && cand.SourceUrl.Contains("google.com/maps", StringComparison.OrdinalIgnoreCase))
+                        {
+                            lead.Links.Add(new LeadLink(ws.Id, lead.Id, "GoogleMaps", cand.SourceUrl, "خرائط جوجل"));
+                        }
+                        else
+                        {
+                            var mapsQuery = Uri.EscapeDataString($"{cand.BusinessName} {cand.City} Egypt");
+                            lead.Links.Add(new LeadLink(ws.Id, lead.Id, "GoogleMaps", $"https://www.google.com/maps/search/?api=1&query={mapsQuery}", "خرائط جوجل"));
+                        }
 
                         lead.Facts.Add(new LeadFact(
                             ws.Id,
@@ -341,15 +350,62 @@ public sealed class PipelineOrchestratorService(
 
             foreach (var soc in auditOut.SocialLinks)
             {
-                if (!lead.Links.Any(x => x.Url.Equals(soc.Url, StringComparison.OrdinalIgnoreCase)))
+                if (!lead.Links.Any(x => x.Url.Equals(soc.Url, StringComparison.OrdinalIgnoreCase) || x.Platform.Equals(soc.Platform, StringComparison.OrdinalIgnoreCase)))
                 {
-                    var link = new LeadLink(wsId, lead.Id, soc.Platform, soc.Url, soc.Platform);
+                    var label = soc.Platform switch
+                    {
+                        "Facebook" => "فيسبوك",
+                        "Instagram" => "إنستجرام",
+                        "LinkedIn" => "لينكدإن",
+                        "TikTok" => "تيك توك",
+                        "YouTube" => "يوتيوب",
+                        "WhatsApp" => "واتساب",
+                        _ => soc.Platform
+                    };
+                    var link = new LeadLink(wsId, lead.Id, soc.Platform, soc.Url, label);
                     lead.Links.Add(link);
                     db.LeadLinks.Add(link);
                 }
             }
 
-            auditStep.Complete($"فحص الموقع ({auditOut.Findings.Count} ملاحظة تقنية)", 0, 0, 0m, clock.UtcNow);
+            if (!string.IsNullOrWhiteSpace(auditOut.MetaDescription))
+            {
+                var descFact = new LeadFact(wsId, lead.Id, "BusinessProfile", auditOut.MetaDescription, auditOut.TargetUrl, "WebsiteMeta", clock.UtcNow);
+                lead.Facts.Add(descFact);
+                db.LeadFacts.Add(descFact);
+            }
+
+            foreach (var emailFound in auditOut.ExtractedEmails ?? [])
+            {
+                if (!lead.Contacts.Any(c => c.Channel == "Email" && c.Value.Equals(emailFound, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var contact = new LeadContact(wsId, lead.Id, "Company", "Email", emailFound);
+                    var perm = new ContactPermission(wsId, contact.Id, PermissionBases.CorporateChannel, "مستخرج من موقع الشركة الرسمي", auditOut.TargetUrl, clock.UtcNow);
+                    contact.Permissions.Add(perm);
+                    lead.Contacts.Add(contact);
+                    db.LeadContacts.Add(contact);
+                    db.ContactPermissions.Add(perm);
+                }
+            }
+
+            foreach (var phoneFound in auditOut.ExtractedPhones ?? [])
+            {
+                var norm = ContactNormalizer.NormalizePhone(phoneFound);
+                var channel = norm.StartsWith("+201", StringComparison.Ordinal) ? "WhatsApp" : "Phone";
+                if (!lead.Contacts.Any(c => c.Channel is "WhatsApp" or "Phone" && c.Value == norm))
+                {
+                    var contact = new LeadContact(wsId, lead.Id, "Company", channel, norm);
+                    var perm = new ContactPermission(wsId, contact.Id, PermissionBases.None, "رقم معلن على موقع الشركة الرسمي", auditOut.TargetUrl, clock.UtcNow);
+                    contact.Permissions.Add(perm);
+                    lead.Contacts.Add(contact);
+                    db.LeadContacts.Add(contact);
+                    db.ContactPermissions.Add(perm);
+                }
+            }
+
+            auditStep.Complete(
+                $"فحص الموقع ({auditOut.Findings.Count} ملاحظة · {lead.Contacts.Count} تواصل · {lead.Links.Count} رابط)",
+                0, 0, 0m, clock.UtcNow);
         }
         else
         {
@@ -450,7 +506,8 @@ public sealed class PipelineOrchestratorService(
         return await db.AgentEvents
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .Where(e => e.RunId == runId && e.Sequence > afterSeq)
+            .Where(e => e.RunId == runId && e.Sequence > afterSeq &&
+                        (e.LeadId == null || db.Leads.IgnoreQueryFilters().Any(l => l.Id == e.LeadId.Value)))
             .OrderBy(e => e.Sequence)
             .Take(200)
             .Select(e => new PipelineEventDto(
@@ -464,6 +521,8 @@ public sealed class PipelineOrchestratorService(
         var lead = await db.Leads
             .IgnoreQueryFilters()
             .AsNoTracking()
+            .Include(l => l.Contacts)
+            .ThenInclude(c => c.Permissions)
             .Include(l => l.Links)
             .Include(l => l.Facts)
             .FirstOrDefaultAsync(l => l.Id == leadId, ct);
@@ -479,6 +538,7 @@ public sealed class PipelineOrchestratorService(
         var analysis = await db.LeadAnalyses.IgnoreQueryFilters().AsNoTracking().Where(a => a.LeadId == leadId).OrderByDescending(a => a.CreatedAt).FirstOrDefaultAsync(ct);
         var score = await db.LeadScores.IgnoreQueryFilters().AsNoTracking().Include(s => s.Items).Where(s => s.LeadId == leadId).OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync(ct);
         var steps = await db.AgentSteps.IgnoreQueryFilters().AsNoTracking().Where(s => s.LeadId == leadId).OrderByDescending(s => s.StartedAt).Take(10).ToListAsync(ct);
+        var suppressedHashes = (await db.Suppressions.AsNoTracking().Select(s => s.NormalizedHash).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var weaknesses = analysis is null ? [] : JsonSerializer.Deserialize<List<string>>(analysis.WeaknessesJson) ?? [];
         var auditDto = auditRow is null
@@ -487,6 +547,17 @@ public sealed class PipelineOrchestratorService(
                 auditRow.TargetUrl, auditRow.HasHttps, auditRow.HttpStatus, auditRow.TtfbMs,
                 auditRow.HasMobileViewport, auditRow.HasSeoMeta, auditRow.HasOnlineOrderingOrBooking,
                 JsonSerializer.Deserialize<List<string>>(auditRow.FindingsJson) ?? [], auditRow.AuditedAt);
+
+        var contactDtos = lead.Contacts.Select(c =>
+        {
+            var latestPerm = c.Permissions.Where(p => p.RevokedAt == null).OrderByDescending(p => p.GrantedAt).FirstOrDefault();
+            return new LeadContactDto(
+                c.Id, c.Kind, c.Channel, c.Value, c.PersonName,
+                suppressedHashes.Contains(c.NormalizedHash),
+                latestPerm?.Basis ?? PermissionBases.None,
+                latestPerm?.EvidenceText,
+                latestPerm?.GrantedAt);
+        }).ToList();
 
         return Result<LeadEvaluationDetailDto>.Success(new LeadEvaluationDetailDto(
             lead.Id,
@@ -497,12 +568,14 @@ public sealed class PipelineOrchestratorService(
             lead.Stage,
             lead.CurrentScore,
             lead.WebsiteUrl,
+            lead.SourceType,
             weaknesses,
             analysis?.RecommendedOfferName,
             analysis?.Rationale,
             score?.Model ?? analysis?.Model,
             auditDto,
             score?.Items.Select(i => new LeadScoreItemDto(i.Criterion, i.RawScore, i.Weight, i.FactId, i.Reason)).ToList() ?? [],
+            contactDtos,
             lead.Links.Select(k => new LeadLinkDto(k.Id, k.Platform, k.Url, k.Label)).ToList(),
             lead.Facts.OrderByDescending(f => f.CollectedAt).Select(f => new LeadFactDto(f.Id, f.FactType, f.Value, f.SourceUrl, f.SourceName, f.CollectedAt)).ToList(),
             steps.Select(s => new AgentStepSummaryDto(s.Id, s.Agent, s.Status, s.ModelUsed, s.InputTokens, s.OutputTokens, s.CostUsd, s.Summary, s.StartedAt, s.FinishedAt)).ToList()));

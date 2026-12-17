@@ -28,9 +28,10 @@ dotnet test PharosDashboards.slnx --no-restore
 ```
 
 ## الوثائق الهندسية
-- [00-evaluation.md](docs/00-evaluation.md) — التقييم المحايد للبيزنس وخطة رمضان
 - [01-prd.md](docs/01-prd.md) — وثيقة متطلبات المنتج (PRD)
 - [02-system-design.md](docs/02-system-design.md) — التصميم الهندسي والمعماري
 - [03-erd.md](docs/03-erd.md) — مخطط قاعدة البيانات الكامل
 - [04-roadmap.md](docs/04-roadmap.md) — خطة التنفيذ ومتابعة التقدم
 - [05-zero-cost-addendum.md](docs/05-zero-cost-addendum.md) — ملحق المعمارية المجانية ($0)
+- [06-operations-runbook.md](docs/06-operations-runbook.md) — دليل التشغيل
+- [08-independent-review.md](docs/08-independent-review.md) — المراجعة المستقلة والمشاكل المفتوحة

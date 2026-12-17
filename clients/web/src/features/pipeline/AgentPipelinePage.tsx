@@ -7,7 +7,12 @@ import {
   Cpu,
   ExternalLink,
   Globe,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
   Play,
+  Presentation,
   RefreshCw,
   Radar,
   ShieldCheck,
@@ -34,6 +39,7 @@ interface AgentPipelinePageProps {
   reconnectCounter: number;
   onDataChanged: () => void;
   onOpenPendingDecisions: () => void;
+  onOpenPitches?: () => void;
 }
 
 const STATIONS = [
@@ -60,6 +66,7 @@ export function AgentPipelinePage({
   reconnectCounter,
   onDataChanged,
   onOpenPendingDecisions,
+  onOpenPitches,
 }: AgentPipelinePageProps) {
   const [batch, setBatch] = useState<RunBatchItem | null>(null);
   const [eventsByRun, setEventsByRun] = useState<Record<string, PipelineEventItem[]>>({});
@@ -67,6 +74,22 @@ export function AgentPipelinePage({
   const [error, setError] = useState<string | null>(null);
   const [inspector, setInspector] = useState<LeadEvaluationDetail | null>(null);
   const [inspectorLoading, setInspectorLoading] = useState(false);
+  const [generatingPitch, setGeneratingPitch] = useState(false);
+
+  async function handleGeneratePitchFromInspector() {
+    if (!inspector) return;
+    setGeneratingPitch(true);
+    try {
+      await api.generateLeadPitch(inspector.workspaceSlug, inspector.leadId);
+      setInspector(null);
+      onDataChanged();
+      onOpenPitches?.();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذر توليد العرض التقديمي.');
+    } finally {
+      setGeneratingPitch(false);
+    }
+  }
   const lastSeqByRunRef = useRef<Record<string, number>>({});
 
   const hydrateBatch = useCallback(async () => {
@@ -183,8 +206,16 @@ export function AgentPipelinePage({
 
   async function openLeadInspector(leadId: string) {
     setInspectorLoading(true);
+    setError(null);
     try {
       setInspector(await api.getLeadEvaluation(leadId));
+    } catch (err) {
+      setInspector(null);
+      setError(
+        err instanceof ApiError
+          ? `${err.message} (إذا كان هذا العميل من تشغيل قديم تم تنظيفه، اضغط «تشغيل هذه المساحة فقط» لجلب عملاء جدد).`
+          : 'تعذر تحميل تفاصيل العميل.'
+      );
     } finally {
       setInspectorLoading(false);
     }
@@ -293,7 +324,7 @@ export function AgentPipelinePage({
                       status={run?.status === 'Completed' ? 'Connected' : run?.status === 'Failed' ? 'Error' : 'NotConnected'}
                       label={
                         run?.status === 'Completed'
-                          ? `اكتمل (${run.leadsQualified} مؤهل · ${run.leadsPendingOwner} لقرارك)`
+                          ? `اكتمل (${cards.filter((c) => c.station === 'Pitching').length} مؤهل · ${cards.filter((c) => c.station === 'PendingOwner').length} لقرارك)`
                           : run?.status === 'PausedBudget'
                             ? 'متوقف لسقف الميزانية'
                             : run?.status === 'Failed'
@@ -392,6 +423,9 @@ export function AgentPipelinePage({
                                 <div className="mt-1 line-clamp-1 text-[10px] text-[var(--text-muted)]">
                                   {card.summary}
                                 </div>
+                                <div className="mt-1 text-[9px] font-semibold text-[var(--pharos-amber)]">
+                                  اضغط لفتح الإيميل والرقم والسوشيال والتقرير ←
+                                </div>
                               </motion.button>
                             ))}
                           </AnimatePresence>
@@ -450,13 +484,128 @@ export function AgentPipelinePage({
                     </div>
                     <h3 className="mt-2 text-xl font-extrabold">{inspector.businessName}</h3>
                     <p className="text-[var(--text-secondary)]">
-                      {inspector.industry} · {inspector.city} · <span className="ltr-value">{inspector.model}</span>
+                      {inspector.industry} · {inspector.city} · <span className="ltr-value">{inspector.sourceType}</span> · <span className="ltr-value">{inspector.model}</span>
                     </p>
+                    <button
+                      onClick={handleGeneratePitchFromInspector}
+                      disabled={generatingPitch}
+                      className="mt-3 flex items-center gap-1.5 rounded-xl bg-[var(--pharos-amber)] px-3.5 py-2 text-xs font-extrabold text-[#11100E] shadow transition hover:brightness-110 disabled:opacity-60"
+                    >
+                      <Presentation className="h-3.5 w-3.5" />
+                      <span>{generatingPitch ? 'جاري توليد العرض (8 شرائح)...' : 'توليد العرض التقديمي والإيميل الآن'}</span>
+                    </button>
                   </div>
                   <button onClick={() => setInspector(null)} className="glass-pill rounded-xl p-2">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
+
+                {/* Direct Contact Info, Website & Social Media Accounts */}
+                <div className="space-y-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-extrabold">بيانات التواصل والموقع وحسابات السوشيال ميديا</h4>
+                    <span className="ltr-value text-[10px] text-[var(--text-muted)]">
+                      {inspector.contacts.length} تواصل · {inspector.links.length} رابط
+                    </span>
+                  </div>
+
+                  {/* Direct Emails, Phones & WhatsApp */}
+                  {inspector.contacts.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {inspector.contacts.map((c) => {
+                        const isEmail = c.channel === 'Email';
+                        const isWa = c.channel === 'WhatsApp';
+                        const cleanDigits = c.value.replace(/[^\d]/g, '');
+                        return (
+                          <div key={c.id} className="flex items-center gap-1.5">
+                            <a
+                              href={isEmail ? `mailto:${c.value}` : `tel:${c.value}`}
+                              className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-bold hover:border-[var(--pharos-amber)]"
+                            >
+                              {isEmail ? (
+                                <Mail className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                              ) : (
+                                <Phone className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                              )}
+                              <span className="ltr-value">{c.value}</span>
+                            </a>
+                            {(isWa || (!isEmail && cleanDigits.startsWith('201'))) && (
+                              <a
+                                href={`https://wa.me/${cleanDigits}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 font-bold text-emerald-400 hover:bg-emerald-500/25"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                <span>واتساب</span>
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      لم يُنشر بريد أو رقم مباشر في الصفحة العامة — استخدم رابط الموقع أو السوشيال أو خرائط جوجل أدناه للتحقق الفوري.
+                    </div>
+                  )}
+
+                  {/* Website, Social Media & Google Maps Links */}
+                  {inspector.links.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {inspector.links.map((lk) => {
+                        const p = lk.platform.toLowerCase();
+                        const badgeClass =
+                          p === 'facebook'
+                            ? 'border-blue-500/35 bg-blue-500/12 text-blue-400'
+                            : p === 'instagram'
+                              ? 'border-pink-500/35 bg-pink-500/12 text-pink-400'
+                              : p === 'linkedin'
+                                ? 'border-sky-500/35 bg-sky-500/12 text-sky-400'
+                                : p === 'whatsapp'
+                                  ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-400'
+                                  : p === 'googlemaps'
+                                    ? 'border-amber-500/35 bg-amber-500/12 text-amber-400'
+                                    : 'glass-pill';
+                        return (
+                          <a
+                            key={lk.id}
+                            href={lk.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold transition hover:brightness-110 ${badgeClass}`}
+                          >
+                            {p === 'googlemaps' ? (
+                              <MapPin className="h-3.5 w-3.5" />
+                            ) : p === 'whatsapp' ? (
+                              <MessageCircle className="h-3.5 w-3.5" />
+                            ) : (
+                              <Globe className="h-3.5 w-3.5" />
+                            )}
+                            <span>{lk.label}</span>
+                            <ExternalLink className="h-3 w-3 opacity-75" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Verified Profile & Facts */}
+                {inspector.facts.length > 0 && (
+                  <div className="space-y-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+                    <h4 className="font-extrabold">نبذة وحقائق موثّقة عن النشاط</h4>
+                    {inspector.facts.slice(0, 4).map((f) => (
+                      <div key={f.id} className="text-[11px] text-[var(--text-secondary)]">
+                        <span className="font-bold text-[var(--text-primary)]">• </span>
+                        {f.value}{' '}
+                        <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-[10px] text-[var(--pharos-amber)] underline">
+                          ({f.sourceName})
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {/* Recommended Offer & Rationale */}
                 <div className="rounded-2xl border border-[var(--pharos-amber)]/35 bg-[var(--pharos-amber-soft)] p-4">
@@ -513,25 +662,6 @@ export function AgentPipelinePage({
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
-
-                {/* Clickable Links & Verified Source Facts */}
-                {inspector.links.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {inspector.links.map((lk) => (
-                      <a
-                        key={lk.id}
-                        href={lk.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-semibold"
-                      >
-                        <Globe className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
-                        <span>{lk.label}</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ))}
                   </div>
                 )}
 

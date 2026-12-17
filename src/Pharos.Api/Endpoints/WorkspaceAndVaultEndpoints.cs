@@ -20,7 +20,7 @@ public static class WorkspaceAndVaultEndpoints
             {
                 status = canConnect ? "Healthy" : "Degraded",
                 service = "PHAROSLINE Dashboards API",
-                phase = "2.1",
+                phase = "2.11",
                 zeroCostMode = true,
                 utcNow = DateTimeOffset.UtcNow
             });
@@ -81,6 +81,12 @@ public static class WorkspaceAndVaultEndpoints
             return res.IsSuccess ? Results.Ok(res.Value) : Results.BadRequest(res.Error);
         });
 
+        ws.MapPut("/brand", async (UpdateBrandProfileRequest req, HttpContext http, WorkspaceService svc, CancellationToken ct) =>
+        {
+            var res = await svc.UpdateScopedBrandProfileAsync(GetActor(http), req, ct);
+            return res.IsSuccess ? Results.Ok(res.Value) : Results.BadRequest(res.Error);
+        });
+
         ws.MapPost("/legal-review", async (RecordLegalReviewRequest req, HttpContext http, WorkspaceService svc, CancellationToken ct) =>
         {
             var res = await svc.RecordLegalReviewAsync(GetActor(http), req, ct);
@@ -97,6 +103,18 @@ public static class WorkspaceAndVaultEndpoints
         {
             var res = await svc.CreateServiceOfferAsync(GetActor(http), req, ct);
             return res.IsSuccess ? Results.Ok(res.Value) : Results.BadRequest(res.Error);
+        });
+
+        ws.MapPut("/services/{id:guid}", async (Guid id, UpdateServiceOfferRequest req, HttpContext http, WorkspaceService svc, CancellationToken ct) =>
+        {
+            var res = await svc.UpdateServiceOfferAsync(GetActor(http), id, req, ct);
+            return res.IsSuccess ? Results.Ok(res.Value) : Results.BadRequest(res.Error);
+        });
+
+        ws.MapDelete("/services/{id:guid}", async (Guid id, HttpContext http, WorkspaceService svc, CancellationToken ct) =>
+        {
+            var res = await svc.DeleteServiceOfferAsync(GetActor(http), id, ct);
+            return res.IsSuccess ? Results.Ok(new { deleted = true }) : Results.BadRequest(res.Error);
         });
 
         ws.MapPut("/budgets", async (UpdateBudgetRequest req, HttpContext http, WorkspaceService svc, CancellationToken ct) =>

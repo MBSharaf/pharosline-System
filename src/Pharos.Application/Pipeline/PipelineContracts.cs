@@ -45,7 +45,10 @@ public sealed record DigitalAuditOutput(
     bool HasOnlineOrderingOrBooking,
     IReadOnlyList<DetectedSocialLink> SocialLinks,
     IReadOnlyList<string> Findings,
-    string? Error);
+    string? Error,
+    IReadOnlyList<string>? ExtractedEmails = null,
+    IReadOnlyList<string>? ExtractedPhones = null,
+    string? MetaDescription = null);
 
 public interface IDigitalAuditEngine
 {
@@ -132,12 +135,14 @@ public sealed record LeadEvaluationDetailDto(
     string Stage,
     int? CurrentScore,
     string? WebsiteUrl,
+    string SourceType,
     IReadOnlyList<string> Weaknesses,
     string? RecommendedOfferName,
     string? Rationale,
     string? Model,
     LeadAuditDto? Audit,
     IReadOnlyList<LeadScoreItemDto> ScoreBreakdown,
+    IReadOnlyList<Crm.LeadContactDto> Contacts,
     IReadOnlyList<Crm.LeadLinkDto> Links,
     IReadOnlyList<Crm.LeadFactDto> Facts,
     IReadOnlyList<AgentStepSummaryDto> Steps);

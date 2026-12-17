@@ -14,6 +14,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
   const [displayName, setDisplayName] = useState('مؤسس PHAROSLINE');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
+  const [setupToken, setSetupToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +23,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
     setError(null);
     setLoading(true);
     try {
-      const profile = await api.setupOwner({ email, displayName, password });
+      const profile = await api.setupOwner({ email, displayName, password, setupToken: setupToken || undefined });
       onAuthenticated(profile);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'تعذر إعداد الحساب.');
@@ -126,6 +127,22 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
           </form>
         ) : bootstrap.needsInitialSetup ? (
           <form onSubmit={handleSetup} className="space-y-4">
+            {bootstrap.setupTokenRequired && (
+              <div>
+                <label htmlFor="setup-token" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+                  كود الإعداد (من إعدادات السيرفر)
+                </label>
+                <input
+                  id="setup-token"
+                  type="password"
+                  required
+                  autoComplete="off"
+                  value={setupToken}
+                  onChange={(e) => setSetupToken(e.target.value)}
+                  className="pharos-input ltr-value w-full rounded-2xl px-4 py-3 text-sm"
+                />
+              </div>
+            )}
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">الاسم الظاهر</label>
               <input

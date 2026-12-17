@@ -22,28 +22,29 @@ public sealed class FreeAiGateway(
 {
     public async Task<AiLeadEvaluationOutput> EvaluateLeadAsync(AiLeadEvaluationInput input, CancellationToken ct)
     {
-        // Check if user configured a connected free AI provider in Vault
+        // Use any configured free AI provider in Vault (Connected prioritized, or newly saved key tried live immediately!)
         var creds = await db.IntegrationCredentials
             .AsNoTracking()
             .Where(c => c.WorkspaceId == null && (
-                c.Provider == CredentialProviders.OllamaLocal ||
-                c.Provider == CredentialProviders.GeminiFree ||
                 c.Provider == CredentialProviders.GroqFree ||
-                c.Provider == CredentialProviders.OpenRouterFree))
+                c.Provider == CredentialProviders.GeminiFree ||
+                c.Provider == CredentialProviders.OllamaLocal ||
+                c.Provider == CredentialProviders.OpenRouterFree ||
+                c.Provider == CredentialProviders.ClaudeApi))
             .OrderByDescending(c => c.Status == ConnectionStatuses.Connected)
+            .ThenByDescending(c => c.CreatedAt)
             .ToListAsync(ct);
 
-        var primaryCred = creds.FirstOrDefault(c => c.Status == ConnectionStatuses.Connected);
-        if (primaryCred is not null)
+        foreach (var cred in creds)
         {
             try
             {
-                var llmOut = await TryEvaluateViaFreeLlmAsync(primaryCred, input, ct);
+                var llmOut = await TryEvaluateViaFreeLlmAsync(cred, input, ct);
                 if (llmOut is not null) return llmOut;
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Free LLM provider {Provider} fallback to deterministic $0 analyzer", primaryCred.Provider);
+                logger.LogWarning(ex, "Free LLM provider {Provider} failed; trying next or deterministic fallback", cred.Provider);
             }
         }
 
@@ -77,7 +78,8 @@ public sealed class FreeAiGateway(
 
         if (cred.Provider == CredentialProviders.GroqFree)
         {
-            modelUsed = "llama-3.3-70b-versatile";
+            var (resolvedModel, _) = await Avatar.GroqWhisperSpeechRecognizer.ResolveActiveGroqModelsAsync(client, secret, ct);
+            modelUsed = resolvedModel;
             using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
             req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {secret}");
             req.Content = JsonContent.Create(new

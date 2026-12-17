@@ -28,6 +28,7 @@ public sealed record ExecutiveOverviewDto(
     int OverdueFollowUpsCount,
     int GlobalSuppressionsCount,
     int PendingOwnerDecisionsCount,
+    int UnreadInboxCount,
     IReadOnlyList<WorkspaceSummaryDto> Workspaces,
     IReadOnlyList<AuditLogDto> RecentAuditLogs,
     DateTimeOffset GeneratedAtUtc);
@@ -61,6 +62,11 @@ public sealed class SystemOpsService(
             .AsNoTracking()
             .CountAsync(l => l.Stage == "PendingOwner", ct);
 
+        var unreadInboxCount = await db.Conversations
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .SumAsync(c => c.UnreadCount, ct);
+
         var recentAudits = await db.AuditLogs
             .AsNoTracking()
             .OrderByDescending(a => a.CreatedAt)
@@ -81,6 +87,7 @@ public sealed class SystemOpsService(
             openDeals.Count(d => d.NextActionAt.HasValue && d.NextActionAt.Value < now),
             suppressionsCount,
             pendingDecisionsCount,
+            unreadInboxCount,
             workspaces,
             recentAudits,
             now);

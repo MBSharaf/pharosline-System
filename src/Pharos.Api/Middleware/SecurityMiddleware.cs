@@ -5,6 +5,32 @@ using Pharos.Infrastructure.Persistence;
 
 namespace Pharos.Api.Middleware;
 
+public sealed class SecurityHeadersMiddleware(RequestDelegate next)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        context.Response.OnStarting(() =>
+        {
+            var headers = context.Response.Headers;
+            headers["X-Content-Type-Options"] = "nosniff";
+            headers["X-Frame-Options"] = "DENY";
+            headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            headers["X-Permitted-Cross-Domain-Policies"] = "none";
+            headers["Permissions-Policy"] = "camera=(), geolocation=(), payment=(), usb=()";
+
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                headers["Pragma"] = "no-cache";
+            }
+
+            return Task.CompletedTask;
+        });
+
+        await next(context);
+    }
+}
+
 public sealed class WorkspaceResolutionMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context, PharosDbContext db, IWorkspaceContext workspaceContext)
@@ -69,6 +95,9 @@ public sealed class CsrfHeaderMiddleware(RequestDelegate next)
         if (!SafeMethods.Contains(context.Request.Method) &&
             context.Request.Path.StartsWithSegments("/api") &&
             !context.Request.Path.StartsWithSegments("/api/public") &&
+            !context.Request.Path.StartsWithSegments("/api/webhooks") &&
+            !context.Request.Path.StartsWithSegments("/api/bridge/poll") &&
+            !context.Request.Path.StartsWithSegments("/api/bridge/jobs") &&
             !context.Request.Path.StartsWithSegments("/api/auth/setup") &&
             !context.Request.Path.StartsWithSegments("/api/auth/login") &&
             !context.Request.Path.StartsWithSegments("/api/auth/totp/verify-login"))

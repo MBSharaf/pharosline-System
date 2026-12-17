@@ -4,14 +4,20 @@ import {
   Bell,
   Briefcase,
   Compass,
+  Film,
   Globe,
+  Inbox,
   KeyRound,
   LayoutDashboard,
   Link2,
   LogOut,
+  Megaphone,
   Menu,
+  Mic,
+  MicOff,
   Moon,
   Package,
+  Presentation,
   Radar,
   Radio,
   ShieldAlert,
@@ -24,7 +30,9 @@ import {
 import {
   api,
   type AuthBootstrap,
+  type ContentStageUpdatedEvent,
   type ExecutiveOverview,
+  type InboxMessageReceivedEvent,
   type LiveOpsAlert,
   type OwnerProfile,
   type PipelineEventItem,
@@ -38,11 +46,18 @@ import { VaultSettingsPage } from './features/settings/VaultSettingsPage';
 import { SuppressionsPanel } from './features/crm/SuppressionsPanel';
 import { AgentPipelinePage } from './features/pipeline/AgentPipelinePage';
 import { PendingDecisionsPage } from './features/pipeline/PendingDecisionsPage';
-import { GlassCard } from './components/ui/GlassPrimitives';
+import { PitchesApprovalPage } from './features/pitches/PitchesApprovalPage';
+import { PublicPresentationPage } from './features/pitches/PublicPresentationPage';
+import { UnifiedInboxPage } from './features/inbox/UnifiedInboxPage';
+import { PublicUnsubscribePage } from './features/outreach/PublicUnsubscribePage';
+import { MarketingHubPage } from './features/marketing/MarketingHubPage';
+import { FawzyFreeCompanion } from './features/avatar/FawzyFreeCompanion';
 
 type NavView =
   | { kind: 'overview' }
   | { kind: 'pipeline' }
+  | { kind: 'pitches' }
+  | { kind: 'inbox' }
   | { kind: 'pending' }
   | { kind: 'marketing-hub' }
   | { kind: 'suppressions' }
@@ -51,7 +66,10 @@ type NavView =
 
 const WORKSPACE_PILL_TABS: Array<{ key: WsTab; labelAr: string; labelEn: string; icon: typeof Users }> = [
   { key: 'leads', labelAr: 'الـ Leads', labelEn: 'Leads', icon: Users },
+  { key: 'pitches', labelAr: 'العروض التقديمية', labelEn: 'Pitches', icon: Presentation },
   { key: 'deals', labelAr: 'الصفقات', labelEn: 'Deals', icon: Briefcase },
+  { key: 'content', labelAr: 'استوديو المحتوى', labelEn: 'Content Studio', icon: Film },
+  { key: 'marketing', labelAr: 'التسويق الذكي', labelEn: 'Marketing', icon: Megaphone },
   { key: 'connections', labelAr: 'السوشيال والحسابات', labelEn: 'Social & Accounts', icon: Link2 },
   { key: 'catalog', labelAr: 'الخدمات', labelEn: 'Catalog', icon: Package },
   { key: 'overview', labelAr: 'ICP والمصادر', labelEn: 'ICP', icon: Sparkles },
@@ -59,6 +77,22 @@ const WORKSPACE_PILL_TABS: Array<{ key: WsTab; labelAr: string; labelEn: string;
 ];
 
 export function App() {
+  // Public unauthenticated route for branded interactive presentations: /p/{token}
+  const publicDeckMatch = window.location.pathname.match(/^\/p\/([A-Za-z0-9_-]{8,128})\/?$/);
+  if (publicDeckMatch) {
+    return <PublicPresentationPage token={publicDeckMatch[1]} />;
+  }
+
+  // Public unauthenticated RFC 8058 One-Click Unsubscribe confirmation page: /u/{token}
+  const publicUnsubMatch = window.location.pathname.match(/^\/u\/([A-Za-z0-9_-]{8,128})\/?$/);
+  if (publicUnsubMatch) {
+    return <PublicUnsubscribePage token={publicUnsubMatch[1]} />;
+  }
+
+  return <OwnerAppShell />;
+}
+
+function OwnerAppShell() {
   const [bootstrap, setBootstrap] = useState<AuthBootstrap | null>(null);
   const [overview, setOverview] = useState<ExecutiveOverview | null>(null);
   const [view, setView] = useState<NavView>({ kind: 'overview' });
@@ -67,7 +101,19 @@ export function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [liveAlerts, setLiveAlerts] = useState<LiveOpsAlert[]>([]);
   const [pipelineEvents, setPipelineEvents] = useState<PipelineEventItem[]>([]);
+  const [lastInboxEvent, setLastInboxEvent] = useState<InboxMessageReceivedEvent | null>(null);
+  const [lastContentStageEvent, setLastContentStageEvent] = useState<ContentStageUpdatedEvent | null>(null);
   const [reconnectCounter, setReconnectCounter] = useState(0);
+  const [fawzyOpenSignal, setFawzyOpenSignal] = useState(0);
+  const [fawzyBriefSignal, setFawzyBriefSignal] = useState(0);
+  const [fawzyMicSignal, setFawzyMicSignal] = useState(0);
+  const [fawzyVoiceState, setFawzyVoiceState] = useState({
+    alwaysListening: false,
+    micActive: false,
+    isAwake: false,
+    isSpeaking: false,
+    interim: '',
+  });
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -112,6 +158,25 @@ export function App() {
     },
     onPipelineEvent: (evt) => {
       setPipelineEvents((prev) => [evt, ...prev].slice(0, 100));
+    },
+    onInboxEvent: (evt) => {
+      setLastInboxEvent(evt);
+      setLiveAlerts((prev) =>
+        [
+          {
+            severity: 'info' as const,
+            type: 'inbox.message.received',
+            messageAr: `رد جديد من ${evt.participantName} (${evt.intent}): ${evt.preview}`,
+            workspaceId: evt.workspaceId,
+            occurredAt: evt.occurredAt,
+          },
+          ...prev,
+        ].slice(0, 12)
+      );
+      loadOverview();
+    },
+    onContentStageEvent: (evt) => {
+      setLastContentStageEvent(evt);
     },
     onReconnected: () => {
       setReconnectCounter((c) => c + 1);
@@ -189,13 +254,15 @@ export function App() {
         </button>
 
         {/* Global Command Links */}
-        <nav className="space-y-1">
+        <nav aria-label={lang === 'ar' ? 'القيادة المركزية' : 'Command Center'} className="space-y-1">
           <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
             {lang === 'ar' ? 'القيادة المركزية' : 'Command Center'}
           </div>
           {[
             { id: 'overview', labelAr: 'الرئيسية التنفيذية', labelEn: 'Executive Overview', icon: LayoutDashboard, nav: { kind: 'overview' } as NavView, badge: 0 },
             { id: 'pipeline', labelAr: 'خط الوكلاء الحي (Run Leads)', labelEn: 'Live Agent Pipeline', icon: Radar, nav: { kind: 'pipeline' } as NavView, badge: 0 },
+            { id: 'pitches', labelAr: 'العروض والإرسال (PDF)', labelEn: 'Pitches & Outreach', icon: Presentation, nav: { kind: 'pitches' } as NavView, badge: 0 },
+            { id: 'inbox', labelAr: 'صندوق الرسائل (Inbox)', labelEn: 'Unified Inbox', icon: Inbox, nav: { kind: 'inbox' } as NavView, badge: overview?.unreadInboxCount ?? 0 },
             { id: 'pending', labelAr: 'بانتظار قرارك (≤50%)', labelEn: 'Pending Decisions', icon: Bell, nav: { kind: 'pending' } as NavView, badge: overview?.pendingOwnerDecisionsCount ?? 0 },
             { id: 'marketing-hub', labelAr: 'Marketing Hub', labelEn: 'Marketing Hub', icon: Compass, nav: { kind: 'marketing-hub' } as NavView, badge: 0 },
             { id: 'suppressions', labelAr: 'قائمة المنع (PDPL)', labelEn: 'Suppressions', icon: Ban, nav: { kind: 'suppressions' } as NavView, badge: 0 },
@@ -235,7 +302,7 @@ export function App() {
         </nav>
 
         {/* 3 Isolated Workspaces */}
-        <nav className="space-y-1.5">
+        <nav aria-label={lang === 'ar' ? 'المشاريع المعزولة' : 'Isolated Workspaces'} className="space-y-1.5">
           <div className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
             {lang === 'ar' ? 'المشاريع المعزولة (3)' : 'Isolated Workspaces'}
           </div>
@@ -283,14 +350,12 @@ export function App() {
         </nav>
       </div>
 
-      {/* Footer AI Avatar Mini Status + Owner */}
+      {/* Footer Owner Profile (clean brand badge — Fawzy roams freely on the screen!) */}
       <div className="space-y-2.5 border-t border-[var(--glass-border)] pt-4">
         <div className="glass-pill flex items-center gap-2.5 rounded-2xl p-2.5">
-          <img
-            src="/assets/pharos-avatar-clean.png"
-            alt="AI Avatar"
-            className="h-10 w-10 shrink-0 rounded-xl object-contain"
-          />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--pharos-amber-soft)] text-xs font-extrabold text-[var(--pharos-amber)]">
+            {user.displayName.slice(0, 2).toUpperCase()}
+          </div>
           <div className="min-w-0 flex-1 text-xs">
             <div className="truncate font-bold">{user.displayName}</div>
             <div className="ltr-value truncate text-[10px] text-[var(--text-muted)]">{user.email}</div>
@@ -298,6 +363,7 @@ export function App() {
           <button
             onClick={handleLogout}
             title={lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
+            aria-label={lang === 'ar' ? 'تسجيل الخروج' : 'Sign out'}
             className="rounded-xl p-1.5 text-[var(--text-muted)] transition hover:bg-red-500/15 hover:text-red-400"
           >
             <LogOut className="h-4 w-4" />
@@ -309,6 +375,9 @@ export function App() {
 
   return (
     <div className="pharos-canvas min-h-screen p-2.5 sm:p-5">
+      <a href="#main-content" className="skip-to-main">
+        {lang === 'ar' ? 'تخطي إلى المحتوى الرئيسي' : 'Skip to main content'}
+      </a>
       {/* Outer Translucent Apple Glass Shell (Ref-2 & Ref-3 Inspired) */}
       <div className="glass-shell mx-auto flex min-h-[calc(100vh-2.5rem)] max-w-[1620px] gap-4 rounded-[2.2rem] p-3 sm:p-4">
         {/* Floating Glass Sidebar */}
@@ -323,7 +392,8 @@ export function App() {
             <aside className="glass-panel-strong relative z-10 h-full w-72">
               <button
                 onClick={() => setMobileNavOpen(false)}
-                className="absolute top-4 end-4 rounded-xl p-1.5 text-[var(--text-secondary)]"
+                aria-label={lang === 'ar' ? 'إغلاق القائمة الجانبية' : 'Close Navigation'}
+                className="glass-pill absolute top-4 end-4 z-20 rounded-xl p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -357,6 +427,27 @@ export function App() {
                   {realtimeStatus === 'connected' ? 'SignalR متصل' : 'غير متصل'}
                 </span>
               </div>
+
+              <button
+                onClick={() => setFawzyMicSignal((n) => n + 1)}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
+                  fawzyVoiceState.alwaysListening
+                    ? 'ai-pulse-ring border-[var(--ai-cyan)]/60 bg-[var(--ai-cyan)] text-[#0B0A09] shadow'
+                    : 'glass-pill border-[var(--glass-border)] text-[var(--text-primary)] hover:border-[var(--ai-cyan)]/50'
+                }`}
+                title="تفعيل أو إيقاف الاستماع الدائم لكلمة يا فوزي"
+              >
+                {fawzyVoiceState.alwaysListening ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />}
+                <span>
+                  {fawzyVoiceState.alwaysListening
+                    ? fawzyVoiceState.interim
+                      ? `🎙️ ${fawzyVoiceState.interim.slice(0, 22)}…`
+                      : fawzyVoiceState.micActive
+                        ? 'فوزي سامعك… قول «يا فوزي»'
+                        : 'فوزي متصل بالمايك'
+                    : '🎙️ شغّل «يا فوزي»'}
+                </span>
+              </button>
             </div>
 
             {/* Center Floating Segmented Pill Switcher (Workspace Tabs OR Global Quick Nav) */}
@@ -384,7 +475,9 @@ export function App() {
               <div className="nav-pill-track hidden items-center gap-1 rounded-full p-1 md:flex">
                 {[
                   { label: lang === 'ar' ? 'الرئيسية' : 'Overview', nav: { kind: 'overview' } as NavView },
-                  { label: lang === 'ar' ? 'الوكلاء الحي (Pipeline)' : 'Live Pipeline', nav: { kind: 'pipeline' } as NavView },
+                  { label: lang === 'ar' ? 'الوكلاء الحي' : 'Live Pipeline', nav: { kind: 'pipeline' } as NavView },
+                  { label: lang === 'ar' ? 'العروض والإرسال' : 'Pitches', nav: { kind: 'pitches' } as NavView },
+                  { label: lang === 'ar' ? 'صندوق الرسائل' : 'Inbox', nav: { kind: 'inbox' } as NavView },
                   { label: 'PHAROSLINE', nav: { kind: 'workspace', slug: 'pharosline', tab: 'leads' } as NavView },
                   { label: 'SuperMalaab', nav: { kind: 'workspace', slug: 'supermalaab', tab: 'leads' } as NavView },
                   { label: 'DentTag', nav: { kind: 'workspace', slug: 'denttag', tab: 'leads' } as NavView },
@@ -441,7 +534,7 @@ export function App() {
           </header>
 
           {/* Active Page */}
-          <main className="pb-4">
+          <main id="main-content" tabIndex={-1} className="pb-4">
             {view.kind === 'overview' && overview && (
               <ExecutiveOverviewPage
                 overview={overview}
@@ -449,8 +542,21 @@ export function App() {
                 isDark={isDark}
                 onSelectWorkspace={(slug, tab) => setView({ kind: 'workspace', slug, tab: tab ?? 'leads' })}
                 onOpenPipeline={() => setView({ kind: 'pipeline' })}
+                onOpenInbox={() => setView({ kind: 'inbox' })}
                 onOpenVault={() => setView({ kind: 'settings' })}
+                onOpenFawzy={() => setFawzyOpenSignal((n) => n + 1)}
+                onSpeakMorningBrief={() => setFawzyBriefSignal((n) => n + 1)}
+                onToggleFawzyMic={() => setFawzyMicSignal((n) => n + 1)}
+                fawzyListening={fawzyVoiceState.alwaysListening}
                 onToggleGlobalKillSwitch={handleToggleGlobalKillSwitch}
+              />
+            )}
+
+            {view.kind === 'inbox' && overview && (
+              <UnifiedInboxPage
+                workspaces={overview.workspaces}
+                lastInboxEvent={lastInboxEvent}
+                onDataChanged={loadOverview}
               />
             )}
 
@@ -461,6 +567,14 @@ export function App() {
                 reconnectCounter={reconnectCounter}
                 onDataChanged={loadOverview}
                 onOpenPendingDecisions={() => setView({ kind: 'pending' })}
+                onOpenPitches={() => setView({ kind: 'pitches' })}
+              />
+            )}
+
+            {view.kind === 'pitches' && overview && (
+              <PitchesApprovalPage
+                workspaces={overview.workspaces}
+                onDataChanged={loadOverview}
               />
             )}
 
@@ -469,6 +583,7 @@ export function App() {
                 slug={view.slug}
                 activeTab={view.tab}
                 isDark={isDark}
+                lastContentStageEvent={lastContentStageEvent}
                 onTabChange={(tab) => setView({ kind: 'workspace', slug: view.slug, tab })}
                 onChanged={loadOverview}
               />
@@ -490,17 +605,29 @@ export function App() {
             )}
 
             {view.kind === 'marketing-hub' && (
-              <GlassCard strong className="p-10 text-center">
-                <Compass className="mx-auto h-10 w-10 text-[var(--pharos-amber)]" />
-                <h2 className="mt-3 text-xl font-extrabold">Marketing Hub الموحد</h2>
-                <p className="mx-auto mt-2 max-w-lg text-sm text-[var(--text-secondary)]">
-                  يجمع خطط التسويق وحملات المواسم (مثل رمضان 2027) من التابات الثلاثة في رؤية واحدة (المرحلة 2.9).
-                </p>
-              </GlassCard>
+              <MarketingHubPage
+                onOpenWorkspaceMarketing={(slug) => setView({ kind: 'workspace', slug, tab: 'marketing' })}
+              />
             )}
           </main>
         </div>
       </div>
+
+      {/* Free-Roaming Articulated Fawzy Executive Deputy on Screen Floor (Laptop & Mobile) */}
+      <FawzyFreeCompanion
+        externalOpenSignal={fawzyOpenSignal}
+        externalSpeakBriefSignal={fawzyBriefSignal}
+        externalToggleMicSignal={fawzyMicSignal}
+        onVoiceStateChange={setFawzyVoiceState}
+        onNavigateView={(target) => {
+          if (target === 'inbox') setView({ kind: 'inbox' });
+          else if (target === 'pitches') setView({ kind: 'pitches' });
+          else if (target === 'pipeline') setView({ kind: 'pipeline' });
+          else if (target === 'settings') setView({ kind: 'settings' });
+          else if (target === 'pending') setView({ kind: 'pending' });
+        }}
+        onDataChanged={loadOverview}
+      />
     </div>
   );
 }

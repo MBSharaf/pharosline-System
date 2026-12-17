@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Phone,
   Plus,
+  Presentation,
   Search,
   Sparkles,
   Upload,
@@ -33,6 +34,7 @@ interface LeadsManagerPanelProps {
   services: ServiceOffer[];
   onDataChanged: () => void;
   onJumpToDeals: () => void;
+  onJumpToPitches?: () => void;
 }
 
 const SAMPLE_CSV: Record<string, string> = {
@@ -56,6 +58,7 @@ export function LeadsManagerPanel({
   services,
   onDataChanged,
   onJumpToDeals,
+  onJumpToPitches,
 }: LeadsManagerPanelProps) {
   const [leads, setLeads] = useState<LeadListItem[]>([]);
   const [search, setSearch] = useState('');
@@ -68,6 +71,7 @@ export function LeadsManagerPanel({
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCsvModal, setShowCsvModal] = useState(false);
   const [selectedLead, setSelectedLead] = useState<LeadDetail | null>(null);
+  const [selectedEval, setSelectedEval] = useState<import('../../lib/api').LeadEvaluationDetail | null>(null);
 
   // Add Lead form
   const [bizName, setBizName] = useState('');
@@ -93,6 +97,23 @@ export function LeadsManagerPanel({
   const [dealServiceId, setDealServiceId] = useState('');
   const [dealValue, setDealValue] = useState('18000');
   const [auditingNow, setAuditingNow] = useState(false);
+  const [generatingPitch, setGeneratingPitch] = useState(false);
+
+  async function handleGeneratePitchForLead(leadId: string) {
+    setGeneratingPitch(true);
+    setError(null);
+    try {
+      const p = await api.generateLeadPitch(slug, leadId);
+      setNotice(`تم توليد العرض التقديمي (8 شرائح) والإيميل لـ «${p.leadBusinessName}»! يمكنك مراجعته واعتماده الآن.`);
+      setSelectedLead(null);
+      onDataChanged();
+      onJumpToPitches?.();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'تعذر توليد العرض التقديمي.');
+    } finally {
+      setGeneratingPitch(false);
+    }
+  }
 
   async function handleAuditSingleLead(leadId: string) {
     setAuditingNow(true);
@@ -128,8 +149,13 @@ export function LeadsManagerPanel({
 
   async function openLead(id: string) {
     setError(null);
-    const detail = await api.getLeadDetail(slug, id);
+    setSelectedEval(null);
+    const [detail, evalDetail] = await Promise.all([
+      api.getLeadDetail(slug, id),
+      api.getLeadEvaluation(id).catch(() => null),
+    ]);
     setSelectedLead(detail);
+    setSelectedEval(evalDetail);
     if (services[0]) {
       setDealServiceId(services[0].id);
       setDealValue(String(services[0].priceAmount || 18000));
@@ -407,9 +433,29 @@ export function LeadsManagerPanel({
                       <div>{l.industry}</div>
                       <div className="text-[11px] text-[var(--text-muted)]">{l.city}</div>
                     </td>
-                    <td className="ltr-value py-3 text-[11px] text-[var(--text-secondary)]">
-                      {l.primaryPhone && <div>{l.primaryPhone}</div>}
-                      {l.primaryEmail && <div className="text-[var(--text-muted)]">{l.primaryEmail}</div>}
+                    <td className="py-3 text-[11px] text-[var(--text-secondary)]">
+                      <div className="space-y-1">
+                        {l.primaryPhone && <div className="ltr-value font-semibold text-[var(--text-primary)]">{l.primaryPhone}</div>}
+                        {l.primaryEmail && <div className="ltr-value text-[var(--text-muted)]">{l.primaryEmail}</div>}
+                        {!l.primaryPhone && !l.primaryEmail && (
+                          <div className="text-[10px] text-[var(--text-muted)]">تحقق عبر الروابط</div>
+                        )}
+                        {l.links && l.links.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                            {l.links.slice(0, 4).map((lk) => (
+                              <a
+                                key={lk.id}
+                                href={lk.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-md border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px] font-bold hover:border-[var(--pharos-amber)]"
+                              >
+                                {lk.label}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3">
                       <StatusBadge
@@ -478,14 +524,59 @@ export function LeadsManagerPanel({
                     يفحص الموقع تقنياً ويقيّم الملاءمة (0–100%) ويقترح الخدمة الأنسب من الكتالوج مجاناً ($0).
                   </div>
                 </div>
-                <button
-                  onClick={() => handleAuditSingleLead(selectedLead.summary.id)}
-                  disabled={auditingNow}
-                  className="rounded-xl bg-[var(--ai-cyan)] px-3.5 py-2 text-xs font-extrabold text-[#0B0A09] disabled:opacity-60"
-                >
-                  {auditingNow ? 'جاري الفحص...' : 'فحص وتقييم الآن'}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => handleAuditSingleLead(selectedLead.summary.id)}
+                    disabled={auditingNow}
+                    className="rounded-xl bg-[var(--ai-cyan)] px-3.5 py-2 text-xs font-extrabold text-[#0B0A09] disabled:opacity-60"
+                  >
+                    {auditingNow ? 'جاري الفحص...' : 'فحص وتقييم الآن'}
+                  </button>
+                  <button
+                    onClick={() => handleGeneratePitchForLead(selectedLead.summary.id)}
+                    disabled={generatingPitch}
+                    className="flex items-center gap-1.5 rounded-xl bg-[var(--pharos-amber)] px-3.5 py-2 text-xs font-extrabold text-[#11100E] disabled:opacity-60"
+                  >
+                    <Presentation className="h-3.5 w-3.5" />
+                    {generatingPitch ? 'جاري التوليد...' : 'توليد عرض تقديمي + إيميل'}
+                  </button>
+                </div>
               </div>
+
+              {/* AI Analysis & Recommended Service Offer */}
+              {selectedEval && (selectedEval.recommendedOfferName || selectedEval.weaknesses.length > 0) && (
+                <div className="rounded-2xl border border-[var(--pharos-amber)]/35 bg-[var(--pharos-amber-soft)] p-4">
+                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--pharos-amber)]">
+                    <Sparkles className="h-4 w-4" />
+                    <span>ما يمكننا تقديمه: {selectedEval.recommendedOfferName ?? '—'}</span>
+                  </div>
+                  {selectedEval.rationale && (
+                    <p className="mt-1.5 text-[var(--text-secondary)]">{selectedEval.rationale}</p>
+                  )}
+                  {selectedEval.weaknesses.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 ps-4 text-[var(--text-primary)]">
+                      {selectedEval.weaknesses.map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* Verified Facts & Profile */}
+              {selectedLead.facts.length > 0 && (
+                <div className="space-y-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+                  <h4 className="font-bold">نبذة وحقائق موثّقة عن الشركة</h4>
+                  {selectedLead.facts.slice(0, 5).map((f) => (
+                    <div key={f.id} className="text-[11px] text-[var(--text-secondary)]">
+                      • {f.value}{' '}
+                      <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-[10px] text-[var(--pharos-amber)] underline">
+                        ({f.sourceName})
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Clickable Links */}
               <div>

@@ -67,4 +67,16 @@ public sealed class SignalRLiveEventPublisher(IHubContext<LiveHub> hubContext) :
         await hubContext.Clients.Group($"ws:{evt.WorkspaceId}").SendAsync("pipeline.event", evt, ct);
         await hubContext.Clients.Group("global:owner").SendAsync("pipeline.event", evt, ct);
     }
+
+    public async Task PublishInboxEventAsync(InboxMessageReceivedEventDto evt, CancellationToken ct)
+    {
+        await hubContext.Clients.Group($"ws:{evt.WorkspaceId}").SendAsync("inbox.message.received", evt, ct);
+        await hubContext.Clients.Group("global:owner").SendAsync("inbox.message.received", evt, ct);
+    }
+
+    public async Task PublishContentStageUpdatedAsync(ContentStageUpdatedEventDto evt, CancellationToken ct)
+    {
+        await hubContext.Clients.Group($"ws:{evt.WorkspaceId}").SendAsync("content.stage.updated", evt, ct);
+        await hubContext.Clients.Group("global:owner").SendAsync("content.stage.updated", evt, ct);
+    }
 }

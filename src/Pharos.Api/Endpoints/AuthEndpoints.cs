@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Pharos.Application.Auth;
 
@@ -16,7 +18,7 @@ public static class AuthEndpoints
     {
         var group = app.MapGroup("/api/auth");
 
-        group.MapGet("/bootstrap", async (HttpContext http, AuthService auth, CancellationToken ct) =>
+        group.MapGet("/bootstrap", async (HttpContext http, AuthService auth, IHostEnvironment environment, CancellationToken ct) =>
         {
             var needsSetup = await auth.NeedsInitialSetupAsync(ct);
             if (http.User.Identity?.IsAuthenticated == true &&
@@ -29,11 +31,15 @@ public static class AuthEndpoints
 
             var pending = await http.AuthenticateAsync(AuthSchemes.PendingTotpCookie);
             var isPendingTotp = pending.Succeeded;
-            return Results.Ok(new AuthBootstrapDto(needsSetup, false, isPendingTotp, null));
+            return Results.Ok(new AuthBootstrapDto(needsSetup, false, isPendingTotp, null, needsSetup && !environment.IsDevelopment()));
         });
 
-        group.MapPost("/setup", async (SetupOwnerRequest req, HttpContext http, AuthService auth, CancellationToken ct) =>
+        group.MapPost("/setup", async (SetupOwnerRequest req, HttpContext http, AuthService auth, IHostEnvironment environment, IConfiguration config, CancellationToken ct) =>
         {
+            // On a public server the first visitor must not be able to claim the owner account.
+            if (!environment.IsDevelopment() && !IsSetupTokenValid(config["Auth:SetupToken"], req.SetupToken))
+                return Results.Json(new { code = "SETUP_TOKEN_INVALID", message = "كود الإعداد غير صحيح. هتلاقيه في إعدادات السيرفر (Auth__SetupToken)." }, statusCode: StatusCodes.Status403Forbidden);
+
             var res = await auth.SetupInitialOwnerAsync(req, ct);
             if (!res.IsSuccess)
                 return Results.BadRequest(new { code = res.Error!.Code, message = res.Error.Message });
@@ -127,6 +133,10 @@ public static class AuthEndpoints
 
         return app;
     }
+
+    private static bool IsSetupTokenValid(string? expected, string? provided) =>
+        expected is { Length: >= 16 } && provided is not null &&
+        CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(expected)), SHA256.HashData(Encoding.UTF8.GetBytes(provided.Trim())));
 
     private static Guid GetUserId(HttpContext http) =>
         Guid.Parse(http.User.FindFirstValue(ClaimTypes.NameIdentifier)!);

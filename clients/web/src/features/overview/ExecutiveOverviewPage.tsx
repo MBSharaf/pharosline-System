@@ -1,22 +1,28 @@
+import { useCallback, useEffect, useState } from 'react';
 import {
+  Activity,
   Briefcase,
+  Inbox,
   KeyRound,
   Link2,
+  Mic,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Sun,
   Users,
+  Volume2,
   Wallet,
 } from 'lucide-react';
 import { GlassCard } from '../../components/ui/GlassPrimitives';
 import {
-  FloatingAvatarWidget,
   PrismaticWorkspaceCard,
   SplitDonutChart,
   TactileMetricCard,
   VelocityBarChart,
 } from '../../components/ui/BentoWidgets';
-import type { ExecutiveOverview, LiveOpsAlert } from '../../lib/api';
+import { api, type DailyBriefItem, type ExecutiveOverview, type LiveOpsAlert } from '../../lib/api';
 import type { WsTab } from '../workspaces/WorkspaceDetailPage';
 
 interface ExecutiveOverviewPageProps {
@@ -25,7 +31,12 @@ interface ExecutiveOverviewPageProps {
   isDark: boolean;
   onSelectWorkspace: (slug: string, tab?: WsTab) => void;
   onOpenPipeline: () => void;
+  onOpenInbox: () => void;
   onOpenVault: () => void;
+  onOpenFawzy: () => void;
+  onSpeakMorningBrief: () => void;
+  onToggleFawzyMic: () => void;
+  fawzyListening: boolean;
   onToggleGlobalKillSwitch: () => void;
 }
 
@@ -35,9 +46,32 @@ export function ExecutiveOverviewPage({
   isDark,
   onSelectWorkspace,
   onOpenPipeline,
+  onOpenInbox,
   onOpenVault,
+  onOpenFawzy,
+  onSpeakMorningBrief,
+  onToggleFawzyMic,
+  fawzyListening,
   onToggleGlobalKillSwitch,
 }: ExecutiveOverviewPageProps) {
+  const [brief, setBrief] = useState<DailyBriefItem | null>(null);
+  const [refreshingBrief, setRefreshingBrief] = useState(false);
+
+  const loadBrief = useCallback(async (force = false) => {
+    setRefreshingBrief(true);
+    try {
+      const data = force ? await api.refreshTodayMorningBrief() : await api.getTodayMorningBrief();
+      setBrief(data);
+    } catch {
+      // ignore non-blocking error
+    } finally {
+      setRefreshingBrief(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBrief(false);
+  }, [loadBrief]);
   const barData = overview.workspaces.map((ws) => ({
     label: ws.slug === 'pharosline' ? 'PHAROSLINE' : ws.slug === 'supermalaab' ? 'SuperMalaab' : 'DentTag',
     value: Math.max(ws.leadsCount + ws.openDealsCount * 3, ws.activeServicesCount),
@@ -120,13 +154,151 @@ export function ExecutiveOverviewPage({
         </div>
 
         <div className="xl:col-span-4">
-          <FloatingAvatarWidget
-            totalLeads={overview.totalLeadsCount}
-            openDeals={overview.openDealsCount}
-            liveAlerts={liveAlerts}
-          />
+          {/* Clean Executive Command & Live Alerts Card (Fawzy roams freely on the screen floor — ZERO box around him!) */}
+          <GlassCard strong className="flex h-full flex-col justify-between gap-4 p-5">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)]">
+                    <Mic className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <div className="text-sm font-extrabold">غرفة قيادة «فوزي»</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">النائب التنفيذي الحر · RAG + SQL + ذاكرة طويلة</div>
+                  </div>
+                </div>
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-400">
+                  جاهز
+                </span>
+              </div>
+
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                «فوزي» واقف حر ويتحرك معاك على الشاشة — قولي <strong>«يا فوزي»</strong> أو اضغط عليه لفتح المحادثة الصوتية وتدريب ملفات الشركة.
+              </p>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  onClick={onToggleFawzyMic}
+                  className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+                    fawzyListening
+                      ? 'bg-[var(--ai-cyan)] text-[#0B0A09] shadow'
+                      : 'border border-[var(--ai-cyan)]/45 bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)] hover:bg-[var(--ai-cyan)]/25'
+                  }`}
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                  <span>{fawzyListening ? 'فوزي سامعك الآن — قول «يا فوزي» 🎙️' : 'شغّل المايك وقول «يا فوزي»'}</span>
+                </button>
+                <button
+                  onClick={onSpeakMorningBrief}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--pharos-amber)] px-3 py-2 text-xs font-extrabold text-[#11100E] shadow transition hover:brightness-110"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>اسمع تقرير اليوم</span>
+                </button>
+                <button
+                  onClick={onOpenFawzy}
+                  className="glass-pill flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--ai-cyan)]" />
+                  <span>لوحة فوزي والـ RAG</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 border-t border-[var(--glass-border)] pt-3">
+              <div className="flex items-center justify-between text-[11px] font-bold text-[var(--text-muted)]">
+                <span className="flex items-center gap-1">
+                  <Activity className="h-3.5 w-3.5 text-[var(--ai-cyan)]" /> التنبيهات اللحظية
+                </span>
+                <span className="ltr-value">{liveAlerts.length}</span>
+              </div>
+              {liveAlerts.length === 0 ? (
+                <div className="rounded-xl bg-black/15 px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+                  لديك <strong>{overview.totalLeadsCount}</strong> عميل محتمل و<strong>{overview.openDealsCount}</strong> صفقة مفتوحة و<strong>{overview.unreadInboxCount}</strong> رسائل جديدة بتكلفة <span className="ltr-value font-bold text-emerald-400">$0</span>.
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {liveAlerts.slice(0, 2).map((a, idx) => (
+                    <div key={idx} className="truncate rounded-xl bg-black/15 px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
+                      • {a.messageAr}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </GlassCard>
         </div>
       </div>
+
+      {/* Row 1.5: Daily SQL-Verified Morning Brief (Phase 2.5) */}
+      {brief && (
+        <GlassCard strong className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--glass-border)] pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--pharos-amber-soft)] text-[var(--pharos-amber)]">
+                <Sun className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-extrabold">الملخص الصباحي اليومي الموثّق ({brief.dateCairo})</h3>
+                  {brief.verifiedMatch && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-400">
+                      <ShieldCheck className="h-3 w-3" /> أرقام مطابقة 100% لقاعدة البيانات
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  المصدر: <span className="ltr-value">{brief.generatedBy}</span> · التحديث:{' '}
+                  <span className="ltr-value">
+                    {new Date(brief.generatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={onOpenInbox}
+                className="flex items-center gap-1.5 rounded-xl bg-[var(--ai-cyan)]/15 px-3 py-1.5 text-xs font-extrabold text-[var(--ai-cyan)] transition hover:bg-[var(--ai-cyan)]/25"
+              >
+                <Inbox className="h-3.5 w-3.5" />
+                <span>صندوق الرسائل ({brief.metrics.unreadInboxTotal})</span>
+              </button>
+              <button
+                onClick={() => loadBrief(true)}
+                disabled={refreshingBrief}
+                className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshingBrief ? 'animate-spin' : ''}`} />
+                <span>تحديث</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              { label: 'عملاء اليوم', value: brief.metrics.newLeadsTodayTotal, color: 'text-[var(--pharos-amber)]' },
+              { label: 'إيميلات اليوم', value: brief.metrics.emailsSentTodayTotal, color: 'text-emerald-400' },
+              { label: 'تواصل مساعد', value: brief.metrics.assistedTouchesTodayTotal, color: 'text-teal-400' },
+              { label: 'فرص ساخنة', value: brief.metrics.hotRepliesTotal, color: 'text-[var(--ai-cyan)]' },
+              { label: 'بانتظار قرارك', value: brief.metrics.pendingOwnerDecisionsTotal, color: 'text-amber-400' },
+              { label: 'مشاهدات العروض', value: brief.metrics.presentationViewsTodayTotal, color: 'text-purple-400' },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3 py-2 text-center"
+              >
+                <div className={`ltr-value text-lg font-extrabold ${stat.color}`}>{stat.value}</div>
+                <div className="text-[10px] font-bold text-[var(--text-muted)]">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 whitespace-pre-line rounded-2xl border border-[var(--glass-border)] bg-black/15 p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            {brief.summaryAr}
+          </div>
+        </GlassCard>
+      )}
 
       {/* Row 2: 4 Tactile KPI Metric Cards (Ref-4 Side Strip + Circular Rings) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

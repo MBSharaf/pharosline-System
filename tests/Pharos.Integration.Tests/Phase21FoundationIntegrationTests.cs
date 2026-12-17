@@ -25,11 +25,14 @@ public sealed class PharosApiFactory : WebApplicationFactory<Program>, IDisposab
         Directory.CreateDirectory(_tempRoot);
         var dbPath = Path.Combine(_tempRoot, "test.db");
         var keyPath = Path.Combine(_tempRoot, "keys");
+        var knowPath = Path.Combine(_tempRoot, "knowledge-root");
+        Directory.CreateDirectory(Path.Combine(knowPath, "knowledge"));
 
         builder.UseEnvironment("Development");
         builder.UseSetting("Database:Provider", "Sqlite");
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={dbPath}");
         builder.UseSetting("Security:KeyRingPath", keyPath);
+        builder.UseSetting("Fawzy:KnowledgeRoot", knowPath);
         builder.UseSetting("Hangfire:DisableServer", "true");
     }
 
@@ -107,7 +110,17 @@ public sealed class Phase21FoundationIntegrationTests : IClassFixture<PharosApiF
         var pharosWs = workspaces.Single(w => w.Slug == "pharosline");
         var dentTagWs = workspaces.Single(w => w.Slug == "denttag");
 
-        // 5. Save encrypted Composio secret in DentTag workspace
+        // 5a. Regression test: Save GLOBAL (WorkspaceId = null) Free AI key (Groq Free) in Vault
+        const string rawGroqKey = "gsk_test_groq_free_key_7788";
+        var saveGlobalResp = await client.PostAsJsonAsync("/api/settings/credentials",
+            new UpsertCredentialRequest(null, CredentialProviders.GroqFree, "Groq API", rawGroqKey, null, null));
+        Assert.Equal(HttpStatusCode.OK, saveGlobalResp.StatusCode);
+        var savedGlobal = await saveGlobalResp.Content.ReadFromJsonAsync<CredentialDto>();
+        Assert.NotNull(savedGlobal);
+        Assert.Null(savedGlobal!.WorkspaceId);
+        Assert.Equal("7788", savedGlobal.LastFour);
+
+        // 5b. Save encrypted Composio secret in DentTag workspace
         const string rawSecret = "composio_secret_denttag_9944";
         var saveCredResp = await client.PostAsJsonAsync("/api/w/denttag/credentials",
             new UpsertCredentialRequest(null, CredentialProviders.Composio, "DentTag Composio", rawSecret, null, null));

@@ -29,3 +29,7 @@ appsettings.*.Local.json
 .DS_Store
 Thumbs.db
 *.log
+
+# Company files uploaded to Fawzy at runtime stay private
+knowledge/*
+!knowledge/fawzy-executive-charter.md

@@ -1,9 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Pharos.Domain.Auth;
+using Pharos.Domain.Avatar;
+using Pharos.Domain.Content;
 using Pharos.Domain.Crm;
 using Pharos.Domain.Integrations;
+using Pharos.Domain.Learning;
+using Pharos.Domain.Marketing;
 using Pharos.Domain.Ops;
+using Pharos.Domain.Outreach;
 using Pharos.Domain.Pipeline;
+using Pharos.Domain.Pitches;
 using Pharos.Domain.Workspaces;
 
 namespace Pharos.Application.Common;
@@ -69,10 +75,37 @@ public sealed record PipelineEventDto(
     string Summary,
     DateTimeOffset OccurredAt);
 
+public sealed record InboxMessageReceivedEventDto(
+    Guid WorkspaceId,
+    string WorkspaceSlug,
+    Guid ConversationId,
+    Guid? LeadId,
+    string Platform,
+    string ParticipantName,
+    string Intent,
+    string Preview,
+    DateTimeOffset OccurredAt);
+
+public sealed record ContentStageUpdatedEventDto(
+    Guid WorkspaceId,
+    string WorkspaceSlug,
+    Guid ContentItemId,
+    string Kind,
+    string Title,
+    string StageKey,
+    int StageOrder,
+    string StageStatus,
+    int ProgressPercent,
+    string ItemStatus,
+    string? Notes,
+    DateTimeOffset OccurredAt);
+
 public interface ILiveEventPublisher
 {
     Task PublishOpsAlertAsync(LiveOpsAlert alert, CancellationToken ct);
     Task PublishPipelineEventAsync(PipelineEventDto evt, CancellationToken ct);
+    Task PublishInboxEventAsync(InboxMessageReceivedEventDto evt, CancellationToken ct);
+    Task PublishContentStageUpdatedAsync(ContentStageUpdatedEventDto evt, CancellationToken ct);
 }
 
 public interface IAuditService
@@ -120,6 +153,35 @@ public interface IAppDbContext
     DbSet<LeadScoreItem> LeadScoreItems { get; }
     DbSet<LeadDecision> LeadDecisions { get; }
     DbSet<AiUsageRecord> AiUsageRecords { get; }
+    DbSet<Pitch> Pitches { get; }
+    DbSet<PitchVersion> PitchVersions { get; }
+    DbSet<Presentation> Presentations { get; }
+    DbSet<PresentationView> PresentationViews { get; }
+    DbSet<OutreachSequence> OutreachSequences { get; }
+    DbSet<OutreachSequenceStep> OutreachSequenceSteps { get; }
+    DbSet<OutreachMessage> OutreachMessages { get; }
+    DbSet<SendingQuota> SendingQuotas { get; }
+    DbSet<Conversation> Conversations { get; }
+    DbSet<Message> Messages { get; }
+    DbSet<DailyBrief> DailyBriefs { get; }
+    DbSet<FawzyMemoryEntry> FawzyMemoryEntries { get; }
+    DbSet<FawzyKnowledgeDocument> FawzyKnowledgeDocuments { get; }
+    DbSet<FawzyKnowledgeChunk> FawzyKnowledgeChunks { get; }
+    DbSet<FawzyConversation> FawzyConversations { get; }
+    DbSet<FawzyMessage> FawzyMessages { get; }
+    DbSet<FawzyActionCard> FawzyActionCards { get; }
+    DbSet<ContentItem> ContentItems { get; }
+    DbSet<ContentStageRecord> ContentStageRecords { get; }
+    DbSet<ContentVersion> ContentVersions { get; }
+    DbSet<ContentAsset> ContentAssets { get; }
+    DbSet<PublishJob> PublishJobs { get; }
+    DbSet<BridgeJob> BridgeJobs { get; }
+    DbSet<MarketingSkill> MarketingSkills { get; }
+    DbSet<SeasonalEvent> SeasonalEvents { get; }
+    DbSet<MarketingPlan> MarketingPlans { get; }
+    DbSet<Campaign> Campaigns { get; }
+    DbSet<IcpChangeProposal> IcpChangeProposals { get; }
+    DbSet<ProposalEvidence> ProposalEvidences { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<SystemSetting> SystemSettings { get; }
 

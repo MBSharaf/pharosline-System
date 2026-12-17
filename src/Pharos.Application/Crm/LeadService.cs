@@ -39,7 +39,8 @@ public sealed record LeadListItemDto(
     string? NextAction,
     DateTimeOffset? NextActionAt,
     int LinksCount,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<LeadLinkDto>? Links = null);
 
 public sealed record LeadDetailDto(
     LeadListItemDto Summary,
@@ -572,8 +573,9 @@ public sealed class LeadService(
     private static LeadListItemDto MapListItem(Lead l, HashSet<string> suppressedHashes)
     {
         var email = l.Contacts.FirstOrDefault(c => c.Channel.Equals("Email", StringComparison.OrdinalIgnoreCase))?.Value;
-        var phone = l.Contacts.FirstOrDefault(c => c.Channel.Equals("Phone", StringComparison.OrdinalIgnoreCase))?.Value;
-        var wa = l.Contacts.FirstOrDefault(c => c.Channel.Equals("WhatsApp", StringComparison.OrdinalIgnoreCase))?.Value ?? phone;
+        var wa = l.Contacts.FirstOrDefault(c => c.Channel.Equals("WhatsApp", StringComparison.OrdinalIgnoreCase))?.Value;
+        var phone = l.Contacts.FirstOrDefault(c => c.Channel.Equals("Phone", StringComparison.OrdinalIgnoreCase))?.Value ?? wa;
+        wa ??= phone;
         var basis = l.Contacts
             .SelectMany(c => c.Permissions)
             .Where(p => p.RevokedAt == null)
@@ -581,10 +583,11 @@ public sealed class LeadService(
             .Select(p => p.Basis)
             .FirstOrDefault() ?? PermissionBases.None;
         var hasSuppressed = l.Contacts.Any(c => suppressedHashes.Contains(c.NormalizedHash));
+        var links = l.Links.Select(k => new LeadLinkDto(k.Id, k.Platform, k.Url, k.Label)).ToList();
 
         return new LeadListItemDto(
             l.Id, l.WorkspaceId, l.BusinessName, l.Industry, l.City, l.WebsiteUrl, l.WebsiteDomain,
             l.SourceType, l.PreferredChannel, l.Stage, l.CurrentScore, email, phone, wa,
-            basis, hasSuppressed, l.NextAction, l.NextActionAt, l.Links.Count, l.CreatedAt);
+            basis, hasSuppressed, l.NextAction, l.NextActionAt, links.Count, l.CreatedAt, links);
     }
 }

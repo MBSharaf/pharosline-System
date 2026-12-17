@@ -9,7 +9,8 @@ public sealed record AuthBootstrapDto(
     bool NeedsInitialSetup,
     bool IsAuthenticated,
     bool PendingTotp,
-    OwnerProfileDto? User);
+    OwnerProfileDto? User,
+    bool SetupTokenRequired = false);
 
 public sealed record OwnerProfileDto(
     Guid Id,
@@ -21,7 +22,7 @@ public sealed record OwnerProfileDto(
     string PreferredTheme,
     DateTimeOffset? LastLoginAt);
 
-public sealed record SetupOwnerRequest(string Email, string DisplayName, string Password);
+public sealed record SetupOwnerRequest(string Email, string DisplayName, string Password, string? SetupToken = null);
 public sealed record LoginRequest(string Email, string Password);
 public sealed record LoginOutcomeDto(Guid UserId, string Email, string DisplayName, bool RequiresTotp, OwnerProfileDto? Profile);
 public sealed record TotpSetupDto(string ManualSecret, string OtpAuthUri);
@@ -116,6 +117,10 @@ public sealed class AuthService(
         var user = await db.OwnerUsers.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (user is null)
             return Result<TotpSetupDto>.Failure("NOT_FOUND", "المستخدم غير موجود.");
+
+        // Staging a new secret turns 2FA off, so an open session alone must not be able to do it.
+        if (user.TotpEnabled)
+            return Result<TotpSetupDto>.Failure("TOTP_ALREADY_ENABLED", "التحقق بخطوتين مفعّل بالفعل. عطّله بكلمة المرور أولاً لو عايز تغيّر الجهاز.");
 
         var secret = TotpGenerator.GenerateBase32Secret();
         user.StageTotpSecret(secretProtector.Protect(secret));

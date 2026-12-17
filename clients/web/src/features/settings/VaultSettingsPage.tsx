@@ -14,13 +14,15 @@ const PROVIDERS = [
   { key: 'OllamaLocal', label: 'Ollama المحلي ($0 — بدون مفتاح)', requiresWorkspace: false, placeholder: 'http://127.0.0.1:11434/api/tags' },
   { key: 'GeminiFree', label: 'Google Gemini API — Free Tier ($0)', requiresWorkspace: false, placeholder: '' },
   { key: 'GroqFree', label: 'Groq API — Free Tier ($0)', requiresWorkspace: false, placeholder: '' },
+  { key: 'SerperFree', label: 'Serper.dev Google Maps & Search — 2,500 مجاناً ($0)', requiresWorkspace: false, placeholder: '' },
+  { key: 'TavilyFree', label: 'Tavily Search API — 1,000 بحث شهرياً مجاناً ($0)', requiresWorkspace: false, placeholder: '' },
   { key: 'OpenRouterFree', label: 'OpenRouter (:free Models — $0)', requiresWorkspace: false, placeholder: '' },
   { key: 'GitHubModelsFree', label: 'GitHub Models Free ($0)', requiresWorkspace: false, placeholder: '' },
   { key: 'Composio', label: 'Composio Hobby ($0 — مفتاح مستقل لكل مشروع)', requiresWorkspace: true, placeholder: '' },
   { key: 'GmailSmtp', label: 'Gmail App Password / SMTP ($0 — لكل مشروع)', requiresWorkspace: true, placeholder: 'pharosline.agency@gmail.com' },
   { key: 'Sellbird', label: 'Sellbird / Harvey Adapter (ethanplusai/sellbird — $0)', requiresWorkspace: false, placeholder: 'مسار تشغيل sellbird المحلي أو الرابط' },
   { key: 'Scriber', label: 'Scriber Adapter ($0)', requiresWorkspace: false, placeholder: 'مسار أو رابط الأداة' },
-  { key: 'SpeechFree', label: 'الصوت المجاني (Web Speech / Edge-TTS ar-EG — $0)', requiresWorkspace: false, placeholder: '' },
+  { key: 'SpeechFree', label: 'صوت فوزي السريع (Hamsa مصري <200ms / ElevenLabs Free / Azure F0 — $0)', requiresWorkspace: false, placeholder: 'https://api.tryhamsa.com/v1/realtime/tts أو elevenlabs أو eastus' },
   { key: 'ClaudeApi', label: 'Claude API (اختياري)', requiresWorkspace: false, placeholder: '' },
 ];
 

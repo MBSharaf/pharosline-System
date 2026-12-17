@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
-import type { LiveOpsAlert, PipelineEventItem } from './api';
+import type { ContentStageUpdatedEvent, InboxMessageReceivedEvent, LiveOpsAlert, PipelineEventItem } from './api';
 
 export type RealtimeStatus = 'connected' | 'reconnecting' | 'disconnected';
 
@@ -9,6 +9,8 @@ interface UseLiveHubOptions {
   activeWorkspaceSlug: string | null;
   onAlert: (alert: LiveOpsAlert) => void;
   onPipelineEvent?: (evt: PipelineEventItem) => void;
+  onInboxEvent?: (evt: InboxMessageReceivedEvent) => void;
+  onContentStageEvent?: (evt: ContentStageUpdatedEvent) => void;
   onReconnected?: () => void;
 }
 
@@ -17,16 +19,22 @@ export function useLiveHub({
   activeWorkspaceSlug,
   onAlert,
   onPipelineEvent,
+  onInboxEvent,
+  onContentStageEvent,
   onReconnected,
 }: UseLiveHubOptions) {
   const [status, setStatus] = useState<RealtimeStatus>('disconnected');
   const connRef = useRef<signalR.HubConnection | null>(null);
   const onAlertRef = useRef(onAlert);
   const onPipelineRef = useRef(onPipelineEvent);
+  const onInboxRef = useRef(onInboxEvent);
+  const onContentStageRef = useRef(onContentStageEvent);
   const onReconnectedRef = useRef(onReconnected);
 
   onAlertRef.current = onAlert;
   onPipelineRef.current = onPipelineEvent;
+  onInboxRef.current = onInboxEvent;
+  onContentStageRef.current = onContentStageEvent;
   onReconnectedRef.current = onReconnected;
 
   useEffect(() => {
@@ -49,6 +57,14 @@ export function useLiveHub({
 
     connection.on('pipeline.event', (evt: PipelineEventItem) => {
       onPipelineRef.current?.(evt);
+    });
+
+    connection.on('inbox.message.received', (evt: InboxMessageReceivedEvent) => {
+      onInboxRef.current?.(evt);
+    });
+
+    connection.on('content.stage.updated', (evt: ContentStageUpdatedEvent) => {
+      onContentStageRef.current?.(evt);
     });
 
     connection.onreconnecting(() => setStatus('reconnecting'));

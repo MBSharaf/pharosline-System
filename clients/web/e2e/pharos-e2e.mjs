@@ -1,0 +1,338 @@
+import fs from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:4177';
+const OWNER_EMAIL = process.env.E2E_EMAIL || 'owner@pharosline.com';
+const OWNER_PASS = process.env.E2E_PASS || 'StrongPass!2026#';
+
+function findChromeExecutable() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  throw new Error('No local Chromium/Chrome/Edge binary found for Playwright E2E.');
+}
+
+function relativeLuminance([r, g, b]) {
+  const toLin = (c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+}
+
+function contrastRatio(rgb1, rgb2) {
+  const l1 = relativeLuminance(rgb1);
+  const l2 = relativeLuminance(rgb2);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function parseHexColor(hex) {
+  const clean = hex.replace('#', '').trim();
+  if (clean.length === 3) {
+    return clean.split('').map((c) => parseInt(c + c, 16));
+  }
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+async function runAudit() {
+  const executablePath = findChromeExecutable();
+  const browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+  });
+
+  const consoleErrors = [];
+  const pageErrors = [];
+  const serverErrors = [];
+  const report = {
+    baseUrl: BASE_URL,
+    screensChecked: [],
+    viewports: [],
+    wcag: {},
+    rtlLtrVerified: false,
+    darkLightVerified: false,
+    virtualOfficeAbsent: false,
+    passed: false,
+  };
+
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: 'ar-EG',
+    });
+    const page = await context.newPage();
+
+    // Stub external Google Fonts CDN in offline test environments so real app network/console errors remain strictly enforced
+    await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/css', body: '' })
+    );
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const txt = msg.text();
+        // Ignore expected SignalR transient reconnect notice on initial unauth load
+        if (!txt.includes('WebSocket') && !txt.includes('hubs/live')) {
+          consoleErrors.push(txt);
+        }
+      }
+    });
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+    page.on('response', (res) => {
+      if (res.status() >= 500) {
+        serverErrors.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    // 1. Open app & authenticate (First-time setup or Login)
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    await page.waitForSelector('h1', { timeout: 15000 });
+
+    const bodyTextInit = await page.locator('body').innerText();
+    if (bodyTextInit.includes('إعداد حساب المالك') || bodyTextInit.includes('تسجيل الدخول')) {
+      const inputs = page.locator('form input');
+      const count = await inputs.count();
+      if (count >= 3) {
+        // Initial setup: DisplayName, Email, Password (fill by type/placeholder safely)
+        const emailInput = page.locator('input[type="email"]');
+        const passInput = page.locator('input[type="password"]');
+        await emailInput.fill(OWNER_EMAIL);
+        await passInput.fill(OWNER_PASS);
+      } else {
+        await page.locator('input[type="email"]').fill(OWNER_EMAIL);
+        await page.locator('input[type="password"]').fill(OWNER_PASS);
+      }
+      await page.locator('form button[type="submit"]').click();
+      await page.waitForSelector('main#main-content', { timeout: 15000 });
+    }
+
+    // Wait for overview hydration
+    await page.waitForTimeout(700);
+    report.screensChecked.push('Executive Overview');
+
+    // Verify Phase F (Virtual Office) is strictly absent from live UI!
+    const fullShellText = await page.locator('body').innerText();
+    if (/virtual\s*office|المكتب\s*الافتراضي/i.test(fullShellText)) {
+      throw new Error('Phase F violation: Virtual Office reference detected in UI!');
+    }
+    report.virtualOfficeAbsent = true;
+
+    // 2. Navigate across all global command center screens
+    const globalNavItems = [
+      'خط الوكلاء الحي (Run Leads)',
+      'العروض والإرسال (PDF)',
+      'صندوق الرسائل (Inbox)',
+      'بانتظار قرارك (≤50%)',
+      'Marketing Hub',
+      'قائمة المنع (PDPL)',
+      'الإعدادات والخزنة',
+      'الرئيسية التنفيذية',
+    ];
+
+    for (const label of globalNavItems) {
+      const btn = page.locator('aside button', { hasText: label }).first();
+      await btn.click();
+      await page.waitForTimeout(350);
+      report.screensChecked.push(label);
+    }
+
+    // 3. Navigate into all 3 isolated workspaces + key tabs including Phase 2.10 ICP Self-Learning
+    for (const wsLabel of ['وكالة PHAROSLINE', 'سوبر ملعب (SuperMalaab)', 'دنت تاج (DentTag)']) {
+      await page.locator('aside button', { hasText: wsLabel }).first().click();
+      await page.waitForTimeout(450);
+      report.screensChecked.push(`Workspace:${wsLabel}`);
+    }
+
+    // Inside DentTag, inspect Content Studio, Smart Marketing, Social & Accounts, Catalog, and ICP & Self-Learning
+    const wsTabs = ['استوديو المحتوى', 'التسويق الذكي', 'السوشيال والحسابات', 'الخدمات', 'ICP والمصادر'];
+    for (const tabLabel of wsTabs) {
+      await page.locator('header button', { hasText: tabLabel }).first().click();
+      await page.waitForTimeout(400);
+      report.screensChecked.push(`DentTag:${tabLabel}`);
+    }
+
+    // Assert Phase 2.10 ICP Self-Learning Panel rendered properly inside ICP والمصادر tab!
+    const icpText = await page.locator('main#main-content').innerText();
+    if (!icpText.includes('محرك التعلم الذاتي للـ ICP') || !icpText.includes('20%')) {
+      throw new Error('Phase 2.10 ICP Self-Learning Panel missing expected heading or 20% exploration badge!');
+    }
+
+    // Return to Executive Overview for WCAG, RTL/LTR, Dark/Light & 4-Viewport checks
+    await page.locator('aside button', { hasText: 'الرئيسية التنفيذية' }).first().click();
+    await page.waitForTimeout(400);
+
+    // 4. Test RTL <-> LTR Toggle
+    const dirBefore = await page.evaluate(() => document.documentElement.dir);
+    await page.locator('header button[title="تبديل اللغة"]').click();
+    await page.waitForTimeout(300);
+    const dirAfterToggle = await page.evaluate(() => document.documentElement.dir);
+    if (dirBefore === dirAfterToggle || dirAfterToggle !== 'ltr') {
+      throw new Error(`RTL/LTR toggle failed: before=${dirBefore}, after=${dirAfterToggle}`);
+    }
+    // Switch back to Arabic RTL
+    await page.locator('header button[title="تبديل اللغة"]').click();
+    await page.waitForTimeout(300);
+    const dirRestored = await page.evaluate(() => document.documentElement.dir);
+    if (dirRestored !== 'rtl') {
+      throw new Error(`RTL restore failed: got ${dirRestored}`);
+    }
+    report.rtlLtrVerified = true;
+
+    // 5. Test Dark <-> Light Theme Toggle + WCAG 2.2 AA Contrast Check on both themes!
+    const readThemeTokens = () =>
+      page.evaluate(() => {
+        const cs = getComputedStyle(document.documentElement);
+        return {
+          isDark: document.documentElement.classList.contains('dark'),
+          canvas: cs.getPropertyValue('--bg-canvas').trim(),
+          primary: cs.getPropertyValue('--text-primary').trim(),
+          secondary: cs.getPropertyValue('--text-secondary').trim(),
+          muted: cs.getPropertyValue('--text-muted').trim(),
+        };
+      });
+
+    const darkTokens = await readThemeTokens();
+    const darkBgApprox = parseHexColor('#181716'); // Glass panel surface dark
+    const darkContrast = {
+      primary: Number(contrastRatio(parseHexColor(darkTokens.primary), darkBgApprox).toFixed(2)),
+      secondary: Number(contrastRatio(parseHexColor(darkTokens.secondary), darkBgApprox).toFixed(2)),
+      muted: Number(contrastRatio(parseHexColor(darkTokens.muted), darkBgApprox).toFixed(2)),
+    };
+
+    await page.locator('header button[aria-label="Toggle Theme"]').click();
+    await page.waitForTimeout(300);
+    const lightTokens = await readThemeTokens();
+    if (lightTokens.isDark === darkTokens.isDark) {
+      throw new Error('Dark/Light theme toggle did not switch .dark class!');
+    }
+    const lightBgApprox = parseHexColor('#f8f4ed'); // Glass panel surface light
+    const lightContrast = {
+      primary: Number(contrastRatio(parseHexColor(lightTokens.primary), lightBgApprox).toFixed(2)),
+      secondary: Number(contrastRatio(parseHexColor(lightTokens.secondary), lightBgApprox).toFixed(2)),
+      muted: Number(contrastRatio(parseHexColor(lightTokens.muted), lightBgApprox).toFixed(2)),
+    };
+
+    // Toggle back to Dark theme
+    await page.locator('header button[aria-label="Toggle Theme"]').click();
+    await page.waitForTimeout(250);
+    report.darkLightVerified = true;
+
+    for (const [mode, c] of [
+      ['dark', darkContrast],
+      ['light', lightContrast],
+    ]) {
+      if (c.primary < 4.5 || c.secondary < 4.5 || c.muted < 4.5) {
+        throw new Error(`WCAG 2.2 AA contrast failure in ${mode} mode: ${JSON.stringify(c)}`);
+      }
+    }
+
+    // 6. WCAG 2.2 AA Structural DOM Audit
+    const domA11y = await page.evaluate(() => {
+      const hasMain = Boolean(document.querySelector('main#main-content'));
+      const hasHeader = Boolean(document.querySelector('header'));
+      const navs = Array.from(document.querySelectorAll('nav'));
+      const labeledNavs = navs.filter((n) => n.hasAttribute('aria-label') || n.hasAttribute('aria-labelledby')).length;
+      const hasSkipLink = Boolean(document.querySelector('a.skip-to-main[href="#main-content"]'));
+
+      const imgsWithoutAlt = Array.from(document.querySelectorAll('img')).filter(
+        (img) => !img.hasAttribute('alt')
+      ).length;
+
+      const unnamedButtons = Array.from(document.querySelectorAll('button'))
+        .filter((b) => {
+          const rect = b.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return false;
+          const label = (b.innerText || b.getAttribute('aria-label') || b.getAttribute('title') || '').trim();
+          return label.length === 0;
+        })
+        .map((b) => b.outerHTML.slice(0, 120));
+
+      const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+      const duplicateIds = ids.filter((id, idx) => ids.indexOf(id) !== idx);
+
+      return {
+        htmlLang: document.documentElement.lang,
+        htmlDir: document.documentElement.dir,
+        hasMain,
+        hasHeader,
+        navCount: navs.length,
+        labeledNavs,
+        hasSkipLink,
+        imgsWithoutAlt,
+        unnamedButtons,
+        duplicateIds,
+      };
+    });
+
+    report.wcag = { darkContrast, lightContrast, domA11y };
+    if (!domA11y.hasMain || !domA11y.hasHeader || !domA11y.hasSkipLink || domA11y.imgsWithoutAlt > 0 || domA11y.unnamedButtons.length > 0 || domA11y.duplicateIds.length > 0) {
+      throw new Error(`WCAG DOM audit failed: ${JSON.stringify(domA11y)}`);
+    }
+
+    // 7. Responsive 4-Viewport Audit (390 / 768 / 1024 / 1440)
+    const viewports = [
+      { name: 'Mobile-390', width: 390, height: 844 },
+      { name: 'Tablet-768', width: 768, height: 1024 },
+      { name: 'Laptop-1024', width: 1024, height: 768 },
+      { name: 'Desktop-1440', width: 1440, height: 900 },
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(350);
+
+      const metrics = await page.evaluate(() => ({
+        innerWidth: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+      }));
+
+      if (metrics.overflowPx > 2) {
+        throw new Error(`Horizontal overflow at ${vp.name}: ${JSON.stringify(metrics)}`);
+      }
+
+      // On 390px mobile, verify hamburger drawer opens and closes cleanly!
+      let mobileDrawerTested = false;
+      if (vp.width === 390) {
+        await page.locator('button[aria-label="Open Navigation"]').click();
+        await page.waitForTimeout(250);
+        const closeBtn = page.locator('button[aria-label="إغلاق القائمة الجانبية"], button[aria-label="Close Navigation"]').first();
+        await closeBtn.waitFor({ state: 'visible', timeout: 3000 });
+        await closeBtn.click();
+        await page.waitForTimeout(200);
+        mobileDrawerTested = true;
+      }
+
+      report.viewports.push({ ...vp, ...metrics, mobileDrawerTested });
+    }
+
+    if (consoleErrors.length > 0 || pageErrors.length > 0 || serverErrors.length > 0) {
+      throw new Error(
+        `Runtime errors detected! console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)} http5xx=${JSON.stringify(serverErrors)}`
+      );
+    }
+
+    report.passed = true;
+    console.log(JSON.stringify(report, null, 2));
+  } finally {
+    await browser.close();
+  }
+}
+
+runAudit().catch((err) => {
+  console.error('E2E_AUDIT_FAILED:', err.message);
+  process.exit(1);
+});

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, Check, ExternalLink, Globe, MessageCircle, Sparkles, UserCheck, X } from 'lucide-react';
+import { Archive, Check, ExternalLink, Globe, Mail, MessageCircle, Phone, Sparkles, UserCheck, X } from 'lucide-react';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import { api, type PendingOwnerLead, type WorkspaceSummary } from '../../lib/api';
 
@@ -180,8 +180,37 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                   ))}
                 </div>
 
-                {/* Clickable Links */}
+                {/* Clickable Contacts & Social Links */}
                 <div className="flex flex-wrap gap-1.5">
+                  {item.primaryEmail && (
+                    <a
+                      href={`mailto:${item.primaryEmail}`}
+                      className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold"
+                    >
+                      <Mail className="h-3 w-3 text-[var(--pharos-amber)]" />
+                      <span className="ltr-value">{item.primaryEmail}</span>
+                    </a>
+                  )}
+                  {item.primaryPhone && (
+                    <>
+                      <a
+                        href={`tel:${item.primaryPhone}`}
+                        className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold"
+                      >
+                        <Phone className="h-3 w-3 text-[var(--pharos-amber)]" />
+                        <span className="ltr-value">{item.primaryPhone}</span>
+                      </a>
+                      <a
+                        href={`https://wa.me/${item.primaryPhone.replace(/[^\d]/g, '')}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 rounded-xl bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-400"
+                      >
+                        <MessageCircle className="h-3 w-3" />
+                        واتساب
+                      </a>
+                    </>
+                  )}
                   {item.links.map((lk) => (
                     <a
                       key={lk.id}
@@ -195,17 +224,6 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                       <ExternalLink className="h-2.5 w-2.5" />
                     </a>
                   ))}
-                  {item.primaryPhone && (
-                    <a
-                      href={`https://wa.me/${item.primaryPhone.replace(/[^\d]/g, '')}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1 rounded-xl bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-400"
-                    >
-                      <MessageCircle className="h-3 w-3" />
-                      واتساب
-                    </a>
-                  )}
                 </div>
 
                 {/* Decision Bar */}

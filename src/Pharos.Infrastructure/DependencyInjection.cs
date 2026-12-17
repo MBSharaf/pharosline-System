@@ -5,15 +5,27 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Pharos.Application.Auth;
+using Pharos.Application.Avatar;
 using Pharos.Application.Common;
+using Pharos.Application.Content;
 using Pharos.Application.Crm;
 using Pharos.Application.Integrations;
+using Pharos.Application.Learning;
+using Pharos.Application.Marketing;
 using Pharos.Application.Ops;
+using Pharos.Application.Outreach;
 using Pharos.Application.Pipeline;
+using Pharos.Application.Pitches;
 using Pharos.Application.Workspaces;
+using Pharos.Infrastructure.Avatar;
+using Pharos.Infrastructure.Content;
+using Pharos.Infrastructure.Integrations;
+using Pharos.Infrastructure.Marketing;
 using Pharos.Infrastructure.Ops;
+using Pharos.Infrastructure.Outreach;
 using Pharos.Infrastructure.Persistence;
 using Pharos.Infrastructure.Pipeline;
+using Pharos.Infrastructure.Pitches;
 using Pharos.Infrastructure.Realtime;
 using Pharos.Infrastructure.Security;
 
@@ -52,11 +64,11 @@ public static class DependencyInjection
 
             if (string.Equals(activeProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
             {
-                opt.UseSqlServer(activeConn);
+                opt.UseSqlServer(activeConn, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
             }
             else
             {
-                opt.UseSqlite(activeConn)
+                opt.UseSqlite(activeConn, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
                    .AddInterceptors(sp.GetRequiredService<SqliteForeignKeyInterceptor>());
             }
         });
@@ -98,9 +110,24 @@ public static class DependencyInjection
 
         services.AddHttpClient("AuditEngine", client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(7);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("PHAROSLINE-DigitalAuditBot/1.0 (+https://pharosline.com)");
+            client.Timeout = TimeSpan.FromSeconds(12);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar,en-US;q=0.9,en;q=0.8");
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false
         });
+
+        services.AddHttpClient("LeadDiscovery", client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(14);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.9,ar;q=0.8");
+        });
+
+        // Uploads and Instagram video processing take minutes; a short timeout would report real posts as failed.
+        services.AddHttpClient(ComposioApi.HttpClientName, client => client.Timeout = TimeSpan.FromMinutes(4));
+        services.AddScoped<ComposioApi>();
 
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
@@ -117,6 +144,49 @@ public static class DependencyInjection
         services.AddScoped<ILeadSource, SellbirdLeadSourceAdapter>();
         services.AddScoped<IPipelineJobScheduler, HangfirePipelineJobScheduler>();
         services.AddScoped<WorkspacePipelineWorker>();
+
+        // Phase 2.4 Pitch & Presentation Engine ($0 Stack)
+        services.AddScoped<IPitchAiGenerator, PitchAiGenerator>();
+        services.AddScoped<IPresentationPdfRenderer, ArabicPresentationPdfRenderer>();
+        services.AddScoped<PitchService>();
+
+        // Phase 2.5 Outreach, SendingGate, Unified Inbox & Daily Morning Brief ($0 Stack)
+        services.AddScoped<IEmailTransport, SmtpAndComposioEmailTransport>();
+        services.AddScoped<InboxTriageAndBriefAi>();
+        services.AddScoped<IInboxTriageAi>(sp => sp.GetRequiredService<InboxTriageAndBriefAi>());
+        services.AddScoped<IMorningBriefNarrator>(sp => sp.GetRequiredService<InboxTriageAndBriefAi>());
+        services.AddScoped<OutreachService>();
+        services.AddScoped<InboxService>();
+        services.AddScoped<MorningBriefService>();
+        services.AddScoped<HangfireOutreachJobs>();
+
+        // Phase 2.6 Fawzy Executive Deputy Avatar, Internal RAG, Long-Term Memory & $0 Egyptian Voice (Zero-Chrome Whisper + Warm TTS)
+        services.AddSingleton<IFawzyWorkspaceFilesProvider, FawzyWorkspaceFilesProvider>();
+        services.AddSingleton<FawzyPersistentEdgeTtsWorker>();
+        services.AddScoped<IFawzyAiEngine, FawzyDeputyAiEngine>();
+        services.AddScoped<IFawzyVoiceSynthesizer, FawzyVoiceSynthesizer>();
+        services.AddScoped<IFawzySpeechRecognizer, GroqWhisperSpeechRecognizer>();
+        services.AddScoped<FawzyKnowledgeService>();
+        services.AddScoped<FawzyAssistantService>();
+
+        // Phase 2.7 Social Media Connections (Composio Workspace-Isolated OAuth, Health/Expiry & Meta 24h Inbox)
+        services.AddScoped<IComposioSocialClient, ComposioSocialClient>();
+        services.AddScoped<SocialIntegrationService>();
+
+        // Phase 2.8 Content Studio (Posts/Carousels/Reels, 7-Stage SignalR Animation, Composio Publisher & Pharos.Bridge)
+        services.AddSingleton<IContentAssetStore, LocalContentAssetStore>();
+        services.AddScoped<IContentAiGenerator, ContentAiGenerator>();
+        services.AddScoped<IComposioContentPublisher, ComposioContentPublisher>();
+        services.AddScoped<ContentStudioService>();
+        services.AddScoped<BridgeService>();
+
+        // Phase 2.9 Smart Marketing, MarketingSkills, Egypt Seasonal Calendar & Zero-PII Unified Marketing Hub
+        services.AddScoped<IMarketingAiStrategist, MarketingAiStrategist>();
+        services.AddScoped<MarketingService>();
+        services.AddScoped<MarketingHubService>();
+
+        // Phase 2.10 ICP Self-Learning Loop (DealOutcomes -> IcpChangeProposals -> Approval & Rollback)
+        services.AddScoped<IcpLearningService>();
 
         // Application Services
         services.AddScoped<AuthService>();

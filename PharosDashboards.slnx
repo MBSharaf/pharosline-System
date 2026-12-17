@@ -4,6 +4,7 @@
     <Project Path="src/Pharos.Application/Pharos.Application.csproj" />
     <Project Path="src/Pharos.Infrastructure/Pharos.Infrastructure.csproj" />
     <Project Path="src/Pharos.Api/Pharos.Api.csproj" />
+    <Project Path="src/Pharos.Bridge/Pharos.Bridge.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Pharos.Domain.Tests/Pharos.Domain.Tests.csproj" />

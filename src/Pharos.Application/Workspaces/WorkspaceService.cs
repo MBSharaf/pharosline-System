@@ -52,7 +52,28 @@ public sealed record BrandProfileDto(
     string OfficialEmail,
     string OfficialPhone,
     string PrimaryColorHex,
-    string ToneAr);
+    string ToneAr,
+    string TaglineAr,
+    string WhoWeAreAr,
+    string WhatWeDoAr,
+    string ProductModulesJson,
+    string PortfolioItemsJson,
+    string TargetPainPointsJson,
+    string DefaultDeckTemplate);
+
+public sealed record UpdateBrandProfileRequest(
+    string DisplayName,
+    string WebsiteUrl,
+    string OfficialEmail,
+    string OfficialPhone,
+    string ToneAr,
+    string TaglineAr,
+    string WhoWeAreAr,
+    string WhatWeDoAr,
+    string ProductModulesJson,
+    string PortfolioItemsJson,
+    string TargetPainPointsJson,
+    string DefaultDeckTemplate);
 
 public sealed record ServiceOfferDto(
     Guid Id,
@@ -84,7 +105,12 @@ public sealed record ConnectedAccountDto(
     string? HandleOrEmail,
     string Status,
     DateTimeOffset? OwnerConfirmedAt,
-    string? LastError);
+    string? LastError,
+    string? ComposioConnectionId = null,
+    string? ProfileAvatarUrl = null,
+    DateTimeOffset? TokenExpiresAt = null,
+    DateTimeOffset? LastCheckedAt = null,
+    Guid? CredentialId = null);
 
 public sealed record UpdateWorkspaceSettingsRequest(
     bool ApprovalRequired,
@@ -97,6 +123,7 @@ public sealed record UpdateWorkspaceSettingsRequest(
 public sealed record RecordLegalReviewRequest(string LegalReviewNote, bool EnableCorporateOutreach);
 public sealed record ToggleKillSwitchRequest(bool Paused, string? Reason);
 public sealed record CreateServiceOfferRequest(string NameAr, string NameEn, decimal PriceAmount, string CurrencyCode, string BillingCycle, string SummaryAr);
+public sealed record UpdateServiceOfferRequest(string NameAr, string NameEn, decimal PriceAmount, string CurrencyCode, string BillingCycle, string SummaryAr, bool IsActive);
 public sealed record UpdateBudgetRequest(string Period, decimal LimitUsd, int AlertPercent);
 
 public sealed class WorkspaceService(
@@ -233,12 +260,19 @@ public sealed class WorkspaceService(
                 settings.SendingPaused,
                 settings.DefaultLeadPassThreshold,
                 settings.DefaultAiModelRoute),
-            new BrandProfileDto(brand.DisplayName, brand.WebsiteUrl, brand.OfficialEmail, brand.OfficialPhone, brand.PrimaryColorHex, brand.ToneAr),
+            new BrandProfileDto(
+                brand.DisplayName, brand.WebsiteUrl, brand.OfficialEmail, brand.OfficialPhone,
+                brand.PrimaryColorHex, brand.ToneAr, brand.TaglineAr, brand.WhoWeAreAr,
+                brand.WhatWeDoAr, brand.ProductModulesJson, brand.PortfolioItemsJson,
+                brand.TargetPainPointsJson, brand.DefaultDeckTemplate),
             services.Select(s => new ServiceOfferDto(s.Id, s.NameAr, s.NameEn, s.PriceAmount, s.CurrencyCode, s.BillingCycle, s.SummaryAr, s.IsActive)).ToList(),
             activeIcp is null ? null : new IcpVersionDto(activeIcp.Id, activeIcp.Version, activeIcp.CriteriaJson, activeIcp.WeightsJson, activeIcp.PassThreshold, activeIcp.IsActive),
             budgets.Select(b => new BudgetLimitDto(b.Id, b.Period, b.LimitUsd, b.AlertPercent)).ToList(),
             sources.Select(s => new LeadSourceDto(s.Id, s.SourceKey, s.DisplayNameAr, s.IsEnabled, s.DailyQuota, s.HealthStatus, s.LastRunAt)).ToList(),
-            accounts.Select(a => new ConnectedAccountDto(a.Id, a.WorkspaceId, a.Platform, a.ExternalAccountId, a.DisplayName, a.HandleOrEmail, a.Status, a.OwnerConfirmedAt, a.LastError)).ToList());
+            accounts.Select(a => new ConnectedAccountDto(
+                a.Id, a.WorkspaceId, a.Platform, a.ExternalAccountId, a.DisplayName, a.HandleOrEmail,
+                a.Status, a.OwnerConfirmedAt, a.LastError, a.ComposioConnectionId,
+                a.ProfileAvatarUrl, a.TokenExpiresAt, a.LastCheckedAt, a.CredentialId)).ToList());
 
         return Result<WorkspaceDetailDto>.Success(detail);
     }
@@ -267,6 +301,27 @@ public sealed class WorkspaceService(
             settings.SendingPaused,
             settings.DefaultLeadPassThreshold,
             settings.DefaultAiModelRoute));
+    }
+
+    public async Task<Result<BrandProfileDto>> UpdateScopedBrandProfileAsync(string actor, UpdateBrandProfileRequest req, CancellationToken ct)
+    {
+        var brand = await db.BrandProfiles.FirstOrDefaultAsync(ct);
+        if (brand is null)
+            return Result<BrandProfileDto>.Failure("NOT_FOUND", "ملف الهوية وسابقة الأعمال غير موجود.");
+
+        brand.UpdateDossier(
+            req.DisplayName, req.WebsiteUrl, req.OfficialEmail, req.OfficialPhone, req.ToneAr,
+            req.TaglineAr, req.WhoWeAreAr, req.WhatWeDoAr,
+            req.ProductModulesJson, req.PortfolioItemsJson, req.TargetPainPointsJson, req.DefaultDeckTemplate);
+
+        await db.SaveChangesAsync(ct);
+        await audit.RecordAsync(brand.WorkspaceId, actor, "Workspace.BrandDossierUpdated", "BrandProfile", brand.Id.ToString(), new { brand.DisplayName, brand.DefaultDeckTemplate }, ct);
+
+        return Result<BrandProfileDto>.Success(new BrandProfileDto(
+            brand.DisplayName, brand.WebsiteUrl, brand.OfficialEmail, brand.OfficialPhone,
+            brand.PrimaryColorHex, brand.ToneAr, brand.TaglineAr, brand.WhoWeAreAr,
+            brand.WhatWeDoAr, brand.ProductModulesJson, brand.PortfolioItemsJson,
+            brand.TargetPainPointsJson, brand.DefaultDeckTemplate));
     }
 
     public async Task<Result> RecordLegalReviewAsync(string actor, RecordLegalReviewRequest req, CancellationToken ct)
@@ -350,6 +405,59 @@ public sealed class WorkspaceService(
         await audit.RecordAsync(offer.WorkspaceId, actor, "Catalog.ServiceOfferCreated", "ServiceOffer", offer.Id.ToString(), new { offer.NameAr, offer.PriceAmount, offer.CurrencyCode }, ct);
 
         return Result<ServiceOfferDto>.Success(new ServiceOfferDto(offer.Id, offer.NameAr, offer.NameEn, offer.PriceAmount, offer.CurrencyCode, offer.BillingCycle, offer.SummaryAr, offer.IsActive));
+    }
+
+    public async Task<Result<ServiceOfferDto>> UpdateServiceOfferAsync(string actor, Guid offerId, UpdateServiceOfferRequest req, CancellationToken ct)
+    {
+        if (!workspaceContext.CurrentWorkspaceId.HasValue)
+            return Result<ServiceOfferDto>.Failure("NO_WORKSPACE_SCOPE", "لم يتم تحديد مساحة العمل.");
+
+        var offer = await db.ServiceOffers.FirstOrDefaultAsync(o => o.Id == offerId, ct);
+        if (offer is null)
+            return Result<ServiceOfferDto>.Failure("NOT_FOUND", "الخدمة غير موجودة في هذه المساحة.");
+
+        if (string.IsNullOrWhiteSpace(req.NameAr))
+            return Result<ServiceOfferDto>.Failure("INVALID_NAME", "اسم الخدمة مطلوب.");
+
+        offer.Update(
+            req.NameAr,
+            string.IsNullOrWhiteSpace(req.NameEn) ? req.NameAr : req.NameEn,
+            req.PriceAmount,
+            req.CurrencyCode,
+            req.BillingCycle,
+            req.SummaryAr ?? string.Empty,
+            req.IsActive);
+
+        await db.SaveChangesAsync(ct);
+        await audit.RecordAsync(offer.WorkspaceId, actor, "Catalog.ServiceOfferUpdated", "ServiceOffer", offer.Id.ToString(), new { offer.NameAr, offer.PriceAmount, offer.CurrencyCode, offer.IsActive }, ct);
+
+        return Result<ServiceOfferDto>.Success(new ServiceOfferDto(offer.Id, offer.NameAr, offer.NameEn, offer.PriceAmount, offer.CurrencyCode, offer.BillingCycle, offer.SummaryAr, offer.IsActive));
+    }
+
+    public async Task<Result> DeleteServiceOfferAsync(string actor, Guid offerId, CancellationToken ct)
+    {
+        if (!workspaceContext.CurrentWorkspaceId.HasValue)
+            return Result.Failure("NO_WORKSPACE_SCOPE", "لم يتم تحديد مساحة العمل.");
+
+        var offer = await db.ServiceOffers.FirstOrDefaultAsync(o => o.Id == offerId, ct);
+        if (offer is null)
+            return Result.Failure("NOT_FOUND", "الخدمة غير موجودة في هذه المساحة.");
+
+        var referencedByDeal = await db.Deals.AnyAsync(d => d.ServiceOfferId == offerId, ct);
+        var referencedByPitch = await db.Pitches.AnyAsync(p => p.ServiceOfferId == offerId, ct);
+        if (referencedByDeal || referencedByPitch)
+        {
+            // Preserve referential integrity: archive/deactivate instead of breaking historical deals/pitches
+            offer.SetActive(false);
+            await db.SaveChangesAsync(ct);
+            await audit.RecordAsync(offer.WorkspaceId, actor, "Catalog.ServiceOfferDeactivated", "ServiceOffer", offer.Id.ToString(), new { Reason = "ReferencedByDealOrPitch" }, ct);
+            return Result.Success();
+        }
+
+        db.ServiceOffers.Remove(offer);
+        await db.SaveChangesAsync(ct);
+        await audit.RecordAsync(offer.WorkspaceId, actor, "Catalog.ServiceOfferDeleted", "ServiceOffer", offer.Id.ToString(), new { offer.NameAr }, ct);
+        return Result.Success();
     }
 
     public async Task<Result<BudgetLimitDto>> UpsertBudgetLimitAsync(string actor, UpdateBudgetRequest req, CancellationToken ct)
