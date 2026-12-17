@@ -43,6 +43,12 @@
   - Stubbing a whole external client hides broken HTTP calls: test the real client against a fake `HttpMessageHandler` (see `ComposioV31ContractTests.cs`).
   - Outside Development, owner setup needs `Auth:SetupToken`; customer emails need `PublicBaseUrl`; set `ReverseProxy:Enabled=true` only behind a proxy.
   - Test totals: 39 Domain + 26 Integration + Playwright E2E.
+- **LIVE since 17 Dec 2026** (read `docs/09-production.md` before touching production): Docker container `pharos-app` on the owner's VPS, Supabase Postgres (schema `pharos`), installable phone app with Web Push, and an MCP endpoint at `/mcp` for Claude.
+  - Real data now lives in Supabase. The local `.secrets/pharos-dev.db` is only for development.
+  - Every schema change needs a Postgres migration AND a SQLite helper in `DatabaseSeeder.cs`; run the integration tests on both (`PHAROS_TEST_POSTGRES`).
+  - The same server hosts SuperMalaab, DentTag, n8n and pharosline.com: never touch their files, containers, nginx sites or certificates.
+  - MCP tools may read, message the owner and propose. Never add one that sends, publishes or changes settings, and keep personal names, emails and phones out of their output.
+  - Test totals: 39 Domain + 34 Integration (SQLite and Postgres) + Playwright E2E.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 
