@@ -94,20 +94,21 @@ export function ExecutiveOverviewPage({
     <div className="space-y-6">
       {/* Row 1: Signature Hero Bento (8 cols) + Floating 3D AI Avatar Widget (4 cols) */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <div className="glass-hero-card relative overflow-hidden rounded-[2rem] p-6 sm:p-8 xl:col-span-8">
+        <div className="glass-hero-card relative overflow-hidden rounded-[2rem] p-4 md:p-8 xl:col-span-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 -end-20 h-64 w-64 rounded-full bg-[var(--pharos-amber)] opacity-25 blur-3xl"
           />
-          <div className="relative flex h-full flex-col justify-between gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-bold backdrop-blur-md">
+          <div className="relative flex h-full flex-col justify-between gap-2.5 md:gap-6">
+            {/* Phones show the buttons only; the emergency stop moves below the everyday actions */}
+            <div className="flex flex-wrap items-center justify-between gap-3 max-md:order-last">
+              <div className="inline-flex items-center max-md:hidden gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-bold backdrop-blur-md">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--pharos-amber-bright)]" />
                 <span>PHAROSLINE Agency OS · 100% Free $0 Stack</span>
               </div>
               <button
                 onClick={onToggleGlobalKillSwitch}
-                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold backdrop-blur-md transition ${
+                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold backdrop-blur-md transition max-md:min-h-11 max-md:w-full max-md:justify-center max-md:rounded-2xl ${
                   overview.globalSendingPaused
                     ? 'border-red-400/70 bg-red-500/30 text-white'
                     : 'border-white/20 bg-black/25 text-white/90 hover:bg-black/40'
@@ -118,7 +119,7 @@ export function ExecutiveOverviewPage({
               </button>
             </div>
 
-            <div>
+            <div className="max-md:hidden">
               <div className="text-xs font-semibold opacity-80">إجمالي قيمة الصفقات المفتوحة عبر التلات مشاريع</div>
               <div className="ltr-value mt-1 flex items-baseline gap-2.5 text-4xl font-extrabold tracking-tight sm:text-5xl">
                 <span>{overview.openPipelineValueEgp.toLocaleString()}</span>
@@ -129,22 +130,22 @@ export function ExecutiveOverviewPage({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="grid grid-cols-2 gap-2.5 md:flex md:flex-wrap md:items-center md:gap-3">
               <button
                 onClick={onOpenPipeline}
-                className="rounded-2xl bg-[#F8F3E8] px-5 py-2.5 text-xs font-extrabold text-[#121110] shadow-lg transition hover:scale-[1.02]"
+                className="max-md:col-span-2 max-md:min-h-12 rounded-2xl bg-[#F8F3E8] px-5 py-2.5 text-xs font-extrabold text-[#121110] shadow-lg transition hover:scale-[1.02]"
               >
                 ▶ تشغيل الوكلاء الحي (Run Leads)
               </button>
               <button
                 onClick={() => onSelectWorkspace('pharosline', 'leads')}
-                className="rounded-2xl border border-white/25 bg-white/12 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20"
+                className="rounded-2xl border border-white/25 bg-white/12 px-4 max-md:min-h-12 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/20"
               >
                 إدارة الـ Leads
               </button>
               <button
                 onClick={onOpenVault}
-                className="flex items-center gap-1.5 rounded-2xl border border-white/20 bg-black/30 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/45"
+                className="flex items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-black/30 px-4 max-md:min-h-12 max-md:px-2 py-2.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/45"
               >
                 <KeyRound className="h-3.5 w-3.5 text-[var(--pharos-amber-bright)]" />
                 خزنة الـ APIs وComposio
@@ -155,9 +156,9 @@ export function ExecutiveOverviewPage({
 
         <div className="xl:col-span-4">
           {/* Clean Executive Command & Live Alerts Card (Fawzy roams freely on the screen floor — ZERO box around him!) */}
-          <GlassCard strong className="flex h-full flex-col justify-between gap-4 p-5">
+          <GlassCard strong className="flex h-full flex-col justify-between gap-4 p-4 md:p-5">
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between max-md:hidden">
                 <div className="flex items-center gap-2">
                   <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)]">
                     <Mic className="h-4 w-4" />
@@ -172,14 +173,14 @@ export function ExecutiveOverviewPage({
                 </span>
               </div>
 
-              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)] max-md:hidden">
                 «فوزي» واقف حر ويتحرك معاك على الشاشة — قولي <strong>«يا فوزي»</strong> أو اضغط عليه لفتح المحادثة الصوتية وتدريب ملفات الشركة.
               </p>
 
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap gap-2.5 md:gap-2 md:pt-1">
                 <button
                   onClick={onToggleFawzyMic}
-                  className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+                  className={`max-md:min-h-12 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
                     fawzyListening
                       ? 'bg-[var(--ai-cyan)] text-[#0B0A09] shadow'
                       : 'border border-[var(--ai-cyan)]/45 bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)] hover:bg-[var(--ai-cyan)]/25'
@@ -190,14 +191,14 @@ export function ExecutiveOverviewPage({
                 </button>
                 <button
                   onClick={onSpeakMorningBrief}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--pharos-amber)] px-3 py-2 text-xs font-extrabold text-[#11100E] shadow transition hover:brightness-110"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl max-md:min-h-12 bg-[var(--pharos-amber)] px-3 py-2 text-xs font-extrabold text-[#11100E] shadow transition hover:brightness-110"
                 >
                   <Volume2 className="h-3.5 w-3.5" />
                   <span>اسمع تقرير اليوم</span>
                 </button>
                 <button
                   onClick={onOpenFawzy}
-                  className="glass-pill flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold"
+                  className="glass-pill flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold max-md:min-h-12"
                 >
                   <Sparkles className="h-3.5 w-3.5 text-[var(--ai-cyan)]" />
                   <span>لوحة فوزي والـ RAG</span>
@@ -205,7 +206,10 @@ export function ExecutiveOverviewPage({
               </div>
             </div>
 
-            <div className="space-y-1.5 border-t border-[var(--glass-border)] pt-3">
+            {/* On phones this appears only when there is a real alert */}
+            <div
+              className={`space-y-1.5 border-t border-[var(--glass-border)] pt-3 ${liveAlerts.length === 0 ? 'max-md:hidden' : ''}`}
+            >
               <div className="flex items-center justify-between text-[11px] font-bold text-[var(--text-muted)]">
                 <span className="flex items-center gap-1">
                   <Activity className="h-3.5 w-3.5 text-[var(--ai-cyan)]" /> التنبيهات اللحظية
@@ -294,7 +298,7 @@ export function ExecutiveOverviewPage({
             ))}
           </div>
 
-          <div className="mt-3 whitespace-pre-line rounded-2xl border border-[var(--glass-border)] bg-black/15 p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+          <div className="mt-3 whitespace-pre-line max-md:hidden rounded-2xl border border-[var(--glass-border)] bg-black/15 p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
             {brief.summaryAr}
           </div>
         </GlassCard>
