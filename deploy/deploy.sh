@@ -5,10 +5,12 @@ set -euo pipefail
 host=${PHAROS_HOST:-root@2.25.20.56}
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
-(cd clients/web && npm ci --silent && npm run build)
+# Build the web app in a separate copy: a running dev server locks files in clients/web/node_modules
+mkdir "$out/web" && tar -C clients/web --exclude=./node_modules --exclude=./dist -c . | tar -C "$out/web" -x
+(cd "$out/web" && npm ci --no-audit --no-fund --loglevel=error && npm run build)
 dotnet publish src/Pharos.Api -c Release -o "$out/app" --nologo -v q --disable-build-servers
 rm -f "$out/app/appsettings.Development.json"
-mkdir -p "$out/app/wwwroot" "$out/company" && cp -r clients/web/dist/. "$out/app/wwwroot/"
+mkdir -p "$out/app/wwwroot" "$out/company" && cp -r "$out/web/dist/." "$out/app/wwwroot/" && rm -rf "$out/web"
 mkdir -p "$out/app/assets/brand" && cp assets/brand/pharosline-logo.png "$out/app/assets/brand/"
 cp -r CLAUDE.md docs "$out/company/" && mkdir -p "$out/company/knowledge"
 cp deploy/Dockerfile deploy/docker-compose.yml "$out/"
