@@ -41,13 +41,23 @@ public sealed class SystemOpsService(
     public async Task<ExecutiveOverviewDto> GetExecutiveOverviewAsync(CancellationToken ct)
     {
         var workspaces = await workspaceService.GetAllSummariesAsync(ct);
-        var globalPaused = await workspaceService.IsGlobalKillSwitchActiveAsync(ct);
         var now = clock.UtcNow;
 
-        var credStats = await db.IntegrationCredentials
+        // Single-row totals in one round trip (a workspace row always exists after seeding)
+        var totals = await db.Workspaces
+            .IgnoreQueryFilters()
             .AsNoTracking()
-            .Select(c => c.Status)
-            .ToListAsync(ct);
+            .OrderBy(w => w.SortOrder)
+            .Select(_ => new
+            {
+                GlobalPaused = db.SystemSettings.Where(s => s.Key == WorkspaceService.GlobalKillSwitchKey).Select(s => s.Value).FirstOrDefault(),
+                Credentials = db.IntegrationCredentials.Count(),
+                HealthyCredentials = db.IntegrationCredentials.Count(c => c.Status == ConnectionStatuses.Connected),
+                Suppressions = db.Suppressions.Count(),
+                PendingDecisions = db.Leads.Count(l => l.Stage == "PendingOwner"),
+                UnreadInbox = db.Conversations.Sum(c => (int?)c.UnreadCount) ?? 0
+            })
+            .FirstAsync(ct);
 
         var openDeals = await db.Deals
             .IgnoreQueryFilters()
@@ -55,17 +65,6 @@ public sealed class SystemOpsService(
             .Where(d => d.Stage != "ClosedWon" && d.Stage != "ClosedLost")
             .Select(d => new { d.Value, d.CurrencyCode, d.NextActionAt })
             .ToListAsync(ct);
-
-        var suppressionsCount = await db.Suppressions.AsNoTracking().CountAsync(ct);
-        var pendingDecisionsCount = await db.Leads
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .CountAsync(l => l.Stage == "PendingOwner", ct);
-
-        var unreadInboxCount = await db.Conversations
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .SumAsync(c => c.UnreadCount, ct);
 
         var recentAudits = await db.AuditLogs
             .AsNoTracking()
@@ -75,19 +74,19 @@ public sealed class SystemOpsService(
             .ToListAsync(ct);
 
         return new ExecutiveOverviewDto(
-            globalPaused,
+            string.Equals(totals.GlobalPaused, "true", StringComparison.OrdinalIgnoreCase),
             "100% Free / $0 Stack",
             workspaces.Count,
-            credStats.Count,
-            credStats.Count(s => s == ConnectionStatuses.Connected),
+            totals.Credentials,
+            totals.HealthyCredentials,
             workspaces.Sum(w => w.ConnectedAccountsCount),
             workspaces.Sum(w => w.LeadsCount),
             openDeals.Count,
             openDeals.Where(d => d.CurrencyCode == "EGP").Sum(d => d.Value),
             openDeals.Count(d => d.NextActionAt.HasValue && d.NextActionAt.Value < now),
-            suppressionsCount,
-            pendingDecisionsCount,
-            unreadInboxCount,
+            totals.Suppressions,
+            totals.PendingDecisions,
+            totals.UnreadInbox,
             workspaces,
             recentAudits,
             now);

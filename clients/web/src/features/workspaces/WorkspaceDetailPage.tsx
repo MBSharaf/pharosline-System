@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import {
   Briefcase,
   CheckCircle2,
@@ -29,12 +29,18 @@ import { TactileMetricCard } from '../../components/ui/BentoWidgets';
 import { api, ApiError, type ContentStageUpdatedEvent, type ServiceOffer, type WorkspaceDetail } from '../../lib/api';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
 import { LeadsManagerPanel } from '../crm/LeadsManagerPanel';
-import { DealsKanbanPanel } from '../crm/DealsKanbanPanel';
-import { PitchesApprovalPage } from '../pitches/PitchesApprovalPage';
-import { ContentStudioPage } from '../content/ContentStudioPage';
-import { WorkspaceMarketingPage } from '../marketing/WorkspaceMarketingPage';
-import { IcpLearningPanel } from '../learning/IcpLearningPanel';
 import { DECK_TEMPLATE_OPTIONS } from '../pitches/SlideDeckRenderer';
+
+const tabLoading = (
+  <div role="status" className="py-16 text-center text-sm text-[var(--text-secondary)]">
+    جاري التحميل...
+  </div>
+);
+const DealsKanbanPanel = lazy(async () => ({ default: (await import('../crm/DealsKanbanPanel')).DealsKanbanPanel }));
+const PitchesApprovalPage = lazy(async () => ({ default: (await import('../pitches/PitchesApprovalPage')).PitchesApprovalPage }));
+const ContentStudioPage = lazy(async () => ({ default: (await import('../content/ContentStudioPage')).ContentStudioPage }));
+const WorkspaceMarketingPage = lazy(async () => ({ default: (await import('../marketing/WorkspaceMarketingPage')).WorkspaceMarketingPage }));
+const IcpLearningPanel = lazy(async () => ({ default: (await import('../learning/IcpLearningPanel')).IcpLearningPanel }));
 
 export type WsTab = 'leads' | 'pitches' | 'deals' | 'content' | 'marketing' | 'connections' | 'overview' | 'catalog' | 'settings';
 
@@ -511,6 +517,7 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
         />
       )}
 
+      <Suspense fallback={tabLoading}>
       {activeTab === 'pitches' && (
         <PitchesApprovalPage
           workspaces={[]}
@@ -562,6 +569,8 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
           }}
         />
       )}
+
+      </Suspense>
 
       {activeTab === 'connections' && (
         <div className="space-y-5">
@@ -928,7 +937,8 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
           </GlassCard>
 
           {/* Phase 2.10: ICP Self-Learning Loop, Proposals Diff & 1-Click Rollback */}
-          <IcpLearningPanel
+          <Suspense fallback={tabLoading}>
+            <IcpLearningPanel
             slug={slug}
             accent={theme.accent}
             accentText={theme.accentText}
@@ -937,6 +947,7 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
               onChanged();
             }}
           />
+          </Suspense>
 
           {/* Editable Real Project Dossier, Product Modules & Portfolio (Feeds Emails + PDFs) */}
           <GlassCard strong className="lg:col-span-12">

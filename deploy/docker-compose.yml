@@ -11,6 +11,8 @@ services:
       Database__Provider: Postgres
       ReverseProxy__Enabled: "true"
       HOME: /tmp
+      # Writing every SQL statement to the log slows each request
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
     ports: ["127.0.0.1:5180:8080"]
     volumes:
       - /opt/pharos/data:/data

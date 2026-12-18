@@ -1,9 +1,8 @@
-import { useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
-import { Activity, ArrowUpLeft, Sparkles } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowUpLeft } from 'lucide-react';
 import { cn, StatusBadge } from './GlassPrimitives';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
-import type { LiveOpsAlert, WorkspaceSummary } from '../../lib/api';
+import type { WorkspaceSummary } from '../../lib/api';
 
 interface TactileMetricCardProps {
   title: string;
@@ -31,12 +30,8 @@ export function TactileMetricCard({
   const offset = circ - (pct / 100) * circ;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.25 }}
-      className="glass-panel relative overflow-hidden rounded-[1.6rem] p-5 pe-6"
+    <div
+      className="rise-in glass-panel transition-transform duration-200 hover:-translate-y-[3px] relative overflow-hidden rounded-[1.6rem] p-5 pe-6"
     >
       {/* Colored Vertical Side Accent Strip (Ref-4 Signature) */}
       <span
@@ -57,7 +52,7 @@ export function TactileMetricCard({
         <div className="relative h-12 w-12 shrink-0">
           <svg className="h-12 w-12 -rotate-90" viewBox="0 0 46 46">
             <circle cx="23" cy="23" r={r} fill="none" stroke="var(--glass-border)" strokeWidth="3.5" />
-            <motion.circle
+            <circle
               cx="23"
               cy="23"
               r={r}
@@ -66,9 +61,9 @@ export function TactileMetricCard({
               strokeWidth="3.5"
               strokeLinecap="round"
               strokeDasharray={circ}
-              initial={{ strokeDashoffset: circ }}
-              animate={{ strokeDashoffset: offset }}
-              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              strokeDashoffset={offset}
+              className="ring-fill"
+              style={{ '--ring-length': circ } as CSSProperties}
             />
           </svg>
           <span className="ltr-value absolute inset-0 flex items-center justify-center text-[10px] font-extrabold">
@@ -82,7 +77,7 @@ export function TactileMetricCard({
         <div className="ltr-value mt-1 text-2xl font-extrabold tracking-tight">{value}</div>
         <div className="mt-1 text-[11px] text-[var(--text-muted)]">{subtitle}</div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -133,18 +128,17 @@ export function VelocityBarChart({ title, subtitle, data }: { title: string; sub
               </div>
 
               <div className="flex h-full w-full items-end justify-center">
-                <motion.div
-                  initial={{ height: '10%' }}
-                  animate={{ height: `${heightPct}%` }}
-                  transition={{ duration: 0.6, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative w-full max-w-[44px] overflow-hidden rounded-2xl border border-white/15 transition-transform duration-200 group-hover:scale-[1.04]"
+                <div
+                  className="bar-grow relative w-full max-w-[44px] overflow-hidden rounded-2xl border border-white/15 transition-transform duration-200 group-hover:scale-[1.04]"
                   style={{
+                    height: `${heightPct}%`,
+                    animationDelay: `${idx * 0.05}s`,
                     background: `linear-gradient(180deg, ${bar.color} 0%, ${bar.color}44 100%)`,
                     boxShadow: isHot ? `0 12px 26px -6px ${bar.color}88` : `0 6px 16px -8px ${bar.color}55`,
                   }}
                 >
                   <div className="absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-white/30 to-transparent" />
-                </motion.div>
+                </div>
               </div>
               <span className="truncate text-[11px] font-semibold text-[var(--text-secondary)]">{bar.label}</span>
             </div>
@@ -252,13 +246,9 @@ export function PrismaticWorkspaceCard({
   const theme = getWorkspaceTheme(ws.slug);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.25 }}
+    <div
       onClick={() => onOpenTab('leads')}
-      className="relative cursor-pointer overflow-hidden rounded-[1.8rem] border p-5 transition-shadow duration-200"
+      className="rise-in relative cursor-pointer overflow-hidden rounded-[1.8rem] border p-5 transition-[box-shadow,translate] duration-200 hover:-translate-y-1"
       style={{
         background: isDark ? theme.cardGradientDark : theme.cardGradientLight,
         borderColor: theme.borderGlow,
@@ -329,68 +319,6 @@ export function PrismaticWorkspaceCard({
         >
           السوشيال
         </button>
-      </div>
-    </motion.div>
-  );
-}
-
-/** Floating 3D AI Avatar Executive Widget (Transparent Robot + Cyan AI Halo) */
-export function FloatingAvatarWidget({
-  totalLeads,
-  openDeals,
-  liveAlerts,
-}: {
-  totalLeads: number;
-  openDeals: number;
-  liveAlerts: LiveOpsAlert[];
-}) {
-  return (
-    <div className="glass-panel-strong relative flex flex-col justify-between overflow-hidden rounded-[2rem] p-5">
-      {/* Subtle AI Cyan Ambient Halo — Strictly for AI presence */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-12 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full opacity-30 blur-3xl"
-        style={{ background: 'var(--ai-cyan)' }}
-      />
-
-      <div className="relative flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="ai-pulse-ring flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)]">
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <div>
-            <h3 className="text-sm font-extrabold">مساعد PHAROSLINE الذكي</h3>
-            <p className="text-[10px] text-[var(--text-muted)]">AI Avatar · التقرير التنفيذي الحي</p>
-          </div>
-        </div>
-        <span className="ai-pulse-ring inline-flex items-center gap-1 rounded-full bg-[var(--ai-cyan)]/15 px-2.5 py-0.5 text-[10px] font-bold text-[var(--ai-cyan)]">
-          <Activity className="h-3 w-3" />
-          جاهز
-        </span>
-      </div>
-
-      <div className="relative my-3 flex items-center justify-center">
-        <motion.img
-          src="/assets/pharos-avatar-clean.png"
-          alt="PHAROSLINE AI Executive Avatar"
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-          className="h-40 w-auto drop-shadow-[0_14px_24px_rgba(34,211,238,0.28)] select-none"
-        />
-      </div>
-
-      <div className="relative space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs">
-        <div className="font-bold">ملخص اليوم الفوري</div>
-        <p className="leading-relaxed text-[var(--text-secondary)]">
-          لديك الآن <span className="ltr-value font-extrabold text-[var(--pharos-amber)]">{totalLeads}</span> عميل محتمل و{' '}
-          <span className="ltr-value font-extrabold text-emerald-400">{openDeals}</span> صفقة مفتوحة عبر المساحات الثلاث بتكلفة{' '}
-          <span className="ltr-value font-extrabold text-emerald-400">$0</span>.
-        </p>
-        {liveAlerts[0] && (
-          <div className="mt-1.5 rounded-xl border border-[var(--ai-cyan)]/25 bg-[var(--ai-cyan)]/10 px-2.5 py-1.5 text-[11px] text-[var(--ai-cyan)]">
-            {liveAlerts[0].messageAr}
-          </div>
-        )}
       </div>
     </div>
   );

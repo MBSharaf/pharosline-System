@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { motion } from 'motion/react';
 import { Lock, ShieldCheck, Sparkles, KeyRound, AlertTriangle } from 'lucide-react';
 import { api, ApiError, type AuthBootstrap, type OwnerProfile } from '../../lib/api';
 
@@ -66,10 +65,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
 
   return (
     <div className="pharos-canvas flex min-h-screen items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      <div
         className="glass-panel-strong relative w-full max-w-md overflow-hidden rounded-[2rem] p-7 sm:p-9"
       >
         <div
@@ -224,7 +220,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
           <KeyRound className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
           <span>HttpOnly Cookie · CSRF · TOTP 2FA · Data Protection Vault</span>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

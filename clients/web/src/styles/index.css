@@ -1,8 +1,10 @@
 @import "tailwindcss";
+@import "@fontsource-variable/cairo";
+@import "@fontsource-variable/familjen-grotesk";
 
 :root {
-  --font-ar: "Cairo", system-ui, -apple-system, sans-serif;
-  --font-en: "Familjen Grotesk", system-ui, -apple-system, sans-serif;
+  --font-ar: "Cairo Variable", "Cairo", system-ui, -apple-system, sans-serif;
+  --font-en: "Familjen Grotesk Variable", "Familjen Grotesk", system-ui, -apple-system, sans-serif;
 
   /* PHAROSLINE Core Brand Tokens (Ink, Amber Gold, Warm Cream) */
   --pharos-amber: #dd9933;
@@ -125,7 +127,17 @@ textarea:focus-visible,
 /* Studio Canvas with Architectural Micro-Grid + Luminous Ambient Orbs */
 .pharos-canvas {
   position: relative;
+  isolation: isolate;
   background-color: var(--bg-canvas);
+}
+
+/* Own fixed layer: "background-attachment: fixed" repaints the whole screen on every scroll step */
+.pharos-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
     radial-gradient(48% 42% at 14% 6%, var(--orb-1), transparent 70%),
     radial-gradient(40% 38% at 88% 10%, var(--orb-2), transparent 68%),
@@ -133,34 +145,80 @@ textarea:focus-visible,
     linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 34px 34px;
-  background-attachment: fixed;
 }
 
 /* Outer VisionOS / Ref-2 Translucent Window Shell */
 .glass-shell {
   background: var(--glass-shell-bg);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  isolation: isolate;
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow);
 }
 
-/* Core Frosted Glass Surface */
+/*
+ * Frosted glass surfaces. Cards sit on a smooth gradient, where a live blur is invisible but costs the
+ * phone a full-page filter on every frame, so only layers that float over content blur (see below).
+ */
 .glass-panel {
   background: var(--glass-surface);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  isolation: isolate;
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
 .glass-panel-strong {
   background: var(--glass-surface-strong);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  isolation: isolate;
   border: 1px solid var(--glass-border-strong);
   box-shadow: var(--glass-shadow);
 }
+
+.fixed .glass-panel-strong {
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+
+/* Entrance and idle motion, on the compositor where possible */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes ring-fill {
+  from { stroke-dashoffset: var(--ring-length); }
+}
+@keyframes bar-grow {
+  from { height: 10%; }
+}
+@keyframes fawzy-sway {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(1.5deg); }
+  75% { transform: rotate(-1.5deg); }
+}
+@keyframes fawzy-leg {
+  0%, 100% { transform: translateY(0) rotate(16deg); }
+  50% { transform: translateY(-2px) rotate(-16deg); }
+}
+@keyframes fawzy-arm {
+  0%, 100% { transform: rotate(22deg); }
+  50% { transform: rotate(-22deg); }
+}
+@keyframes fawzy-head {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-1.5px) rotate(3deg); }
+}
+@keyframes fawzy-body {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3.5px); }
+}
+.fawzy-walk { animation: 560ms ease-in-out infinite; }
+.fawzy-walk-leg { animation-name: fawzy-leg; }
+.fawzy-walk-arm { animation-name: fawzy-arm; }
+.fawzy-walk-head { animation-name: fawzy-head; }
+.fawzy-walk-body { animation-name: fawzy-body; }
+.fawzy-walk-opposite { animation-delay: -280ms; }
+.rise-in { animation: rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.ring-fill { animation: ring-fill 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.bar-grow { animation: bar-grow 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.fawzy-idle-sway { transform-origin: 50% 38.57%; animation: fawzy-sway 2.6s ease-in-out infinite; }
 
 /* Neo-Tactile Raised Pill (Ref-1) */
 .glass-pill {

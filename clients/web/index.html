@@ -12,15 +12,14 @@
     <meta name="apple-mobile-web-app-title" content="PHAROSLINE" />
     <title>PHAROSLINE Dashboards — AI Agency Operating System</title>
     <link rel="icon" type="image/png" href="/assets/pharosline-logo.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Familjen+Grotesk:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app starts -->
+      <div class="pharos-canvas flex min-h-screen items-center justify-center text-sm text-[var(--text-secondary)]">
+        جاري تشغيل PHAROSLINE Dashboards...
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

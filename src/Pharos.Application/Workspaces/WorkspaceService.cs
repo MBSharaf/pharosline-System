@@ -144,73 +144,45 @@ public sealed class WorkspaceService(
     public async Task<IReadOnlyList<WorkspaceSummaryDto>> GetAllSummariesAsync(CancellationToken ct)
     {
         // Explicit cross-workspace aggregate projection: never exposes Leads or PII.
-        var workspaces = await db.Workspaces
+        // One statement: the database is remote, so every extra query adds a network round trip to the home screen.
+        var rows = await db.Workspaces
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .OrderBy(w => w.SortOrder)
+            .Select(w => new
+            {
+                Workspace = w,
+                Settings = db.WorkspaceSettings
+                    .Where(s => s.WorkspaceId == w.Id)
+                    .Select(s => new { s.SendingPaused, s.ApprovalRequired, s.CorporateOutreachEnabled })
+                    .FirstOrDefault(),
+                Connected = db.ConnectedAccounts.Count(a => a.WorkspaceId == w.Id && a.Status == ConnectionStatuses.Connected),
+                Services = db.ServiceOffers.Count(s => s.WorkspaceId == w.Id && s.IsActive),
+                MonthlyBudget = db.BudgetLimits
+                    .Where(b => b.WorkspaceId == w.Id && b.Period == "Monthly")
+                    .Select(b => (decimal?)b.LimitUsd)
+                    .FirstOrDefault(),
+                Leads = db.Leads.Count(l => l.WorkspaceId == w.Id),
+                OpenDeals = db.Deals.Count(d => d.WorkspaceId == w.Id && d.Stage != "ClosedWon" && d.Stage != "ClosedLost")
+            })
             .ToListAsync(ct);
 
-        var settingsMap = await db.WorkspaceSettings
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .ToDictionaryAsync(s => s.WorkspaceId, ct);
-
-        var connectedCounts = await db.ConnectedAccounts
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(a => a.Status == ConnectionStatuses.Connected)
-            .GroupBy(a => a.WorkspaceId)
-            .Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-
-        var serviceCounts = await db.ServiceOffers
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(s => s.IsActive)
-            .GroupBy(s => s.WorkspaceId)
-            .Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-
-        var monthlyBudgets = await db.BudgetLimits
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(b => b.Period == "Monthly")
-            .ToDictionaryAsync(b => b.WorkspaceId, b => b.LimitUsd, ct);
-
-        var leadCounts = await db.Leads
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .GroupBy(l => l.WorkspaceId)
-            .Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-
-        var openDealCounts = await db.Deals
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .Where(d => d.Stage != "ClosedWon" && d.Stage != "ClosedLost")
-            .GroupBy(d => d.WorkspaceId)
-            .Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-
-        return workspaces.Select(w =>
-        {
-            settingsMap.TryGetValue(w.Id, out var s);
-            return new WorkspaceSummaryDto(
-                w.Id,
-                w.Slug,
-                w.NameAr,
-                w.NameEn,
-                w.DescriptionAr,
-                w.AccentHex,
-                w.SecondaryAccentHex,
-                s?.SendingPaused ?? false,
-                s?.ApprovalRequired ?? true,
-                s?.CorporateOutreachEnabled ?? false,
-                connectedCounts.GetValueOrDefault(w.Id),
-                serviceCounts.GetValueOrDefault(w.Id),
-                monthlyBudgets.GetValueOrDefault(w.Id),
-                leadCounts.GetValueOrDefault(w.Id),
-                openDealCounts.GetValueOrDefault(w.Id));
-        }).ToList();
+        return rows.Select(r => new WorkspaceSummaryDto(
+            r.Workspace.Id,
+            r.Workspace.Slug,
+            r.Workspace.NameAr,
+            r.Workspace.NameEn,
+            r.Workspace.DescriptionAr,
+            r.Workspace.AccentHex,
+            r.Workspace.SecondaryAccentHex,
+            r.Settings?.SendingPaused ?? false,
+            r.Settings?.ApprovalRequired ?? true,
+            r.Settings?.CorporateOutreachEnabled ?? false,
+            r.Connected,
+            r.Services,
+            r.MonthlyBudget ?? 0m,
+            r.Leads,
+            r.OpenDeals)).ToList();
     }
 
     public async Task<Result<WorkspaceDetailDto>> GetScopedDetailAsync(CancellationToken ct)

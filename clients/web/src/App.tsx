@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   Ban,
   Bell,
@@ -38,20 +38,47 @@ import {
   type PipelineEventItem,
 } from './lib/api';
 import { useLiveHub } from './lib/realtime';
+import { firstOverview, prefetchHome, rememberSession } from './lib/homePrefetch';
 import { getWorkspaceTheme } from './lib/workspaceTheme';
 import { AuthGate } from './features/auth/AuthGate';
-import { ExecutiveOverviewPage } from './features/overview/ExecutiveOverviewPage';
-import { WorkspaceDetailPage, type WsTab } from './features/workspaces/WorkspaceDetailPage';
-import { VaultSettingsPage } from './features/settings/VaultSettingsPage';
-import { SuppressionsPanel } from './features/crm/SuppressionsPanel';
-import { AgentPipelinePage } from './features/pipeline/AgentPipelinePage';
-import { PendingDecisionsPage } from './features/pipeline/PendingDecisionsPage';
-import { PitchesApprovalPage } from './features/pitches/PitchesApprovalPage';
-import { PublicPresentationPage } from './features/pitches/PublicPresentationPage';
-import { UnifiedInboxPage } from './features/inbox/UnifiedInboxPage';
-import { PublicUnsubscribePage } from './features/outreach/PublicUnsubscribePage';
-import { MarketingHubPage } from './features/marketing/MarketingHubPage';
-import { FawzyFreeCompanion } from './features/avatar/FawzyFreeCompanion';
+import type { WsTab } from './features/workspaces/WorkspaceDetailPage';
+
+// Every screen is its own download, so opening the app fetches only the screen on show
+const screens = {
+  ExecutiveOverviewPage: () => import('./features/overview/ExecutiveOverviewPage'),
+  WorkspaceDetailPage: () => import('./features/workspaces/WorkspaceDetailPage'),
+  VaultSettingsPage: () => import('./features/settings/VaultSettingsPage'),
+  SuppressionsPanel: () => import('./features/crm/SuppressionsPanel'),
+  AgentPipelinePage: () => import('./features/pipeline/AgentPipelinePage'),
+  PendingDecisionsPage: () => import('./features/pipeline/PendingDecisionsPage'),
+  PitchesApprovalPage: () => import('./features/pitches/PitchesApprovalPage'),
+  UnifiedInboxPage: () => import('./features/inbox/UnifiedInboxPage'),
+  MarketingHubPage: () => import('./features/marketing/MarketingHubPage'),
+  FawzyFreeCompanion: () => import('./features/avatar/FawzyFreeCompanion'),
+};
+
+const ExecutiveOverviewPage = lazy(async () => ({ default: (await screens.ExecutiveOverviewPage()).ExecutiveOverviewPage }));
+const WorkspaceDetailPage = lazy(async () => ({ default: (await screens.WorkspaceDetailPage()).WorkspaceDetailPage }));
+const VaultSettingsPage = lazy(async () => ({ default: (await screens.VaultSettingsPage()).VaultSettingsPage }));
+const SuppressionsPanel = lazy(async () => ({ default: (await screens.SuppressionsPanel()).SuppressionsPanel }));
+const AgentPipelinePage = lazy(async () => ({ default: (await screens.AgentPipelinePage()).AgentPipelinePage }));
+const PendingDecisionsPage = lazy(async () => ({ default: (await screens.PendingDecisionsPage()).PendingDecisionsPage }));
+const PitchesApprovalPage = lazy(async () => ({ default: (await screens.PitchesApprovalPage()).PitchesApprovalPage }));
+const PublicPresentationPage = lazy(async () => ({ default: (await import('./features/pitches/PublicPresentationPage')).PublicPresentationPage }));
+const UnifiedInboxPage = lazy(async () => ({ default: (await screens.UnifiedInboxPage()).UnifiedInboxPage }));
+const PublicUnsubscribePage = lazy(async () => ({ default: (await import('./features/outreach/PublicUnsubscribePage')).PublicUnsubscribePage }));
+const MarketingHubPage = lazy(async () => ({ default: (await screens.MarketingHubPage()).MarketingHubPage }));
+const FawzyFreeCompanion = lazy(async () => ({ default: (await screens.FawzyFreeCompanion()).FawzyFreeCompanion }));
+
+const WARM_UP_DELAY_MS = 2500;
+
+function ScreenLoading() {
+  return (
+    <div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-[var(--text-secondary)]">
+      جاري التحميل...
+    </div>
+  );
+}
 
 type NavView =
   | { kind: 'overview' }
@@ -80,13 +107,21 @@ export function App() {
   // Public unauthenticated route for branded interactive presentations: /p/{token}
   const publicDeckMatch = window.location.pathname.match(/^\/p\/([A-Za-z0-9_-]{8,128})\/?$/);
   if (publicDeckMatch) {
-    return <PublicPresentationPage token={publicDeckMatch[1]} />;
+    return (
+      <Suspense fallback={<ScreenLoading />}>
+        <PublicPresentationPage token={publicDeckMatch[1]} />
+      </Suspense>
+    );
   }
 
   // Public unauthenticated RFC 8058 One-Click Unsubscribe confirmation page: /u/{token}
   const publicUnsubMatch = window.location.pathname.match(/^\/u\/([A-Za-z0-9_-]{8,128})\/?$/);
   if (publicUnsubMatch) {
-    return <PublicUnsubscribePage token={publicUnsubMatch[1]} />;
+    return (
+      <Suspense fallback={<ScreenLoading />}>
+        <PublicUnsubscribePage token={publicUnsubMatch[1]} />
+      </Suspense>
+    );
   }
 
   return <OwnerAppShell />;
@@ -128,6 +163,7 @@ function OwnerAppShell() {
   const loadBootstrap = useCallback(async () => {
     const data = await api.bootstrap();
     setBootstrap(data);
+    rememberSession(data.isAuthenticated);
     if (data.user) {
       setTheme(data.user.preferredTheme);
       setLang(data.user.preferredLanguage);
@@ -135,19 +171,29 @@ function OwnerAppShell() {
   }, []);
 
   const loadOverview = useCallback(async () => {
-    const data = await api.getOverview();
+    const data = await firstOverview();
     setOverview(data);
   }, []);
 
   useEffect(() => {
+    prefetchHome();
     loadBootstrap();
   }, [loadBootstrap]);
 
   useEffect(() => {
     if (bootstrap?.isAuthenticated) {
+      void screens.ExecutiveOverviewPage();
       loadOverview();
     }
   }, [bootstrap?.isAuthenticated, loadOverview]);
+
+  // Once the home screen is up, fetch the other screens quietly so moving between them is instant
+  const homeReady = overview !== null;
+  useEffect(() => {
+    if (!homeReady) return;
+    const timer = window.setTimeout(() => void Promise.allSettled(Object.values(screens).map((load) => load())), WARM_UP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [homeReady]);
 
   const activeSlug = view.kind === 'workspace' ? view.slug : null;
   const realtimeStatus = useLiveHub({
@@ -222,6 +268,7 @@ function OwnerAppShell() {
         onAuthenticated={(profile: OwnerProfile) => {
           setTheme(profile.preferredTheme);
           setLang(profile.preferredLanguage);
+          rememberSession(true);
           setBootstrap({ needsInitialSetup: false, isAuthenticated: true, pendingTotp: false, user: profile });
         }}
       />
@@ -246,6 +293,7 @@ function OwnerAppShell() {
 
   async function handleLogout() {
     await api.logout();
+    rememberSession(false);
     setOverview(null);
     setBootstrap({ needsInitialSetup: false, isAuthenticated: false, pendingTotp: false, user: null });
   }
@@ -558,6 +606,7 @@ function OwnerAppShell() {
 
           {/* Active Page */}
           <main id="main-content" tabIndex={-1} className="pb-4">
+            <Suspense fallback={<ScreenLoading />}>
             {view.kind === 'overview' && overview && (
               <ExecutiveOverviewPage
                 overview={overview}
@@ -632,26 +681,31 @@ function OwnerAppShell() {
                 onOpenWorkspaceMarketing={(slug) => setView({ kind: 'workspace', slug, tab: 'marketing' })}
               />
             )}
+            </Suspense>
           </main>
         </div>
       </div>
 
       {/* Free-Roaming Articulated Fawzy Executive Deputy on Screen Floor (Laptop & Mobile) */}
-      <FawzyFreeCompanion
-        externalOpenSignal={fawzyOpenSignal}
-        externalSpeakBriefSignal={fawzyBriefSignal}
-        agentMessage={agentMessage}
-        externalToggleMicSignal={fawzyMicSignal}
-        onVoiceStateChange={setFawzyVoiceState}
-        onNavigateView={(target) => {
-          if (target === 'inbox') setView({ kind: 'inbox' });
-          else if (target === 'pitches') setView({ kind: 'pitches' });
-          else if (target === 'pipeline') setView({ kind: 'pipeline' });
-          else if (target === 'settings') setView({ kind: 'settings' });
-          else if (target === 'pending') setView({ kind: 'pending' });
-        }}
-        onDataChanged={loadOverview}
-      />
+      {homeReady && (
+        <Suspense fallback={null}>
+          <FawzyFreeCompanion
+            externalOpenSignal={fawzyOpenSignal}
+            externalSpeakBriefSignal={fawzyBriefSignal}
+            agentMessage={agentMessage}
+            externalToggleMicSignal={fawzyMicSignal}
+            onVoiceStateChange={setFawzyVoiceState}
+            onNavigateView={(target) => {
+              if (target === 'inbox') setView({ kind: 'inbox' });
+              else if (target === 'pitches') setView({ kind: 'pitches' });
+              else if (target === 'pipeline') setView({ kind: 'pipeline' });
+              else if (target === 'settings') setView({ kind: 'settings' });
+              else if (target === 'pending') setView({ kind: 'pending' });
+            }}
+            onDataChanged={loadOverview}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

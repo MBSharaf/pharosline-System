@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import * as signalR from '@microsoft/signalr';
+import type * as SignalR from '@microsoft/signalr';
 import type { ContentStageUpdatedEvent, InboxMessageReceivedEvent, LiveOpsAlert, PipelineEventItem } from './api';
+
+const CONNECTED = 'Connected';
 
 export type RealtimeStatus = 'connected' | 'reconnecting' | 'disconnected';
 
@@ -24,7 +26,9 @@ export function useLiveHub({
   onReconnected,
 }: UseLiveHubOptions) {
   const [status, setStatus] = useState<RealtimeStatus>('disconnected');
-  const connRef = useRef<signalR.HubConnection | null>(null);
+  const connRef = useRef<SignalR.HubConnection | null>(null);
+  const activeSlugRef = useRef(activeWorkspaceSlug);
+  activeSlugRef.current = activeWorkspaceSlug;
   const onAlertRef = useRef(onAlert);
   const onPipelineRef = useRef(onPipelineEvent);
   const onInboxRef = useRef(onInboxEvent);
@@ -43,59 +47,67 @@ export function useLiveHub({
       return;
     }
 
-    const connection = new signalR.HubConnectionBuilder()
-      .withUrl('/hubs/live', { withCredentials: true })
-      .withAutomaticReconnect([0, 1500, 4000, 8000])
-      .configureLogging(signalR.LogLevel.Warning)
-      .build();
+    // Live updates are not needed to draw the first screen, so their library loads after it
+    let cancelled = false;
+    const connect = async () => {
+      const signalR = await import('@microsoft/signalr');
+      if (cancelled) return;
+      const connection = new signalR.HubConnectionBuilder()
+        .withUrl('/hubs/live', { withCredentials: true })
+        .withAutomaticReconnect([0, 1500, 4000, 8000])
+        .configureLogging(signalR.LogLevel.Warning)
+        .build();
 
-    connRef.current = connection;
+      connRef.current = connection;
 
-    connection.on('ops.alert', (alert: LiveOpsAlert) => {
-      onAlertRef.current(alert);
-    });
+      connection.on('ops.alert', (alert: LiveOpsAlert) => {
+        onAlertRef.current(alert);
+      });
 
-    connection.on('pipeline.event', (evt: PipelineEventItem) => {
-      onPipelineRef.current?.(evt);
-    });
+      connection.on('pipeline.event', (evt: PipelineEventItem) => {
+        onPipelineRef.current?.(evt);
+      });
 
-    connection.on('inbox.message.received', (evt: InboxMessageReceivedEvent) => {
-      onInboxRef.current?.(evt);
-    });
+      connection.on('inbox.message.received', (evt: InboxMessageReceivedEvent) => {
+        onInboxRef.current?.(evt);
+      });
 
-    connection.on('content.stage.updated', (evt: ContentStageUpdatedEvent) => {
-      onContentStageRef.current?.(evt);
-    });
+      connection.on('content.stage.updated', (evt: ContentStageUpdatedEvent) => {
+        onContentStageRef.current?.(evt);
+      });
 
-    connection.onreconnecting(() => setStatus('reconnecting'));
-    connection.onreconnected(() => {
-      setStatus('connected');
-      onReconnectedRef.current?.();
-    });
-    connection.onclose(() => setStatus('disconnected'));
-
-    connection
-      .start()
-      .then(() => {
+      connection.onreconnecting(() => setStatus('reconnecting'));
+      connection.onreconnected(() => {
         setStatus('connected');
-        if (activeWorkspaceSlug) {
-          connection.invoke('JoinWorkspace', activeWorkspaceSlug).catch(() => {});
-        }
-      })
-      .catch(() => setStatus('disconnected'));
+        onReconnectedRef.current?.();
+      });
+      connection.onclose(() => setStatus('disconnected'));
+
+      connection
+        .start()
+        .then(() => {
+          setStatus('connected');
+          if (activeSlugRef.current) {
+            connection.invoke('JoinWorkspace', activeSlugRef.current).catch(() => {});
+          }
+        })
+        .catch(() => setStatus('disconnected'));
+    };
+    connect().catch(() => setStatus('disconnected'));
 
     return () => {
-      connection.stop().catch(() => {});
+      cancelled = true;
+      connRef.current?.stop().catch(() => {});
       connRef.current = null;
     };
   }, [isAuthenticated]);
 
   useEffect(() => {
     const conn = connRef.current;
-    if (!conn || conn.state !== signalR.HubConnectionState.Connected || !activeWorkspaceSlug) return;
+    if (!conn || conn.state !== CONNECTED || !activeWorkspaceSlug) return;
     conn.invoke('JoinWorkspace', activeWorkspaceSlug).catch(() => {});
     return () => {
-      if (conn.state === signalR.HubConnectionState.Connected) {
+      if (conn.state === CONNECTED) {
         conn.invoke('LeaveWorkspace', activeWorkspaceSlug).catch(() => {});
       }
     };

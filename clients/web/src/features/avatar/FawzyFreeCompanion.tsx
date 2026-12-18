@@ -323,6 +323,13 @@ export function FawzyFreeCompanion({
     }
   }, [messages, actionCards, consoleOpen, tab]);
 
+  useEffect(
+    () => () => {
+      if (walkEndTimerRef.current !== null) window.clearTimeout(walkEndTimerRef.current);
+    },
+    []
+  );
+
   // === Autonomous Free Floor Roaming (Laptop & Mobile) ===
   useEffect(() => {
     const patrol = window.setInterval(() => {
@@ -353,10 +360,8 @@ export function FawzyFreeCompanion({
       }, dur * 1000);
     }, 9000);
 
-    return () => {
-      window.clearInterval(patrol);
-      if (walkEndTimerRef.current !== null) window.clearTimeout(walkEndTimerRef.current);
-    };
+    // The walk-end timer must survive this cleanup: starting a walk changes posX, which re-runs the effect
+    return () => window.clearInterval(patrol);
   }, [consoleOpen, thinking, voice.isSpeaking, voice.isAwake, hovered, vw, fawzyWidth, posX, isMobile, flashMood]);
 
   // === Dragging along the floor ===

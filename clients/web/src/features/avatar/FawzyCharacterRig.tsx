@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import headImage from '../../assets/fawzy/head.webp';
+import leftArmImage from '../../assets/fawzy/left-arm.webp';
+import leftLegImage from '../../assets/fawzy/left-leg.webp';
+import rightArmImage from '../../assets/fawzy/right-arm.webp';
+import rightLegImage from '../../assets/fawzy/right-leg.webp';
+import torsoImage from '../../assets/fawzy/torso.webp';
 
 export type FawzyMood =
   | 'idle'
@@ -57,7 +63,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
   // === Limb Kinematics by Live State ===
   const leftLegAnim =
     mood === 'walking'
-      ? { rotate: [16, -16, 16], y: [0, -2, 0] }
+      ? { rotate: 0, y: 0 }
       : mood === 'celebrating'
         ? { rotate: [0, -10, 0], y: [0, -5, 0] }
         : idlePlay === 'tap'
@@ -66,14 +72,14 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
 
   const rightLegAnim =
     mood === 'walking'
-      ? { rotate: [-16, 16, -16], y: [-2, 0, -2] }
+      ? { rotate: 0, y: 0 }
       : mood === 'celebrating'
         ? { rotate: [0, 10, 0], y: [0, -5, 0] }
         : { rotate: 0, y: 0 };
 
   const leftArmAnim =
     mood === 'walking'
-      ? { rotate: [-22, 22, -22] }
+      ? { rotate: 0 }
       : mood === 'waving'
         ? { rotate: [0, 14, 0] }
         : mood === 'listening'
@@ -92,7 +98,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
 
   const rightArmAnim =
     mood === 'walking'
-      ? { rotate: [22, -22, 22] }
+      ? { rotate: 0 }
       : mood === 'waving'
         ? { rotate: [-108, -78, -112, -80, -106] }
         : mood === 'listening'
@@ -111,7 +117,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
 
   const headAnim =
     mood === 'walking'
-      ? { rotate: [-3, 3, -3], y: [0, -1.5, 0] }
+      ? { rotate: 0, y: 0 }
       : mood === 'waving'
         ? { rotate: [-9, 4, -7] }
         : mood === 'listening'
@@ -126,18 +132,20 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
                   ? { rotate: [-5, 5, -5, 5, 0] }
                   : idlePlay === 'look'
                     ? { rotate: [0, -11, 11, 0] }
-                    : { rotate: [0, 1.5, 0, -1.5, 0] };
+                    : { rotate: 0, y: 0 };
 
   const bodyBounceAnim =
     mood === 'walking'
-      ? { y: [0, -3.5, 0] }
+      ? { y: 0 }
       : mood === 'celebrating'
         ? { y: [0, -14, 0, -9, 0] }
         : mood === 'speaking'
           ? { y: [0, -1.5, 0] }
           : { y: 0 };
 
-  const walkDur = 0.56;
+  // Walking is CSS (see index.css): it runs on the graphics chip instead of in script on every frame
+  const walkClass = (part: 'leg' | 'arm' | 'head' | 'body', opposite = false) =>
+    mood === 'walking' ? `fawzy-walk fawzy-walk-${part} ${opposite ? 'fawzy-walk-opposite' : ''}` : '';
   const loopTransition = (dur: number) => ({ duration: dur, repeat: Infinity, ease: 'easeInOut' as const });
 
   return (
@@ -156,11 +164,9 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
         animate={
           mood === 'celebrating'
             ? { scaleX: [1, 0.72, 1], opacity: [0.46, 0.25, 0.46] }
-            : mood === 'walking'
-              ? { scaleX: [0.95, 1.06, 0.95] }
-              : { scaleX: 1, opacity: 0.46 }
+            : { scaleX: 1, opacity: 0.46 }
         }
-        transition={loopTransition(mood === 'walking' ? walkDur : 1.1)}
+        transition={mood === 'celebrating' ? loopTransition(1.1) : { duration: 0.3 }}
         style={{
           position: 'absolute',
           bottom: 0,
@@ -176,70 +182,66 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
       {/* Articulated Body Group standing right on the shadow */}
       <motion.div
         animate={bodyBounceAnim}
-        transition={mood === 'walking' ? loopTransition(walkDur) : mood === 'celebrating' ? { duration: 0.85, repeat: Infinity } : { duration: 0.9, repeat: Infinity }}
-        className="relative h-full w-full"
+        transition={mood === 'celebrating' ? { duration: 0.85, repeat: Infinity } : mood === 'speaking' ? { duration: 0.9, repeat: Infinity } : { duration: 0.3 }}
+        className={`relative h-full w-full ${walkClass('body')}`}
       >
         {/* Layer 1: Left Leg */}
         <motion.img
-          src="/assets/fawzy/left-leg.png"
+          src={leftLegImage}
           alt=""
           draggable={false}
           animate={leftLegAnim}
-          transition={mood === 'walking' ? loopTransition(walkDur) : { duration: 0.55 }}
+          transition={{ duration: 0.55 }}
           style={{ transformOrigin: '37.69% 74.29%' }}
-          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+          className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('leg')}`}
         />
 
         {/* Layer 2: Right Leg */}
         <motion.img
-          src="/assets/fawzy/right-leg.png"
+          src={rightLegImage}
           alt=""
           draggable={false}
           animate={rightLegAnim}
-          transition={mood === 'walking' ? loopTransition(walkDur) : { duration: 0.55 }}
+          transition={{ duration: 0.55 }}
           style={{ transformOrigin: '62.31% 74.29%' }}
-          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+          className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('leg', true)}`}
         />
 
         {/* Layer 3: Left Arm (tucked behind torso rim) */}
         <motion.img
-          src="/assets/fawzy/left-arm.png"
+          src={leftArmImage}
           alt=""
           draggable={false}
           animate={leftArmAnim}
           transition={
-            mood === 'walking'
-              ? loopTransition(walkDur)
-              : mood === 'speaking' || mood === 'celebrating' || mood === 'alert'
+            mood === 'speaking' || mood === 'celebrating' || mood === 'alert'
                 ? loopTransition(0.95)
                 : { duration: 0.45 }
           }
           style={{ transformOrigin: '28.54% 46.79%' }}
-          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+          className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('arm', true)}`}
         />
 
         {/* Layer 4: Right Arm (tucked behind torso rim — primary waving/gesturing arm!) */}
         <motion.img
-          src="/assets/fawzy/right-arm.png"
+          src={rightArmImage}
           alt=""
           draggable={false}
           animate={rightArmAnim}
           transition={
-            mood === 'walking'
-              ? loopTransition(walkDur)
-              : mood === 'waving'
+            mood === 'waving'
                 ? loopTransition(0.68)
                 : mood === 'speaking' || mood === 'thinking' || mood === 'celebrating' || mood === 'alert'
                   ? loopTransition(0.9)
                   : { duration: 0.45 }
           }
           style={{ transformOrigin: '71.46% 46.79%' }}
-          className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+          className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('arm')}`}
         />
 
         {/* Layer 5: Torso Shell */}
         <img
-          src="/assets/fawzy/torso.png"
+          src={torsoImage}
           alt=""
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full object-contain"
@@ -249,17 +251,19 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
         <motion.div
           animate={headAnim}
           transition={
-            mood === 'walking'
-              ? loopTransition(walkDur)
-              : mood === 'speaking' || mood === 'waving' || mood === 'thinking'
+            mood === 'speaking' || mood === 'waving' || mood === 'thinking'
                 ? loopTransition(1.0)
-                : { duration: 2.6, repeat: Infinity, ease: 'easeInOut' }
+                : mood === 'celebrating' || mood === 'alert'
+                  ? { duration: 2.6, repeat: Infinity, ease: 'easeInOut' }
+                  : { duration: idlePlay === 'look' ? 1.6 : 0.4, ease: 'easeInOut' }
           }
           style={{ transformOrigin: '50% 38.57%' }}
-          className="pointer-events-none absolute inset-0 h-full w-full"
+          className={`pointer-events-none absolute inset-0 h-full w-full ${walkClass('head')}`}
         >
+          {/* The idle sway is CSS, so a standing Fawzy costs the phone no script time */}
+          <div className={`relative h-full w-full ${mood === 'idle' ? 'fawzy-idle-sway' : ''}`}>
           <img
-            src="/assets/fawzy/head.png"
+            src={headImage}
             alt="فوزي"
             draggable={false}
             className="h-full w-full object-contain"
@@ -339,6 +343,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
                 style={{ width: '5px', height: '5px', borderRadius: '9999px', backgroundColor: '#F59E0B' }}
               />
             )}
+          </div>
           </div>
         </motion.div>
       </motion.div>

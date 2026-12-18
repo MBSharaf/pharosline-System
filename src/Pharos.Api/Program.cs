@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Hangfire;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.StaticFiles;
 using Pharos.Api.Endpoints;
 using Pharos.Api.Mcp;
 using Pharos.Api.Middleware;
@@ -27,6 +28,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddPharosInfrastructure(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddOpenApi();
 builder.Services.AddSignalR();
+
+// API answers are compressed on the fly; the web files are compressed at build time (PrecompressedAssetsMiddleware)
+builder.Services.AddResponseCompression(opt => opt.EnableForHttps = true);
 
 // Cookie Authentication (HttpOnly + SameSite=Strict)
 builder.Services.AddAuthentication(AuthSchemes.OwnerCookie)
@@ -178,14 +182,21 @@ if (!app.Environment.IsDevelopment()) app.UseHsts();
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
+app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/api"), api => api.UseResponseCompression());
+app.UseMiddleware<PrecompressedAssetsMiddleware>();
+
 // In production the API also serves the built web app (wwwroot); in development Vite does
 app.UseStaticFiles(new StaticFileOptions
 {
+    ContentTypeProvider = new FileExtensionContentTypeProvider { Mappings = { [".br"] = "application/octet-stream" } },
     OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl =
-        ctx.Context.Request.Path.StartsWithSegments("/assets") && ctx.File.Name.Contains('-') && ctx.File.Name.EndsWith("s", StringComparison.Ordinal)
-            ? "public, max-age=31536000, immutable"
-            : "no-cache"
+        // Files in /static carry a content hash in their name, so a new version always has a new address
+        ctx.Context.Request.Path.StartsWithSegments("/static") ? "public, max-age=31536000, immutable"
+        : ctx.Context.Request.Path.StartsWithSegments("/assets") || ctx.Context.Request.Path.StartsWithSegments("/icons") ? "public, max-age=86400"
+        : "no-cache"
 });
+// Routing starts after the files: a file that exists must win over the not-found routes below
+app.UseRouting();
 app.UseCors("PharosWeb");
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -216,6 +227,8 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
 });
 
 app.MapFallback("/api/{**rest}", () => Results.NotFound(new { code = "NOT_FOUND", message = "المسار غير موجود." }));
+// A missing script must be an error, not the HTML page: the web app reloads itself when a new version replaced its files
+app.MapFallback("/static/{**rest}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
 app.Run();

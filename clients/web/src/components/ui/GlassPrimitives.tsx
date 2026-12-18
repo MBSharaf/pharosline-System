@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -21,13 +20,10 @@ interface GlassCardProps {
  */
 export function GlassCard({ children, className, accentColor, strong, onClick }: GlassCardProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+    <div
       onClick={onClick}
       className={cn(
-        'relative overflow-hidden rounded-3xl p-5 transition-all duration-200',
+        'rise-in relative overflow-hidden rounded-3xl p-5 transition-all duration-200',
         strong ? 'glass-panel-strong' : 'glass-panel',
         onClick && 'cursor-pointer hover:-translate-y-0.5 hover:border-[var(--pharos-amber)]/40',
         className
@@ -41,7 +37,7 @@ export function GlassCard({ children, className, accentColor, strong, onClick }:
         />
       )}
       {children}
-    </motion.div>
+    </div>
   );
 }
 

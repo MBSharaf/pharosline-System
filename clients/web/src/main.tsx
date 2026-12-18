@@ -3,6 +3,16 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App';
 
+const RELOAD_KEY = 'pharos-reloaded-at';
+const RELOAD_PAUSE_MS = 30_000;
+
+// After an update, a page that was already open asks for files that no longer exist: load the new version once
+window.addEventListener('vite:preloadError', () => {
+  if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY)) < RELOAD_PAUSE_MS) return;
+  sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+  window.location.reload();
+});
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -23,6 +23,7 @@ import {
   VelocityBarChart,
 } from '../../components/ui/BentoWidgets';
 import { api, type DailyBriefItem, type ExecutiveOverview, type LiveOpsAlert } from '../../lib/api';
+import { firstBrief } from '../../lib/homePrefetch';
 import type { WsTab } from '../workspaces/WorkspaceDetailPage';
 
 interface ExecutiveOverviewPageProps {
@@ -60,7 +61,7 @@ export function ExecutiveOverviewPage({
   const loadBrief = useCallback(async (force = false) => {
     setRefreshingBrief(true);
     try {
-      const data = force ? await api.refreshTodayMorningBrief() : await api.getTodayMorningBrief();
+      const data = force ? await api.refreshTodayMorningBrief() : await firstBrief();
       setBrief(data);
     } catch {
       // ignore non-blocking error
