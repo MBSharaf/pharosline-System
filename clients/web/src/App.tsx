@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   Ban,
   Bell,
   Briefcase,
+  ChevronDown,
   Compass,
   Film,
   Globe,
@@ -40,6 +41,7 @@ import {
 import { useLiveHub } from './lib/realtime';
 import { firstOverview, prefetchHome, rememberSession } from './lib/homePrefetch';
 import { getWorkspaceTheme } from './lib/workspaceTheme';
+import { FoldPanel } from './components/ui/FoldPanel';
 import { AuthGate } from './features/auth/AuthGate';
 import type { WsTab } from './features/workspaces/WorkspaceDetailPage';
 
@@ -69,6 +71,17 @@ const UnifiedInboxPage = lazy(async () => ({ default: (await screens.UnifiedInbo
 const PublicUnsubscribePage = lazy(async () => ({ default: (await import('./features/outreach/PublicUnsubscribePage')).PublicUnsubscribePage }));
 const MarketingHubPage = lazy(async () => ({ default: (await screens.MarketingHubPage()).MarketingHubPage }));
 const FawzyFreeCompanion = lazy(async () => ({ default: (await screens.FawzyFreeCompanion()).FawzyFreeCompanion }));
+
+const SCREEN_TITLES: Record<Exclude<NavView['kind'], 'workspace'>, { ar: string; en: string }> = {
+  overview: { ar: 'الرئيسية', en: 'Home' },
+  pipeline: { ar: 'خط الوكلاء الحي', en: 'Live Pipeline' },
+  pitches: { ar: 'العروض والإرسال', en: 'Pitches' },
+  inbox: { ar: 'صندوق الرسائل', en: 'Inbox' },
+  pending: { ar: 'بانتظار قرارك', en: 'Pending' },
+  'marketing-hub': { ar: 'Marketing Hub', en: 'Marketing Hub' },
+  suppressions: { ar: 'قائمة المنع', en: 'Suppressions' },
+  settings: { ar: 'الإعدادات والخزنة', en: 'Settings' },
+};
 
 const WARM_UP_DELAY_MS = 2500;
 
@@ -134,6 +147,7 @@ function OwnerAppShell() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [lang, setLang] = useState<'ar' | 'en'>('ar');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileTabsOpen, setMobileTabsOpen] = useState(false);
   const [liveAlerts, setLiveAlerts] = useState<LiveOpsAlert[]>([]);
   const [pipelineEvents, setPipelineEvents] = useState<PipelineEventItem[]>([]);
   const [lastInboxEvent, setLastInboxEvent] = useState<InboxMessageReceivedEvent | null>(null);
@@ -304,6 +318,22 @@ function OwnerAppShell() {
     await loadOverview();
   }
 
+  const currentTab = view.kind === 'workspace' ? WORKSPACE_PILL_TABS.find((t) => t.key === view.tab) : undefined;
+  const currentWorkspace = view.kind === 'workspace' ? overview?.workspaces.find((ws) => ws.slug === view.slug) : undefined;
+  const liveDot = (
+    <span
+      role="img"
+      aria-label={realtimeStatus === 'connected' ? 'متصل لحظياً' : 'غير متصل'}
+      className={`h-2 w-2 shrink-0 rounded-full ${
+        realtimeStatus === 'connected' ? 'bg-[var(--ai-cyan)] shadow-[0_0_8px_var(--ai-cyan)]' : 'bg-[var(--text-muted)]'
+      }`}
+    />
+  );
+  const segmentClass = (active: boolean) =>
+    `flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+      active ? 'bg-[var(--pharos-amber)] text-[#11100E] shadow-sm' : 'text-[var(--text-secondary)]'
+    }`;
+
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-5 overflow-y-auto">
@@ -423,6 +453,25 @@ function OwnerAppShell() {
 
       {/* Footer Owner Profile (clean brand badge — Fawzy roams freely on the screen!) */}
       <div className="space-y-2.5 border-t border-[var(--glass-border)] pt-4">
+        {/* On phones and tablets the appearance and language switches live here instead of in the header */}
+        <div className="space-y-2 lg:hidden">
+          <div role="group" aria-label={lang === 'ar' ? 'المظهر' : 'Appearance'} className="nav-pill-track flex gap-1 rounded-2xl p-1">
+            <button onClick={() => !isDark && toggleTheme()} aria-pressed={isDark} className={segmentClass(isDark)}>
+              <Moon className="h-3.5 w-3.5" /> {lang === 'ar' ? 'داكن' : 'Dark'}
+            </button>
+            <button onClick={() => isDark && toggleTheme()} aria-pressed={!isDark} className={segmentClass(!isDark)}>
+              <Sun className="h-3.5 w-3.5" /> {lang === 'ar' ? 'فاتح' : 'Light'}
+            </button>
+          </div>
+          <div role="group" aria-label={lang === 'ar' ? 'اللغة' : 'Language'} className="nav-pill-track flex gap-1 rounded-2xl p-1">
+            <button onClick={() => lang !== 'ar' && toggleLang()} aria-pressed={lang === 'ar'} className={segmentClass(lang === 'ar')}>
+              عربي
+            </button>
+            <button onClick={() => lang !== 'en' && toggleLang()} aria-pressed={lang === 'en'} className={segmentClass(lang === 'en')}>
+              English
+            </button>
+          </div>
+        </div>
         <div className="glass-pill flex items-center gap-2.5 rounded-2xl p-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--pharos-amber-soft)] text-xs font-extrabold text-[var(--pharos-amber)]">
             {user.displayName.slice(0, 2).toUpperCase()}
@@ -459,8 +508,8 @@ function OwnerAppShell() {
         {/* Mobile Drawer */}
         {mobileNavOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileNavOpen(false)} />
-            <aside className="glass-panel-strong relative z-10 h-full w-72">
+            <div className="fade-in fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileNavOpen(false)} />
+            <aside className="drawer-in glass-panel-strong relative z-10 h-full w-72">
               <button
                 onClick={() => setMobileNavOpen(false)}
                 aria-label={lang === 'ar' ? 'إغلاق القائمة الجانبية' : 'Close Navigation'}
@@ -476,18 +525,18 @@ function OwnerAppShell() {
         {/* Main Workspace Stage */}
         <div className="min-w-0 flex-1 space-y-5">
           {/* Sleek Floating Topbar with Segmented Center Nav Pill (Ref-3 Signature) */}
-          <header className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-[1.6rem] px-4 py-2.5">
+          <header className="app-header glass-panel flex flex-wrap items-center justify-between gap-x-3 rounded-[1.6rem] px-2.5 py-2 md:gap-y-3 md:px-4 md:py-2.5">
             <div className="flex items-center gap-2.5">
               <button
                 onClick={() => setMobileNavOpen(true)}
-                className="glass-pill rounded-xl p-2 lg:hidden"
+                className="glass-pill flex h-11 w-11 items-center justify-center rounded-2xl transition active:scale-95 lg:hidden"
                 aria-label="Open Navigation"
               >
                 <Menu className="h-5 w-5" />
               </button>
 
               <div
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold ${
+                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold md:flex ${
                   realtimeStatus === 'connected'
                     ? 'ai-pulse-ring border-[var(--ai-cyan)]/45 bg-[var(--ai-cyan)]/12 text-[var(--ai-cyan)]'
                     : 'border-[var(--glass-border)] text-[var(--text-muted)]'
@@ -501,7 +550,7 @@ function OwnerAppShell() {
 
               <button
                 onClick={() => setFawzyMicSignal((n) => n + 1)}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
+                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition md:flex ${
                   fawzyVoiceState.alwaysListening
                     ? 'ai-pulse-ring border-[var(--ai-cyan)]/60 bg-[var(--ai-cyan)] text-[#0B0A09] shadow'
                     : 'glass-pill border-[var(--glass-border)] text-[var(--text-primary)] hover:border-[var(--ai-cyan)]/50'
@@ -521,9 +570,39 @@ function OwnerAppShell() {
               </button>
             </div>
 
+            {/* Phone title: in a project it is also the menu of that project's sections */}
+            <div className="flex min-w-0 flex-1 justify-center md:hidden">
+              {currentTab && activeWsTheme ? (
+                <button
+                  onClick={() => setMobileTabsOpen((open) => !open)}
+                  aria-expanded={mobileTabsOpen}
+                  aria-controls="mobile-workspace-tabs"
+                  className="flex h-11 min-w-0 items-center gap-2 rounded-2xl px-3 transition active:scale-95"
+                >
+                  <span className="min-w-0 text-center">
+                    <span className="flex items-center justify-center gap-1.5 text-[10px] font-bold text-[var(--text-muted)]">
+                      {liveDot}
+                      <span className="truncate">{lang === 'ar' ? currentWorkspace?.nameAr : currentWorkspace?.nameEn}</span>
+                    </span>
+                    <span className="block truncate text-sm font-extrabold">{lang === 'ar' ? currentTab.labelAr : currentTab.labelEn}</span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform duration-300 ${mobileTabsOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+              ) : (
+                view.kind !== 'workspace' && (
+                  <span className="flex h-11 min-w-0 items-center gap-2 text-sm font-extrabold">
+                    {liveDot}
+                    <span className="truncate">{SCREEN_TITLES[view.kind][lang]}</span>
+                  </span>
+                )
+              )}
+            </div>
+
             {/* Center Floating Segmented Pill Switcher (Workspace Tabs OR Global Quick Nav) */}
             {view.kind === 'workspace' && activeWsTheme ? (
-              <div className="nav-pill-track flex flex-wrap items-center gap-1 rounded-full p-1">
+              <div className="nav-pill-track hidden flex-wrap items-center gap-1 rounded-3xl p-1 md:flex">
                 {WORKSPACE_PILL_TABS.map((t) => {
                   const Icon = t.icon;
                   const active = view.tab === t.key;
@@ -583,7 +662,7 @@ function OwnerAppShell() {
               )}
               <button
                 onClick={toggleLang}
-                className="glass-pill flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold"
+                className="glass-pill hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold lg:flex"
                 title="تبديل اللغة"
               >
                 <Globe className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
@@ -591,7 +670,7 @@ function OwnerAppShell() {
               </button>
               <button
                 onClick={toggleTheme}
-                className="glass-pill rounded-full p-2"
+                className="glass-pill hidden rounded-full p-2 lg:block"
                 title="تبديل المظهر الداكن / الفاتح"
                 aria-label="Toggle Theme"
               >
@@ -601,7 +680,50 @@ function OwnerAppShell() {
                   <Moon className="h-4 w-4 text-[var(--text-primary)]" />
                 )}
               </button>
+              <button
+                onClick={() => setFawzyMicSignal((n) => n + 1)}
+                aria-label={fawzyVoiceState.alwaysListening ? 'إيقاف الاستماع لفوزي' : 'شغّل «يا فوزي»'}
+                aria-pressed={fawzyVoiceState.alwaysListening}
+                className={`flex h-11 w-11 items-center justify-center rounded-2xl transition active:scale-95 md:hidden ${
+                  fawzyVoiceState.alwaysListening ? 'ai-pulse-ring bg-[var(--ai-cyan)] text-[#0B0A09]' : 'glass-pill text-[var(--pharos-amber)]'
+                }`}
+              >
+                {fawzyVoiceState.alwaysListening ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+              </button>
             </div>
+
+            {view.kind === 'workspace' && activeWsTheme && (
+              <FoldPanel id="mobile-workspace-tabs" open={mobileTabsOpen} className="basis-full md:hidden">
+                <div className="grid grid-cols-3 gap-2 pt-2.5 pb-1">
+                  {WORKSPACE_PILL_TABS.map((t, index) => {
+                    const Icon = t.icon;
+                    const active = view.tab === t.key;
+                    return (
+                      <button
+                        key={t.key}
+                        onClick={() => {
+                          setView({ kind: 'workspace', slug: view.slug, tab: t.key });
+                          setMobileTabsOpen(false);
+                        }}
+                        aria-current={active ? 'page' : undefined}
+                        className={`fold-item flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-[11px] leading-tight font-bold transition active:scale-95 ${
+                          active ? 'shadow-md' : 'bg-[var(--glass-surface-subtle)] text-[var(--text-secondary)]'
+                        }`}
+                        style={
+                          {
+                            '--i': index,
+                            ...(active && { backgroundColor: activeWsTheme.accent, color: activeWsTheme.accentText }),
+                          } as CSSProperties
+                        }
+                      >
+                        <Icon className="h-5 w-5" />
+                        {lang === 'ar' ? t.labelAr : t.labelEn}
+                      </button>
+                    );
+                  })}
+                </div>
+              </FoldPanel>
+            )}
           </header>
 
           {/* Active Page */}
@@ -687,6 +809,8 @@ function OwnerAppShell() {
       </div>
 
       {/* Free-Roaming Articulated Fawzy Executive Deputy on Screen Floor (Laptop & Mobile) */}
+      {/* Hidden, not removed, while the side menu is open: listening must go on */}
+      <div className={mobileNavOpen ? 'max-lg:hidden' : undefined}>
       {homeReady && (
         <Suspense fallback={null}>
           <FawzyFreeCompanion
@@ -706,6 +830,7 @@ function OwnerAppShell() {
           />
         </Suspense>
       )}
+      </div>
     </div>
   );
 }

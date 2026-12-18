@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -12,10 +12,12 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   UserCheck,
   X,
 } from 'lucide-react';
+import { FoldIconButton, FoldPanel } from '../../components/ui/FoldPanel';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -51,6 +53,10 @@ const PLATFORM_FILTERS = [
   { key: 'WhatsApp', labelAr: 'WhatsApp' },
   { key: 'LinkedIn', labelAr: 'LinkedIn' },
 ] as const;
+
+const INTENT_FILTERS = ['All', 'Interested', 'PricingInquiry', 'Question', 'Deferral', 'Unsubscribe'] as const;
+
+const intentLabel = (intent: string) => (intent === 'All' ? 'كل النوايا' : INTENT_META[intent]?.labelAr ?? intent);
 
 function computeMetaWindowBadge(c: ConversationListItem, nowMs: number): {
   isMeta: boolean;
@@ -103,6 +109,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
   const [filterPlatform, setFilterPlatform] = useState('All');
   const [filterIntent, setFilterIntent] = useState('All');
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [conversations, setConversations] = useState<ConversationListItem[]>([]);
@@ -233,10 +240,114 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
     }
   }
 
+  const activeFilters = [filterWs !== 'all', filterIntent !== 'All', filterPlatform !== 'All', unreadOnly].filter(Boolean).length;
+  const mobileFilters = [
+    {
+      label: 'المشروع',
+      value: filterWs,
+      onChange: setFilterWs,
+      options: [{ value: 'all', label: 'كل المشاريع' }, ...workspaces.map((ws) => ({ value: ws.slug, label: ws.nameAr }))],
+    },
+    {
+      label: 'نوع الرد',
+      value: filterIntent,
+      onChange: setFilterIntent,
+      options: INTENT_FILTERS.map((intent) => ({ value: intent, label: intentLabel(intent) })),
+    },
+    {
+      label: 'المنصة',
+      value: filterPlatform,
+      onChange: setFilterPlatform,
+      options: PLATFORM_FILTERS.map((pf) => ({ value: pf.key, label: pf.labelAr })),
+    },
+  ];
+
+  function clearFilters() {
+    setFilterWs('all');
+    setFilterIntent('All');
+    setFilterPlatform('All');
+    setUnreadOnly(false);
+  }
+
   return (
     <div className="space-y-4">
+      {/* Phone toolbar */}
+      <GlassCard strong className="p-3 md:hidden">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowIngest(true)}
+            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--pharos-amber)] text-sm font-extrabold text-[#11100E] shadow transition active:scale-[0.98]"
+          >
+            <Plus className="h-4.5 w-4.5" />
+            تسجيل رد
+          </button>
+          <button
+            onClick={loadList}
+            aria-label="تحديث"
+            className="glass-pill flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition active:scale-95"
+          >
+            <RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <FoldIconButton
+            label="فلترة الرسائل"
+            panelId="inbox-filters"
+            open={filtersOpen}
+            onToggle={() => setFiltersOpen((open) => !open)}
+            activeCount={activeFilters}
+          >
+            <SlidersHorizontal className="h-5 w-5" />
+          </FoldIconButton>
+        </div>
+
+        <FoldPanel id="inbox-filters" open={filtersOpen}>
+          <div className="space-y-2 pt-3">
+            {mobileFilters.map((filter, index) => (
+              <label
+                key={filter.label}
+                className="fold-item flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-[var(--glass-surface-subtle)] px-4 text-xs font-bold text-[var(--text-secondary)]"
+                style={{ '--i': index } as CSSProperties}
+              >
+                {filter.label}
+                <select
+                  value={filter.value}
+                  onChange={(e) => filter.onChange(e.target.value)}
+                  className="h-11 w-44 min-w-0 bg-transparent text-sm font-extrabold text-[var(--text-primary)] [&>option]:bg-[var(--bg-canvas)]"
+                >
+                  {filter.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <div className="fold-item flex items-center gap-2" style={{ '--i': mobileFilters.length } as CSSProperties}>
+              <button
+                role="switch"
+                aria-checked={unreadOnly}
+                onClick={() => setUnreadOnly((on) => !on)}
+                className="flex min-h-12 flex-1 items-center justify-between rounded-2xl bg-[var(--glass-surface-subtle)] px-4 text-xs font-bold text-[var(--text-secondary)]"
+              >
+                غير المقروءة فقط
+                <span
+                  dir="ltr"
+                  className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${unreadOnly ? 'bg-[var(--pharos-amber)]' : 'bg-[var(--text-muted)]/40'}`}
+                >
+                  <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${unreadOnly ? 'translate-x-4' : ''}`} />
+                </span>
+              </button>
+              {activeFilters > 0 && (
+                <button onClick={clearFilters} className="min-h-12 rounded-2xl px-4 text-xs font-bold text-[var(--pharos-amber)]">
+                  مسح الكل
+                </button>
+              )}
+            </div>
+          </div>
+        </FoldPanel>
+      </GlassCard>
+
       {/* Header Glass Bar */}
-      <GlassCard strong className="p-5">
+      <GlassCard strong className="p-5 max-md:hidden">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold text-[var(--ai-cyan)]">
@@ -285,7 +396,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
               </button>
             ))}
             <span className="mx-1 h-4 w-px bg-[var(--glass-border)]" />
-            {(['All', 'Interested', 'PricingInquiry', 'Question', 'Deferral', 'Unsubscribe'] as const).map((intent) => (
+            {INTENT_FILTERS.map((intent) => (
               <button
                 key={intent}
                 onClick={() => setFilterIntent(intent)}
@@ -293,7 +404,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                   filterIntent === intent ? 'border border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)]' : 'glass-pill'
                 }`}
               >
-                {intent === 'All' ? 'كل النوايا' : INTENT_META[intent]?.labelAr ?? intent}
+                {intentLabel(intent)}
               </button>
             ))}
           </div>

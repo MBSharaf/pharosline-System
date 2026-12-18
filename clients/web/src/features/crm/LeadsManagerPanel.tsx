@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import {
   Ban,
   Briefcase,
@@ -7,15 +7,18 @@ import {
   FileSpreadsheet,
   Globe,
   MessageCircle,
+  MoreHorizontal,
   Phone,
   Plus,
   Presentation,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Upload,
   UserPlus,
   X,
 } from 'lucide-react';
+import { FoldIconButton, FoldPanel } from '../../components/ui/FoldPanel';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -25,6 +28,18 @@ import {
   type LeadListItem,
   type ServiceOffer,
 } from '../../lib/api';
+
+const STAGE_LABELS: Record<string, string> = {
+  all: 'كل المراحل',
+  Discovered: 'جديد',
+  PendingOwner: 'بانتظار قرارك',
+  Pitching: 'تجهيز عرض',
+  Contacted: 'تم التواصل',
+  Replied: 'رد علينا',
+  Rejected: 'مرفوض',
+};
+
+const ACCEPTED_SCORE = 50;
 
 interface LeadsManagerPanelProps {
   slug: string;
@@ -66,6 +81,9 @@ export function LeadsManagerPanel({
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Phone toolbar: one panel open at a time
+  const [mobilePanel, setMobilePanel] = useState<'filter' | 'more' | null>(null);
 
   // Modals / Drawers
   const [showAddModal, setShowAddModal] = useState(false);
@@ -276,10 +294,123 @@ export function LeadsManagerPanel({
 
   const webFormEndpoint = `${window.location.origin}/api/public/w/${slug}/lead-form`;
 
+  function copyFormLink() {
+    navigator.clipboard?.writeText(webFormEndpoint);
+    setNotice(`تم نسخ رابط WebForm العام لهذه المساحة: ${webFormEndpoint}`);
+  }
+
+  function openCsvImport() {
+    setCsvText(SAMPLE_CSV[slug] ?? SAMPLE_CSV.pharosline);
+    setCsvPreview(null);
+    setShowCsvModal(true);
+  }
+
   return (
     <div className="space-y-4">
+      {/* Phone toolbar */}
+      <GlassCard className="p-3 md:hidden">
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            loadLeads();
+          }}
+          className="flex items-center gap-2"
+        >
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="بحث في العملاء"
+              placeholder="ابحث عن عميل..."
+              className="pharos-input h-11 w-full rounded-2xl pe-3 ps-10 text-base"
+            />
+          </div>
+          <FoldIconButton
+            label="فلترة حسب المرحلة"
+            panelId="leads-filter"
+            open={mobilePanel === 'filter'}
+            onToggle={() => setMobilePanel((p) => (p === 'filter' ? null : 'filter'))}
+            activeCount={stageFilter === 'all' ? 0 : 1}
+          >
+            <SlidersHorizontal className="h-5 w-5" />
+          </FoldIconButton>
+        </form>
+
+        <FoldPanel id="leads-filter" open={mobilePanel === 'filter'}>
+          <div className="flex flex-wrap gap-2 pt-3">
+            {Object.entries(STAGE_LABELS).map(([stage, label], index) => (
+              <button
+                key={stage}
+                onClick={() => {
+                  setStageFilter(stage);
+                  setMobilePanel(null);
+                }}
+                aria-pressed={stageFilter === stage}
+                className={`fold-item min-h-10 rounded-full px-4 text-xs font-bold transition active:scale-95 ${
+                  stageFilter === stage ? 'shadow' : 'bg-[var(--glass-surface-subtle)] text-[var(--text-secondary)]'
+                }`}
+                style={
+                  { '--i': index, ...(stageFilter === stage && { backgroundColor: accent, color: accentText }) } as CSSProperties
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </FoldPanel>
+
+        <div className="mt-2.5 flex items-center gap-2">
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-extrabold shadow transition active:scale-[0.98]"
+            style={{ backgroundColor: accent, color: accentText }}
+          >
+            <UserPlus className="h-4.5 w-4.5" />
+            إضافة عميل
+          </button>
+          <FoldIconButton
+            label="إجراءات أخرى"
+            panelId="leads-more"
+            open={mobilePanel === 'more'}
+            onToggle={() => setMobilePanel((p) => (p === 'more' ? null : 'more'))}
+          >
+            <MoreHorizontal className="h-5 w-5" />
+          </FoldIconButton>
+        </div>
+
+        <FoldPanel id="leads-more" open={mobilePanel === 'more'}>
+          <div className="grid grid-cols-2 gap-2 pt-2.5">
+            <button
+              onClick={() => {
+                openCsvImport();
+                setMobilePanel(null);
+              }}
+              className="fold-item flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--glass-surface-subtle)] text-xs font-bold transition active:scale-95"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
+              استيراد CSV
+            </button>
+            <button
+              onClick={() => {
+                copyFormLink();
+                setMobilePanel(null);
+              }}
+              className="fold-item flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--glass-surface-subtle)] text-xs font-bold transition active:scale-95"
+              style={{ '--i': 1 } as CSSProperties}
+            >
+              <Copy className="h-4 w-4 text-[var(--pharos-amber)]" />
+              رابط فورم الموقع
+            </button>
+          </div>
+        </FoldPanel>
+      </GlassCard>
+
       {/* Toolbar */}
-      <GlassCard className="p-4">
+      <GlassCard className="p-4 max-md:hidden">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div className="flex flex-1 flex-wrap items-center gap-2">
             <div className="relative min-w-[220px] flex-1">
@@ -312,10 +443,7 @@ export function LeadsManagerPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => {
-                navigator.clipboard?.writeText(webFormEndpoint);
-                setNotice(`تم نسخ رابط WebForm العام لهذه المساحة: ${webFormEndpoint}`);
-              }}
+              onClick={copyFormLink}
               className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
               title={webFormEndpoint}
             >
@@ -323,11 +451,7 @@ export function LeadsManagerPanel({
               رابط فورم الموقع
             </button>
             <button
-              onClick={() => {
-                setCsvText(SAMPLE_CSV[slug] ?? SAMPLE_CSV.pharosline);
-                setCsvPreview(null);
-                setShowCsvModal(true);
-              }}
+              onClick={openCsvImport}
               className="glass-pill flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
@@ -360,7 +484,7 @@ export function LeadsManagerPanel({
       <GlassCard>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-base font-bold">قائمة العملاء المحتملين ({leads.length})</h3>
-          <span className="text-xs text-[var(--text-muted)]">انقر على أي عميل لفتح البطاقة الكاملة والروابط والتحويل لصفقة</span>
+          <span className="text-xs text-[var(--text-muted)] max-md:hidden">انقر على أي عميل لفتح البطاقة الكاملة والروابط والتحويل لصفقة</span>
         </div>
 
         {loading ? (
@@ -387,11 +511,7 @@ export function LeadsManagerPanel({
                 إضافة أول عميل يدوياً
               </button>
               <button
-                onClick={() => {
-                  setCsvText(SAMPLE_CSV[slug] ?? SAMPLE_CSV.pharosline);
-                  setCsvPreview(null);
-                  setShowCsvModal(true);
-                }}
+                onClick={openCsvImport}
                 className="glass-pill flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-bold"
               >
                 <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
@@ -400,7 +520,44 @@ export function LeadsManagerPanel({
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Phone cards */}
+          <ul className="space-y-2.5 md:hidden">
+            {leads.map((l) => (
+              <li
+                key={l.id}
+                className="relative rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 transition active:scale-[0.98]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <button onClick={() => openLead(l.id)} className="min-w-0 text-start after:absolute after:inset-0 after:rounded-2xl">
+                    <span className="block text-sm leading-snug font-extrabold">{l.businessName}</span>
+                    <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">
+                      {[l.industry, l.city].filter(Boolean).join(' · ')}
+                    </span>
+                  </button>
+                  {l.currentScore !== null && (
+                    <span
+                      className={`ltr-value shrink-0 rounded-xl px-2.5 py-1 text-xs font-extrabold ${
+                        l.currentScore > ACCEPTED_SCORE ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
+                      }`}
+                    >
+                      {l.currentScore}%
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="ltr-value min-w-0 truncate font-semibold">{l.primaryPhone ?? l.primaryEmail ?? ''}</span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {l.hasSuppressedContact && <StatusBadge status="Error" label="ممنوع" />}
+                    <span className="rounded-full border border-[var(--glass-border)] px-2.5 py-0.5 font-bold text-[var(--text-secondary)]">
+                      {STAGE_LABELS[l.stage] ?? l.stage}
+                    </span>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="overflow-x-auto max-md:hidden">
             <table className="w-full text-start text-xs">
               <thead>
                 <tr className="border-b border-[var(--glass-border)] text-[var(--text-muted)]">
@@ -487,6 +644,7 @@ export function LeadsManagerPanel({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </GlassCard>
 

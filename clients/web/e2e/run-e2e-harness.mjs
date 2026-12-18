@@ -9,7 +9,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(WEB_DIR, '..', '..');
 const DIST_DIR = path.join(WEB_DIR, 'dist');
-const API_DLL = path.join(REPO_ROOT, 'src', 'Pharos.Api', 'bin', 'Debug', 'net11.0', 'Pharos.Api.dll');
+// E2E_API_DLL: test another build, for example while a running dev server locks the Debug folder
+const API_DLL = process.env.E2E_API_DLL || path.join(REPO_ROOT, 'src', 'Pharos.Api', 'bin', 'Debug', 'net11.0', 'Pharos.Api.dll');
 
 const API_PORT = 5099;
 const WEB_PORT = 4177;
