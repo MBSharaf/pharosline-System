@@ -540,7 +540,7 @@ export function FawzyFreeCompanion({
                 exit={{ opacity: 0, y: 6, scale: 0.94 }}
                 className="glass-panel-strong mb-1.5 w-60 max-w-[78vw] rounded-2xl px-3 py-2 text-[11px] leading-relaxed shadow-xl sm:w-72"
               >
-                <div className="mb-0.5 flex items-center justify-between text-[10px] font-extrabold text-[var(--ai-cyan)]">
+                <div className="mb-0.5 flex items-center justify-between text-[10px] font-extrabold text-[var(--ai-ink)]">
                   <span>فوزي · النائب التنفيذي</span>
                   <button
                     onClick={() => setSpeechBubble(null)}
@@ -596,7 +596,7 @@ export function FawzyFreeCompanion({
                     }
                   }}
                   title="اقرأ التقرير الصباحي بصوتك"
-                  className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--pharos-amber)] transition hover:bg-white/15"
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--pharos-amber-bright)] transition hover:bg-white/15"
                 >
                   {voice.isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                 </button>
@@ -656,7 +656,7 @@ export function FawzyFreeCompanion({
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base font-extrabold">فوزي (Fawzy)</h3>
-                        <span className="rounded-full bg-[var(--ai-cyan)]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--ai-cyan)]">
+                        <span className="rounded-full bg-[var(--ai-cyan)]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--ai-ink)]">
                           النائب التنفيذي · رئيس الوكلاء
                         </span>
                       </div>
@@ -825,7 +825,7 @@ export function FawzyFreeCompanion({
                               {!isOwner && (
                                 <button
                                   onClick={() => voice.speak(m.content, m.language)}
-                                  className="text-[var(--ai-cyan)] hover:underline"
+                                  className="text-[var(--ai-ink)] hover:underline"
                                   title="استمع للرد"
                                 >
                                   <Volume2 className="h-3.5 w-3.5" />
@@ -842,7 +842,7 @@ export function FawzyFreeCompanion({
                               {m.citedSources.slice(0, 4).map((src) => (
                                 <span
                                   key={src}
-                                  className="ltr-value rounded-md bg-black/25 px-1.5 py-0.5 text-[9px] text-[var(--text-muted)]"
+                                  className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[9px] text-[var(--text-muted)]"
                                 >
                                   {src}
                                 </span>
@@ -854,13 +854,13 @@ export function FawzyFreeCompanion({
                     })}
 
                     {thinking && (
-                      <div className="me-6 rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3 text-[11px] font-bold text-[var(--ai-cyan)]">
+                      <div className="me-6 rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3 text-[11px] font-bold text-[var(--ai-ink)]">
                         فوزي بيراجع قاعدة البيانات وملفات الشركة (RAG)...
                       </div>
                     )}
 
                     {voice.interimTranscript && (
-                      <div className="ms-8 rounded-2xl border border-dashed border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/10 p-2.5 text-[11px] text-[var(--ai-cyan)]">
+                      <div className="ms-8 rounded-2xl border border-dashed border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/10 p-2.5 text-[11px] text-[var(--ai-ink)]">
                         🎙️ سامعك بتقول: «{voice.interimTranscript}»
                       </div>
                     )}
@@ -939,7 +939,7 @@ export function FawzyFreeCompanion({
                     className="space-y-2.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 font-extrabold text-[var(--pharos-amber)]">
+                      <span className="flex items-center gap-1.5 font-extrabold text-[var(--amber-ink)]">
                         <FileUp className="h-4 w-4" />
                         <span>أضف ملف شركة جديد (.md / .txt) لتدريب فوزي</span>
                       </span>
@@ -996,7 +996,7 @@ export function FawzyFreeCompanion({
                     {docs.map((d) => (
                       <div
                         key={d.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-black/20 px-3 py-2"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3 py-2"
                       >
                         <div className="min-w-0">
                           <div className="truncate font-bold">{d.title}</div>
@@ -1026,7 +1026,7 @@ export function FawzyFreeCompanion({
                 <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
                   {bootstrap?.rollingSummary && (
                     <div className="rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3.5">
-                      <div className="mb-1 flex items-center gap-1.5 font-extrabold text-[var(--ai-cyan)]">
+                      <div className="mb-1 flex items-center gap-1.5 font-extrabold text-[var(--ai-ink)]">
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>ملخص ذاكرة المحادثات المستمرة (Rolling Memory)</span>
                       </div>
@@ -1041,7 +1041,7 @@ export function FawzyFreeCompanion({
                     onSubmit={handleSaveMemory}
                     className="space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5"
                   >
-                    <div className="font-extrabold text-[var(--pharos-amber)]">علّم فوزي قاعدة دائمة أو معلومة عن شخصيتك</div>
+                    <div className="font-extrabold text-[var(--amber-ink)]">علّم فوزي قاعدة دائمة أو معلومة عن شخصيتك</div>
                     <div className="grid grid-cols-2 gap-2">
                       <select
                         value={memCategory}
@@ -1085,11 +1085,11 @@ export function FawzyFreeCompanion({
                     {memories.map((mem) => (
                       <div
                         key={mem.id}
-                        className="flex items-start justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-black/20 p-3"
+                        className="flex items-start justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="ltr-value rounded bg-[var(--pharos-amber-soft)] px-1.5 py-0.5 text-[9px] font-extrabold text-[var(--pharos-amber)]">
+                            <span className="ltr-value rounded bg-[var(--pharos-amber-soft)] px-1.5 py-0.5 text-[9px] font-extrabold text-[var(--amber-ink)]">
                               {mem.category}
                             </span>
                             <span className="ltr-value text-[10px] text-[var(--text-muted)]">{mem.key}</span>

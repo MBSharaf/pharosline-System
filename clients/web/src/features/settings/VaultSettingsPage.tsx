@@ -154,7 +154,7 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
         {/* Add / Rotate Credential Form */}
         <GlassCard strong className="lg:col-span-5">
           <div className="mb-4 flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--pharos-amber-soft)] text-[var(--pharos-amber)]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--pharos-amber-soft)] text-[var(--amber-ink)]">
               <KeyRound className="h-4 w-4" />
             </span>
             <div>
@@ -264,7 +264,7 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold">{c.label}</span>
-                      <span className="ltr-value rounded-md bg-black/25 px-2 py-0.5 text-[10px] text-[var(--pharos-amber)]">
+                      <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] text-[var(--amber-ink)]">
                         {c.provider}
                       </span>
                       <span className="ltr-value rounded-md border border-[var(--glass-border)] px-2 py-0.5 text-[10px]">
@@ -333,7 +333,7 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
             ) : (
               <form onSubmit={handleConfirmTotp} className="mt-3 space-y-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 text-xs">
                 <div>أضف المفتاح اليدوي التالي في Google Authenticator أو Authy ثم أدخل الرمز المكون من 6 أرقام:</div>
-                <div className="ltr-value select-all rounded-xl bg-black/30 p-3 font-mono text-sm font-bold text-[var(--pharos-amber)]">
+                <div className="ltr-value select-all rounded-xl bg-[var(--glass-surface-subtle)] p-3 font-mono text-sm font-bold text-[var(--amber-ink)]">
                   {totpSetup.manualSecret}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

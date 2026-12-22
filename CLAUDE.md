@@ -48,7 +48,8 @@
   - Every schema change needs a Postgres migration AND a SQLite helper in `DatabaseSeeder.cs`; run the integration tests on both (`PHAROS_TEST_POSTGRES`).
   - The same server hosts SuperMalaab, DentTag, n8n and pharosline.com: never touch their files, containers, nginx sites or certificates.
   - MCP tools may read, message the owner and propose. Never add one that sends, publishes or changes settings, and keep personal names, emails and phones out of their output.
-  - Test totals: 39 Domain + 34 Integration (SQLite and Postgres) + Playwright E2E.
+  - Test totals: 39 Domain + 35 Integration (SQLite and Postgres) + Playwright E2E.
+- **Layout since 22 Dec 2026:** desktop has a top header instead of a side menu (`features/shell/`); below `lg` it is the one-row header plus the drawer. Surfaces come from the tokens in `styles/index.css` (`--shell`, `--panel`, `--panel-tint`, `--solid`). Text uses `--amber-ink` / `--ai-ink`, never the raw amber or cyan, which are unreadable on white. Home numbers come from `ExecutiveOverviewDto.Pulse`: never show an invented percentage.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 

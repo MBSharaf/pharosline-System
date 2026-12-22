@@ -402,7 +402,7 @@ export function LeadsManagerPanel({
               className="fold-item flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--glass-surface-subtle)] text-xs font-bold transition active:scale-95"
               style={{ '--i': 1 } as CSSProperties}
             >
-              <Copy className="h-4 w-4 text-[var(--pharos-amber)]" />
+              <Copy className="h-4 w-4 text-[var(--amber-ink)]" />
               رابط فورم الموقع
             </button>
           </div>
@@ -447,7 +447,7 @@ export function LeadsManagerPanel({
               className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
               title={webFormEndpoint}
             >
-              <Copy className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+              <Copy className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
               رابط فورم الموقع
             </button>
             <button
@@ -669,7 +669,7 @@ export function LeadsManagerPanel({
               {/* Instant Digital Audit & AI Score Trigger */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3.5">
                 <div>
-                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-cyan)]">
+                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-ink)]">
                     <Sparkles className="h-4 w-4" />
                     <span>
                       التقييم الحالي:{' '}
@@ -704,7 +704,7 @@ export function LeadsManagerPanel({
               {/* AI Analysis & Recommended Service Offer */}
               {selectedEval && (selectedEval.recommendedOfferName || selectedEval.weaknesses.length > 0) && (
                 <div className="rounded-2xl border border-[var(--pharos-amber)]/35 bg-[var(--pharos-amber-soft)] p-4">
-                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--pharos-amber)]">
+                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--amber-ink)]">
                     <Sparkles className="h-4 w-4" />
                     <span>ما يمكننا تقديمه: {selectedEval.recommendedOfferName ?? '—'}</span>
                   </div>
@@ -728,7 +728,7 @@ export function LeadsManagerPanel({
                   {selectedLead.facts.slice(0, 5).map((f) => (
                     <div key={f.id} className="text-[11px] text-[var(--text-secondary)]">
                       • {f.value}{' '}
-                      <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-[10px] text-[var(--pharos-amber)] underline">
+                      <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-[10px] text-[var(--amber-ink)] underline">
                         ({f.sourceName})
                       </a>
                     </div>
@@ -748,7 +748,7 @@ export function LeadsManagerPanel({
                       rel="noreferrer"
                       className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold hover:border-[var(--pharos-amber)]"
                     >
-                      <Globe className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                      <Globe className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                       <span>{lk.label}</span>
                       <ExternalLink className="h-3 w-3 text-[var(--text-muted)]" />
                     </a>
@@ -769,7 +769,7 @@ export function LeadsManagerPanel({
                       href={`tel:${selectedLead.summary.primaryPhone}`}
                       className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold"
                     >
-                      <Phone className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                      <Phone className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                       <span className="ltr-value">{selectedLead.summary.primaryPhone}</span>
                     </a>
                   )}
@@ -788,8 +788,8 @@ export function LeadsManagerPanel({
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="ltr-value font-bold">{c.value}</span>
-                          <span className="rounded bg-black/25 px-1.5 py-0.5 text-[10px]">{c.channel}</span>
-                          {c.personName && <span className="text-[11px] text-[var(--pharos-amber)]">({c.personName})</span>}
+                          <span className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px]">{c.channel}</span>
+                          {c.personName && <span className="text-[11px] text-[var(--amber-ink)]">({c.personName})</span>}
                         </div>
                         <div className="mt-1 text-[11px] text-[var(--text-muted)]">
                           الأساس: <span className="ltr-value font-semibold">{c.activePermissionBasis}</span>
@@ -823,7 +823,7 @@ export function LeadsManagerPanel({
               <div className="rounded-2xl border border-[var(--pharos-amber)]/30 bg-[var(--pharos-amber-soft)] p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="flex items-center gap-1.5 font-bold">
-                    <Briefcase className="h-4 w-4 text-[var(--pharos-amber)]" />
+                    <Briefcase className="h-4 w-4 text-[var(--amber-ink)]" />
                     تحويل هذا العميل إلى صفقة (CRM Kanban)
                   </span>
                   {selectedLead.deals.length > 0 && (
@@ -925,7 +925,7 @@ export function LeadsManagerPanel({
             <div className="space-y-4 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <label className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 font-bold">
-                  <Upload className="h-4 w-4 text-[var(--pharos-amber)]" />
+                  <Upload className="h-4 w-4 text-[var(--amber-ink)]" />
                   رفع ملف CSV (UTF-8)
                   <input type="file" accept=".csv,text/csv" onChange={handleCsvFileUpload} className="hidden" />
                 </label>
@@ -976,7 +976,7 @@ export function LeadsManagerPanel({
 
                   <div className="max-h-52 overflow-y-auto rounded-2xl border border-[var(--glass-border)]">
                     <table className="w-full text-start text-[11px]">
-                      <thead className="bg-black/20 text-[var(--text-muted)]">
+                      <thead className="bg-[var(--glass-surface-subtle)] text-[var(--text-muted)]">
                         <tr>
                           <th className="p-2">#</th>
                           <th className="p-2">الشركة</th>

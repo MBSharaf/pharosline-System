@@ -70,7 +70,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
       <GlassCard strong className="p-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-[var(--pharos-amber)]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--amber-ink)]">
               <UserCheck className="h-4 w-4" />
               <span>قائمة بانتظار قرار المالك (التقييم 50% فأقل)</span>
             </div>
@@ -127,7 +127,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
         <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري التحميل...</GlassCard>
       ) : items.length === 0 ? (
         <GlassCard className="p-10 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-[var(--pharos-amber)]" />
+          <Sparkles className="mx-auto h-10 w-10 text-[var(--amber-ink)]" />
           <h3 className="mt-3 text-base font-extrabold">لا توجد Leads معلّقة لقرارك حالياً</h3>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             عند تشغيل الوكلاء (`Run Leads`)، أي شركة تقييمها 50% فأقل ستظهر هنا تلقائياً مع كل روابطها وأسباب التقييم.
@@ -149,7 +149,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="ltr-value rounded-md bg-black/25 px-2 py-0.5 text-[10px] font-bold">
+                        <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">
                           {item.workspaceNameAr}
                         </span>
                         <StatusBadge status="Warning" label={`تقييم ${item.score}%`} />
@@ -164,7 +164,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
 
                 {item.rationale && (
                   <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3">
-                    <div className="font-bold text-[var(--pharos-amber)]">
+                    <div className="font-bold text-[var(--amber-ink)]">
                       الخدمة المقترحة: {item.recommendedOfferName ?? '—'}
                     </div>
                     <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{item.rationale}</p>
@@ -187,7 +187,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                       href={`mailto:${item.primaryEmail}`}
                       className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold"
                     >
-                      <Mail className="h-3 w-3 text-[var(--pharos-amber)]" />
+                      <Mail className="h-3 w-3 text-[var(--amber-ink)]" />
                       <span className="ltr-value">{item.primaryEmail}</span>
                     </a>
                   )}
@@ -197,7 +197,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                         href={`tel:${item.primaryPhone}`}
                         className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold"
                       >
-                        <Phone className="h-3 w-3 text-[var(--pharos-amber)]" />
+                        <Phone className="h-3 w-3 text-[var(--amber-ink)]" />
                         <span className="ltr-value">{item.primaryPhone}</span>
                       </a>
                       <a
@@ -219,7 +219,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                       rel="noreferrer"
                       className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
                     >
-                      <Globe className="h-3 w-3 text-[var(--pharos-amber)]" />
+                      <Globe className="h-3 w-3 text-[var(--amber-ink)]" />
                       {lk.label}
                       <ExternalLink className="h-2.5 w-2.5" />
                     </a>

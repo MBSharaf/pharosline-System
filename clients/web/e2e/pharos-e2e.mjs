@@ -131,27 +131,37 @@ async function runAudit() {
     report.virtualOfficeAbsent = true;
 
     // 2. Navigate across all global command center screens
-    const globalNavItems = [
-      'خط الوكلاء الحي (Run Leads)',
-      'العروض والإرسال (PDF)',
-      'صندوق الرسائل (Inbox)',
-      'بانتظار قرارك (≤50%)',
-      'Marketing Hub',
-      'قائمة المنع (PDPL)',
-      'الإعدادات والخزنة',
-      'الرئيسية التنفيذية',
-    ];
+    const openHome = () => page.locator('header nav button', { hasText: 'الرئيسية' }).first().click();
+    const openAccountMenu = () => page.locator('header button[aria-label="حسابي"]').click();
 
-    for (const label of globalNavItems) {
-      const btn = page.locator('aside button', { hasText: label }).first();
-      await btn.click();
+    for (const label of ['الوكلاء', 'العروض', 'الرسائل', 'القرارات', 'التسويق', 'الرئيسية']) {
+      const link = page.locator('header nav button', { hasText: label }).first();
+      await link.click();
       await page.waitForTimeout(350);
+      if ((await link.getAttribute('aria-current')) !== 'page') throw new Error(`Header link did not open its screen: ${label}`);
       report.screensChecked.push(label);
     }
+    await page.locator('header button[aria-label="الإعدادات والخزنة"]').click();
+    await page.waitForTimeout(350);
+    report.screensChecked.push('الإعدادات والخزنة');
+    await openAccountMenu();
+    await page.locator('.popover button', { hasText: 'قائمة المنع (PDPL)' }).click();
+    await page.waitForTimeout(350);
+    report.screensChecked.push('قائمة المنع (PDPL)');
+
+    // The search jumps to a screen, and Escape closes an open menu
+    await page.locator('header input').fill('خزنة');
+    await page.locator('header input').press('Enter');
+    await page.waitForTimeout(350);
+    if (!(await page.locator('main#main-content').innerText()).includes('خزنة')) throw new Error('Header search did not open the vault screen');
+    await openAccountMenu();
+    await page.keyboard.press('Escape');
+    if ((await page.locator('.popover').count()) !== 0) throw new Error('Escape did not close the account menu');
 
     // 3. Navigate into all 3 isolated workspaces + key tabs including Phase 2.10 ICP Self-Learning
     for (const wsLabel of ['وكالة PHAROSLINE', 'سوبر ملعب (SuperMalaab)', 'دنت تاج (DentTag)']) {
-      await page.locator('aside button', { hasText: wsLabel }).first().click();
+      await page.locator('header button[aria-label="المشاريع"]').click();
+      await page.locator('.popover button', { hasText: wsLabel }).click();
       await page.waitForTimeout(450);
       report.screensChecked.push(`Workspace:${wsLabel}`);
     }
@@ -159,7 +169,7 @@ async function runAudit() {
     // Inside DentTag, inspect Content Studio, Smart Marketing, Social & Accounts, Catalog, and ICP & Self-Learning
     const wsTabs = ['استوديو المحتوى', 'التسويق الذكي', 'السوشيال والحسابات', 'الخدمات', 'ICP والمصادر'];
     for (const tabLabel of wsTabs) {
-      await page.locator('header button', { hasText: tabLabel }).first().click();
+      await page.locator('header nav[aria-label="أقسام المشروع"] button', { hasText: tabLabel }).click();
       await page.waitForTimeout(400);
       report.screensChecked.push(`DentTag:${tabLabel}`);
     }
@@ -171,19 +181,20 @@ async function runAudit() {
     }
 
     // Return to Executive Overview for WCAG, RTL/LTR, Dark/Light & 4-Viewport checks
-    await page.locator('aside button', { hasText: 'الرئيسية التنفيذية' }).first().click();
+    await openHome();
     await page.waitForTimeout(400);
 
     // 4. Test RTL <-> LTR Toggle
     const dirBefore = await page.evaluate(() => document.documentElement.dir);
-    await page.locator('header button[title="تبديل اللغة"]').click();
+    await openAccountMenu();
+    await page.locator('.popover button', { hasText: 'English' }).click();
     await page.waitForTimeout(300);
     const dirAfterToggle = await page.evaluate(() => document.documentElement.dir);
     if (dirBefore === dirAfterToggle || dirAfterToggle !== 'ltr') {
       throw new Error(`RTL/LTR toggle failed: before=${dirBefore}, after=${dirAfterToggle}`);
     }
     // Switch back to Arabic RTL
-    await page.locator('header button[title="تبديل اللغة"]').click();
+    await page.locator('.popover button', { hasText: 'عربي' }).click();
     await page.waitForTimeout(300);
     const dirRestored = await page.evaluate(() => document.documentElement.dir);
     if (dirRestored !== 'rtl') {
@@ -205,20 +216,20 @@ async function runAudit() {
       });
 
     const darkTokens = await readThemeTokens();
-    const darkBgApprox = parseHexColor('#181716'); // Glass panel surface dark
+    const darkBgApprox = parseHexColor('#211e1b'); // --panel in dark mode
     const darkContrast = {
       primary: Number(contrastRatio(parseHexColor(darkTokens.primary), darkBgApprox).toFixed(2)),
       secondary: Number(contrastRatio(parseHexColor(darkTokens.secondary), darkBgApprox).toFixed(2)),
       muted: Number(contrastRatio(parseHexColor(darkTokens.muted), darkBgApprox).toFixed(2)),
     };
 
-    await page.locator('header button[aria-label="Toggle Theme"]').click();
+    await page.locator('.popover button', { hasText: 'فاتح' }).click();
     await page.waitForTimeout(300);
     const lightTokens = await readThemeTokens();
     if (lightTokens.isDark === darkTokens.isDark) {
       throw new Error('Dark/Light theme toggle did not switch .dark class!');
     }
-    const lightBgApprox = parseHexColor('#f8f4ed'); // Glass panel surface light
+    const lightBgApprox = parseHexColor('#f1eee8'); // --shell in light mode, the darker of its two surfaces
     const lightContrast = {
       primary: Number(contrastRatio(parseHexColor(lightTokens.primary), lightBgApprox).toFixed(2)),
       secondary: Number(contrastRatio(parseHexColor(lightTokens.secondary), lightBgApprox).toFixed(2)),
@@ -226,8 +237,9 @@ async function runAudit() {
     };
 
     // Toggle back to Dark theme
-    await page.locator('header button[aria-label="Toggle Theme"]').click();
+    await page.locator('.popover button', { hasText: 'داكن' }).click();
     await page.waitForTimeout(250);
+    await page.keyboard.press('Escape');
     report.darkLightVerified = true;
 
     for (const [mode, c] of [

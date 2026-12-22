@@ -146,7 +146,7 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
               <div key={col.key} className="glass-panel min-w-[260px] flex-1 rounded-3xl p-3.5">
                 <div className="mb-3 flex items-center justify-between border-b border-[var(--glass-border)] pb-2">
                   <span className="text-xs font-extrabold">{col.labelAr}</span>
-                  <span className="ltr-value rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-bold">
+                  <span className="ltr-value rounded-full bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[11px] font-bold">
                     {colDeals.length}
                   </span>
                 </div>

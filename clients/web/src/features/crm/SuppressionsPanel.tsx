@@ -101,7 +101,7 @@ export function SuppressionsPanel({ onChanged }: SuppressionsPanelProps) {
             {items.map((it) => (
               <div key={it.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3">
                 <div>
-                  <span className="ltr-value rounded bg-black/30 px-2 py-0.5 text-[10px] font-bold">{it.channel}</span>
+                  <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">{it.channel}</span>
                   <span className="ms-2 font-semibold">{it.reason}</span>
                   <div className="ltr-value mt-1 font-mono text-[10px] text-[var(--text-muted)]">
                     SHA-256: {it.normalizedHash.slice(0, 24)}…

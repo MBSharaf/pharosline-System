@@ -395,7 +395,7 @@ export function PitchesApprovalPage({
       <GlassCard strong className="p-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-[var(--pharos-amber)]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--amber-ink)]">
               <Presentation className="h-4 w-4" />
               <span>محرك العروض التقديمية، الـ PDF العربي، والموافقات السريعة (المرحلة 2.4)</span>
             </div>
@@ -456,12 +456,12 @@ export function PitchesApprovalPage({
           </div>
 
           <div className="hidden items-center gap-2 text-[10px] text-[var(--text-muted)] xl:flex">
-            <Keyboard className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+            <Keyboard className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
             <span>اختصارات:</span>
-            <kbd className="rounded bg-black/30 px-1.5 py-0.5 font-mono">A</kbd> موافقة
-            <kbd className="rounded bg-black/30 px-1.5 py-0.5 font-mono">R</kbd> إعادة توليد
-            <kbd className="rounded bg-black/30 px-1.5 py-0.5 font-mono">P</kbd> عرض عام
-            <kbd className="rounded bg-black/30 px-1.5 py-0.5 font-mono">J/K</kbd> تنقّل
+            <kbd className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 font-mono">A</kbd> موافقة
+            <kbd className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 font-mono">R</kbd> إعادة توليد
+            <kbd className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 font-mono">P</kbd> عرض عام
+            <kbd className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 font-mono">J/K</kbd> تنقّل
           </div>
         </div>
       </GlassCard>
@@ -481,7 +481,7 @@ export function PitchesApprovalPage({
         <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل العروض...</GlassCard>
       ) : pitches.length === 0 ? (
         <GlassCard className="p-10 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-[var(--pharos-amber)]" />
+          <Sparkles className="mx-auto h-10 w-10 text-[var(--amber-ink)]" />
           <h3 className="mt-3 text-base font-extrabold">لا توجد عروض تقديمية مُنشأة بعد</h3>
           <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">
             اضغط على زر «توليد عروض لكل المؤهلين الآن» ليقوم الوكيل بكتابة الإيميلات (≤150 كلمة) وبناء العروض التقديمية (8 شرائح بهوية المشروع) لكل الـ Leads المؤهلة تلقائياً.
@@ -507,7 +507,7 @@ export function PitchesApprovalPage({
                     <div className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: p.workspaceAccentHex }} />
                       <span className="text-[10px] font-bold text-[var(--text-muted)]">{p.workspaceNameAr}</span>
-                      <span className="ltr-value rounded bg-black/25 px-1.5 py-0.5 text-[10px]">v{p.latestVersion}</span>
+                      <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px]">v{p.latestVersion}</span>
                     </div>
                     <StatusBadge
                       status={p.status === 'Approved' ? 'Connected' : 'Warning'}
@@ -517,12 +517,12 @@ export function PitchesApprovalPage({
                   <div className="mt-2 text-sm font-extrabold">{p.leadBusinessName}</div>
                   <div className="mt-0.5 line-clamp-1 text-[11px] text-[var(--text-secondary)]">{p.subject}</div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
-                    <span className="ltr-value font-bold text-[var(--pharos-amber)]">
+                    <span className="ltr-value font-bold text-[var(--amber-ink)]">
                       {p.offerPriceAmount !== null ? `${p.offerPriceAmount.toLocaleString()} ${p.offerCurrencyCode ?? 'EGP'}` : 'من الكتالوج'}
                     </span>
                     <span className="flex items-center gap-2">
                       <span className="ltr-value">{p.emailWordCount} كلمة</span>
-                      <span className="flex items-center gap-0.5 text-[var(--ai-cyan)]">
+                      <span className="flex items-center gap-0.5 text-[var(--ai-ink)]">
                         <Eye className="h-3 w-3" /> {p.presentationViewCount}
                         {p.maxSlideReached > 0 ? ` (${p.maxSlideReached}/7)` : ''}
                       </span>
@@ -550,7 +550,7 @@ export function PitchesApprovalPage({
                           status={detail.status === 'Approved' ? 'Connected' : 'Warning'}
                           label={detail.status === 'Approved' ? 'معتمد وجاهز للإرسال' : 'بانتظار موافقة المالك'}
                         />
-                        <span className="ltr-value rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-bold">
+                        <span className="ltr-value rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">
                           Hash: {activeVersion.contentHash.slice(0, 10)}…
                         </span>
                         <span className="ltr-value text-[10px] text-[var(--text-muted)]">
@@ -560,7 +560,7 @@ export function PitchesApprovalPage({
                       <h3 className="mt-2 text-lg font-extrabold">{detail.leadBusinessName}</h3>
                       <div className="text-xs text-[var(--text-secondary)]">
                         {detail.leadIndustry} · {detail.leadCity} · الباقة:{' '}
-                        <strong className="text-[var(--pharos-amber)]">
+                        <strong className="text-[var(--amber-ink)]">
                           {activeVersion.offerSnapshot
                             ? `${activeVersion.offerSnapshot.nameAr} (${activeVersion.offerSnapshot.priceAmount.toLocaleString()} ${activeVersion.offerSnapshot.currencyCode})`
                             : '—'}
@@ -587,7 +587,7 @@ export function PitchesApprovalPage({
                             rel="noreferrer"
                             className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold"
                           >
-                            <ExternalLink className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                            <ExternalLink className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                             <span>فتح العرض التفاعلي</span>
                           </a>
                           <button
@@ -605,7 +605,7 @@ export function PitchesApprovalPage({
                             href={api.getPresentationPdfUrl(detail.workspaceSlug, activeVersion.presentation.id)}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex items-center gap-1.5 rounded-xl border border-[var(--pharos-amber)]/45 bg-[var(--pharos-amber-soft)] px-3 py-2 text-xs font-extrabold text-[var(--pharos-amber)]"
+                            className="flex items-center gap-1.5 rounded-xl border border-[var(--pharos-amber)]/45 bg-[var(--pharos-amber-soft)] px-3 py-2 text-xs font-extrabold text-[var(--amber-ink)]"
                           >
                             <FileDown className="h-3.5 w-3.5" />
                             <span>تحميل PDF عربي</span>
@@ -650,7 +650,7 @@ export function PitchesApprovalPage({
 
                     {activeVersion.presentation && (
                       <div className="flex items-center gap-3 rounded-xl border border-[var(--ai-cyan)]/30 bg-[var(--ai-cyan)]/10 px-3 py-1.5 text-[11px]">
-                        <span className="flex items-center gap-1 font-bold text-[var(--ai-cyan)]">
+                        <span className="flex items-center gap-1 font-bold text-[var(--ai-ink)]">
                           <Eye className="h-3.5 w-3.5" />
                           {activeVersion.presentation.viewCount} مشاهدة
                         </span>
@@ -728,7 +728,7 @@ export function PitchesApprovalPage({
                       {/* 3-Template Visual Switcher */}
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-2.5 text-xs">
                         <span className="flex items-center gap-1.5 font-extrabold">
-                          <Palette className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                          <Palette className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                           <span>قالب الـ PDF والعرض التفاعلي (3 قوالب احترافية):</span>
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -784,7 +784,7 @@ export function PitchesApprovalPage({
                               key={s.slideNumber}
                               onClick={() => setSlideIdx(idx)}
                               className={`h-2.5 rounded-full transition-all ${
-                                idx === slideIdx ? 'w-7 bg-[var(--pharos-amber)]' : 'w-2.5 bg-white/20'
+                                idx === slideIdx ? 'w-7 bg-[var(--pharos-amber)]' : 'w-2.5 bg-[var(--glass-border-strong)]'
                               }`}
                               title={s.title}
                             />
@@ -874,7 +874,7 @@ export function PitchesApprovalPage({
                                   </a>
                                 )}
                               </div>
-                              <div className="whitespace-pre-wrap rounded-xl border border-[var(--glass-border)] bg-black/20 p-3 text-[11px] leading-relaxed">
+                              <div className="whitespace-pre-wrap rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3 text-[11px] leading-relaxed">
                                 {linkedInDm}
                               </div>
                               <div className="flex flex-wrap gap-2">
@@ -914,7 +914,7 @@ export function PitchesApprovalPage({
                                   </a>
                                 )}
                               </div>
-                              <div className="whitespace-pre-wrap rounded-xl border border-[var(--glass-border)] bg-black/20 p-3 text-[11px] leading-relaxed">
+                              <div className="whitespace-pre-wrap rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3 text-[11px] leading-relaxed">
                                 {instagramDm}
                               </div>
                               <div className="flex flex-wrap gap-2">
@@ -974,7 +974,7 @@ export function PitchesApprovalPage({
                   {/* Regenerate With Owner Feedback Note */}
                   <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs">
                     <div className="mb-2 flex items-center gap-1.5 font-extrabold">
-                      <RefreshCw className="h-3.5 w-3.5 text-[var(--ai-cyan)]" />
+                      <RefreshCw className="h-3.5 w-3.5 text-[var(--ai-ink)]" />
                       <span>إعادة توليد نسخة جديدة بملاحظة المالك (R)</span>
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
@@ -1020,7 +1020,7 @@ export function PitchesApprovalPage({
                 <GlassCard strong className="space-y-4 p-5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-3">
                     <div>
-                      <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-cyan)]">
+                      <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-ink)]">
                         <Send className="h-4 w-4" />
                         <span>بوابة الإرسال الآمن (SendingGate) والتواصل المساعد (المرحلة 2.5)</span>
                       </div>
@@ -1031,7 +1031,7 @@ export function PitchesApprovalPage({
                     {outreachSummary?.todayQuota && (
                       <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3 py-1.5 text-[11px]">
                         <span className="text-[var(--text-muted)]">تدفئة اليوم (مرحلة {outreachSummary.todayQuota.warmUpStage}): </span>
-                        <strong className="ltr-value text-[var(--pharos-amber)]">
+                        <strong className="ltr-value text-[var(--amber-ink)]">
                           {outreachSummary.todayQuota.sentCount} / {outreachSummary.todayQuota.dailyLimit}
                         </strong>
                         <span className="ms-2 text-[10px] text-[var(--text-muted)]">
@@ -1118,10 +1118,10 @@ export function PitchesApprovalPage({
                         {outreachSummary.messages.slice(0, 6).map((m) => (
                           <div
                             key={m.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-black/20 px-3 py-2 text-[11px]"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3 py-2 text-[11px]"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="ltr-value rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold">
+                              <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px] font-bold">
                                 Step {m.sequenceStep} · {m.channel}
                               </span>
                               <span className="font-bold">

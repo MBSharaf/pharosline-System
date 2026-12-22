@@ -18,63 +18,78 @@
   --ai-cyan: #22d3ee;
   --ai-cyan-glow: rgba(34, 211, 238, 0.38);
 
-  /* Light Mode — Studio Crystal Glass (Inspired by Ref-2 & Ref-4 with PHAROSLINE Warmth) */
-  --bg-canvas: #ece9e2;
-  --bg-grid-line: rgba(17, 16, 14, 0.042);
-  --orb-1: rgba(221, 153, 51, 0.24);
-  --orb-2: rgba(118, 171, 174, 0.20);
-  --orb-3: rgba(11, 110, 79, 0.10);
+  /* Light: a muted sand desk, a cream window on it, white cards inside */
+  --bg-canvas: #c9bfae;
+  --shell: #f1eee8;
+  --panel: #ffffff;
+  --panel-tint: #e5decf;
+  --glass-surface-subtle: rgba(26, 24, 21, 0.05);
+  --glass-border: rgba(26, 24, 21, 0.1);
+  --glass-border-strong: rgba(26, 24, 21, 0.14);
+  --card-shadow: 0 18px 40px -28px rgba(60, 46, 22, 0.35);
+  --float-shadow: 0 24px 60px -20px rgba(40, 30, 14, 0.4);
 
-  --glass-shell-bg: linear-gradient(145deg, rgba(255, 254, 250, 0.72) 0%, rgba(244, 240, 232, 0.56) 100%);
-  --glass-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(251, 248, 242, 0.68) 100%);
-  --glass-surface-strong: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 244, 237, 0.84) 100%);
-  --glass-surface-subtle: rgba(17, 16, 14, 0.035);
-  --glass-border: rgba(17, 16, 14, 0.085);
-  --glass-border-strong: rgba(255, 255, 255, 0.92);
-  --glass-shadow:
-    0 22px 50px -20px rgba(24, 20, 14, 0.16),
-    0 4px 14px -4px rgba(24, 20, 14, 0.07),
-    inset 0 1px 1px rgba(255, 255, 255, 0.95);
-  --glass-pill-shadow: 0 6px 18px -8px rgba(17, 16, 14, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --hero-gradient: linear-gradient(135deg, #1b1814 0%, #2a2217 48%, #3c2c16 100%);
-  --hero-text: #f8f3e8;
-  --hero-subtext: rgba(242, 236, 223, 0.76);
+  /* The dark pill for the selected or main thing on a card; it turns cream in dark mode */
+  --solid: #1a1815;
+  --on-solid: #f8f3e8;
+
+  /* Amber and cyan are too pale to read as text on white */
+  --amber-ink: #8a560b;
+  --ai-ink: #0b5566;
 
   --text-primary: #141210;
   --text-secondary: #4a453e;
   --text-muted: #5f5a51;
-  --input-bg: rgba(255, 255, 255, 0.86);
-  --nav-pill-bg: rgba(17, 16, 14, 0.06);
+  --input-bg: #ffffff;
+  --nav-pill-bg: rgba(26, 24, 21, 0.06);
 }
 
 .dark {
-  /* Dark Mode — Signature Obsidian Liquid Glass (Inspired by Ref-1 Neo-Tactile & Ref-3 Ethereal Dark) */
-  --bg-canvas: #060607;
-  --bg-grid-line: rgba(242, 236, 223, 0.035);
-  --orb-1: rgba(221, 153, 51, 0.20);
-  --orb-2: rgba(34, 211, 238, 0.11);
-  --orb-3: rgba(11, 110, 79, 0.14);
-
-  --glass-shell-bg: linear-gradient(145deg, rgba(20, 19, 18, 0.78) 0%, rgba(11, 11, 13, 0.88) 100%);
-  --glass-surface: linear-gradient(155deg, rgba(31, 29, 27, 0.72) 0%, rgba(18, 17, 16, 0.62) 100%);
-  --glass-surface-strong: linear-gradient(155deg, rgba(38, 35, 31, 0.88) 0%, rgba(20, 19, 18, 0.82) 100%);
-  --glass-surface-subtle: rgba(255, 248, 235, 0.045);
-  --glass-border: rgba(242, 236, 223, 0.095);
+  --bg-canvas: #0a0908;
+  --shell: #161412;
+  --panel: #211e1b;
+  --panel-tint: #2e2820;
+  --glass-surface-subtle: rgba(255, 248, 235, 0.06);
+  --glass-border: rgba(242, 236, 223, 0.1);
   --glass-border-strong: rgba(242, 236, 223, 0.16);
-  --glass-shadow:
-    0 28px 65px -24px rgba(0, 0, 0, 0.90),
-    0 6px 18px -6px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 250, 240, 0.14);
-  --glass-pill-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --hero-gradient: linear-gradient(135deg, #dd9933 0%, #b7771d 42%, #241b11 100%);
-  --hero-text: #fffaf0;
-  --hero-subtext: rgba(255, 250, 240, 0.84);
+  --card-shadow: none;
+  --float-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.85);
+
+  --solid: #f2ecdf;
+  --on-solid: #14120f;
+
+  --amber-ink: #e9ac4c;
+  --ai-ink: #22d3ee;
 
   --text-primary: #f5efe3;
   --text-secondary: #c5beb1;
   --text-muted: #a1998c;
-  --input-bg: rgba(12, 11, 11, 0.76);
+  --input-bg: #141210;
   --nav-pill-bg: rgba(255, 255, 255, 0.055);
+}
+
+/* Status colors are picked for dark cards; on white they need their deeper shades */
+:root:not(.dark) {
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #065f46;
+  --color-emerald-400: #065f46;
+  --color-red-200: #991b1b;
+  --color-red-300: #991b1b;
+  --color-red-400: #b91c1c;
+  --color-amber-200: #854d0e;
+  --color-amber-300: #854d0e;
+  --color-amber-400: #925309;
+  --color-cyan-300: #0b5566;
+  --color-teal-400: #0f766e;
+  --color-sky-400: #0369a1;
+  --color-blue-400: #1d4ed8;
+  --color-purple-400: #7e22ce;
+  --color-rose-400: #be123c;
+}
+
+@theme {
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
 }
 
 html,
@@ -98,6 +113,18 @@ textarea:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--pharos-amber);
   outline-offset: 2px;
+}
+
+/* Large quiet titles and numbers; the weight stays on what can be pressed */
+h1,
+h2,
+h3,
+.figure {
+  font-weight: 450;
+  letter-spacing: -0.01em;
+}
+.figure {
+  font-weight: 400;
 }
 
 .skip-to-main {
@@ -124,69 +151,58 @@ textarea:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
-/* Studio Canvas with Architectural Micro-Grid + Luminous Ambient Orbs */
 .pharos-canvas {
   position: relative;
   isolation: isolate;
   background-color: var(--bg-canvas);
 }
 
-/* Own fixed layer: "background-attachment: fixed" repaints the whole screen on every scroll step */
-.pharos-canvas::before {
+/* The window everything lives in. On phones and tablets it is the whole screen. */
+.glass-shell {
+  isolation: isolate;
+  background: var(--shell);
+}
+
+.glass-panel,
+.glass-panel-strong {
+  background: var(--panel);
+  isolation: isolate;
+  border: 1px solid transparent;
+  box-shadow: var(--card-shadow);
+}
+.dark :is(.glass-panel, .glass-panel-strong) {
+  border-color: var(--glass-border);
+}
+
+.fixed .glass-panel-strong,
+.popover {
+  background: var(--panel);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--float-shadow);
+}
+
+/* Tinted card with a field of dots fading in from one corner */
+.glass-hero-card {
+  position: relative;
+  isolation: isolate;
+  background: var(--panel-tint);
+  color: var(--text-primary);
+}
+.glass-hero-card::before {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image:
-    radial-gradient(48% 42% at 14% 6%, var(--orb-1), transparent 70%),
-    radial-gradient(40% 38% at 88% 10%, var(--orb-2), transparent 68%),
-    radial-gradient(44% 40% at 52% 96%, var(--orb-3), transparent 70%),
-    linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 34px 34px, 34px 34px;
-}
-
-/* Outer VisionOS / Ref-2 Translucent Window Shell */
-.glass-shell {
-  background: var(--glass-shell-bg);
-  isolation: isolate;
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--glass-shadow);
-}
-
-/*
- * Frosted glass surfaces. Cards sit on a smooth gradient, where a live blur is invisible but costs the
- * phone a full-page filter on every frame, so only layers that float over content blur (see below).
- */
-.glass-panel {
-  background: var(--glass-surface);
-  isolation: isolate;
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-}
-
-.glass-panel-strong {
-  background: var(--glass-surface-strong);
-  isolation: isolate;
-  border: 1px solid var(--glass-border-strong);
-  box-shadow: var(--glass-shadow);
-}
-
-.fixed .glass-panel-strong {
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  background-image: radial-gradient(circle, var(--text-muted) 1.2px, transparent 1.6px);
+  background-size: 12px 12px;
+  opacity: 0.35;
+  mask-image: radial-gradient(85% 75% at 0% 60%, #000, transparent 70%);
 }
 
 /* Entrance and idle motion, on the compositor where possible */
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(10px); }
-}
-@keyframes ring-fill {
-  from { stroke-dashoffset: var(--ring-length); }
-}
-@keyframes bar-grow {
-  from { height: 10%; }
 }
 @keyframes fawzy-sway {
   0%, 50%, 100% { transform: rotate(0deg); }
@@ -249,42 +265,40 @@ textarea:focus-visible,
 }
 
 .rise-in { animation: rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.ring-fill { animation: ring-fill 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.bar-grow { animation: bar-grow 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .fawzy-idle-sway { transform-origin: 50% 38.57%; animation: fawzy-sway 2.6s ease-in-out infinite; }
 
-/* Neo-Tactile Raised Pill (Ref-1) */
 .glass-pill {
   background: var(--glass-surface-subtle);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-pill-shadow);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  border: 1px solid transparent;
+  transition: border-color 180ms ease, background-color 180ms ease;
 }
-
 .glass-pill:hover {
-  transform: translateY(-1px);
-  border-color: rgba(221, 153, 51, 0.42);
+  border-color: var(--glass-border-strong);
+}
+.glass-panel .glass-pill:is(.rounded-full, .rounded-xl) {
+  border-color: var(--glass-border);
 }
 
-/* Floating Segmented Nav Pill Track (Ref-3) */
+/* Fully round one-line buttons; taller ones keep a card shape */
+button:is(.rounded-xl, .rounded-2xl) {
+  border-radius: 1.375rem;
+}
+
 .nav-pill-track {
   background: var(--nav-pill-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
-/* Signature Hero Bento Card (Ref-3 + PHAROSLINE Gold/Ink) */
-.glass-hero-card {
-  background: var(--hero-gradient);
-  color: var(--hero-text);
-  border: 1px solid rgba(221, 153, 51, 0.35);
-  box-shadow:
-    0 26px 60px -22px rgba(221, 153, 51, 0.28),
-    0 12px 30px -12px rgba(0, 0, 0, 0.45),
-    inset 0 1px 1px rgba(255, 250, 235, 0.35);
+/* Lollipop chart: the stem grows out of the day it belongs to */
+@keyframes stem-grow {
+  from { transform: scaleY(0); }
+}
+.stem {
+  transform-origin: bottom;
+  animation: stem-grow 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
 }
 
-/* Neo-Tactile AI Cyan Pulse Ring (Ref-1 — Reserved Strictly for AI & SignalR Live) */
+/* Cyan ring, reserved for active AI and live connection */
 .ai-pulse-ring {
   box-shadow:
     0 0 0 1px rgba(34, 211, 238, 0.55),
@@ -296,7 +310,6 @@ textarea:focus-visible,
   background: var(--input-bg);
   border: 1px solid var(--glass-border);
   color: var(--text-primary);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
@@ -306,13 +319,19 @@ textarea:focus-visible,
   box-shadow: 0 0 0 3px rgba(221, 153, 51, 0.20);
 }
 
-/* Phones keep the header in reach while scrolling. Solid, because a live blur over moving content is slow. */
-@media (width < 48rem) {
+/* Below desktop the window fills the screen and the header stays in reach. Solid: a live blur over moving content is slow. */
+@media (width < 64rem) {
+  :root {
+    --bg-canvas: #f1eee8;
+  }
+  .dark {
+    --bg-canvas: #161412;
+  }
   .app-header {
     position: sticky;
-    top: 0.5rem;
+    top: 0;
     z-index: 30;
-    background: color-mix(in srgb, var(--bg-canvas) 94%, var(--pharos-amber));
+    background: var(--shell);
   }
 }
 

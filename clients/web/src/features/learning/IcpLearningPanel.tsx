@@ -186,9 +186,9 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
       <div className="flex flex-col justify-between gap-4 border-b border-[var(--glass-border)] pb-4 lg:flex-row lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Brain className="h-5 w-5 text-[var(--ai-cyan)]" />
+            <Brain className="h-5 w-5 text-[var(--ai-ink)]" />
             <h3 className="text-base font-extrabold">محرك التعلم الذاتي للـ ICP (Self-Learning Loop)</h3>
-            <span className="rounded-full border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 px-2.5 py-0.5 text-[10px] font-bold text-[var(--ai-cyan)]">
+            <span className="rounded-full border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 px-2.5 py-0.5 text-[10px] font-bold text-[var(--ai-ink)]">
               حماية ±{overview.maxWeightDelta} نقطة
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
@@ -235,7 +235,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
               {overview.closedDealsCount} / {overview.minimumClosedDeals}
             </span>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/25">
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--glass-surface-subtle)]">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{ width: `${closedPct}%`, backgroundColor: closedPct >= 100 ? '#10B981' : accent }}
@@ -253,7 +253,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
               {overview.wonDealsCount} / {overview.minimumWonDeals}
             </span>
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/25">
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--glass-surface-subtle)]">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{ width: `${wonPct}%`, backgroundColor: wonPct >= 100 ? '#10B981' : accent }}
@@ -267,7 +267,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
         <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs">
           <div className="flex items-center justify-between font-bold">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[var(--ai-cyan)]" />
+              <ShieldCheck className="h-4 w-4 text-[var(--ai-ink)]" />
               حالة الأهلية الإحصائية
             </span>
             <StatusBadge
@@ -315,7 +315,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={st.badgeStatus} label={st.label} />
-                        <span className="ltr-value rounded-lg bg-black/25 px-2 py-0.5 text-[11px] font-bold">
+                        <span className="ltr-value rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[11px] font-bold">
                           Base v{p.baseVersionNumber}
                           {p.appliedVersionNumber ? ` → v${p.appliedVersionNumber}` : ` → v${p.baseVersionNumber + 1}`}
                         </span>
@@ -351,7 +351,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                   </div>
 
                   {/* 5-Criterion Side-by-Side Diff Table */}
-                  <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)] bg-black/15">
+                  <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)]">
                     <table className="w-full text-right text-xs">
                       <thead>
                         <tr className="border-b border-[var(--glass-border)] text-[11px] text-[var(--text-muted)]">
@@ -368,7 +368,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                           const isUp = d.delta > 0;
                           const isDown = d.delta < 0;
                           return (
-                            <tr key={d.criterion} className="hover:bg-white/[0.02]">
+                            <tr key={d.criterion} className="hover:bg-[var(--glass-surface-subtle)]">
                               <td className="px-3 py-2 font-bold">{d.labelAr}</td>
                               <td className="ltr-value px-3 py-2 text-[var(--text-secondary)]">{d.oldWeight}%</td>
                               <td className="ltr-value px-3 py-2 font-extrabold">{d.newWeight}%</td>
@@ -379,7 +379,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                                       ? 'bg-emerald-500/15 text-emerald-400'
                                       : isDown
                                         ? 'bg-red-500/15 text-red-400'
-                                        : 'bg-white/10 text-[var(--text-muted)]'
+                                        : 'bg-[var(--glass-surface-subtle)] text-[var(--text-muted)]'
                                   }`}
                                 >
                                   {isUp && <ArrowUpRight className="h-3 w-3" />}
@@ -404,7 +404,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                     <button
                       type="button"
                       onClick={() => setExpandedEvidenceId(isExpanded ? null : p.id)}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ai-cyan)] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ai-ink)] hover:underline"
                     >
                       {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                       {isExpanded ? 'إخفاء الصفقات الداعمة' : `عرض الصفقات الداعمة لهذا الاقتراح (${p.evidences.length} صفقة)`}
@@ -417,7 +417,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                           return (
                             <div
                               key={ev.id}
-                              className="rounded-xl border border-[var(--glass-border)] bg-black/20 p-2.5 text-[11px]"
+                              className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-2.5 text-[11px]"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-bold">
@@ -470,7 +470,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                     {ver.isActive ? (
                       <StatusBadge status="Ready" label="نشطة حالياً ✓" />
                     ) : (
-                      <span className="rounded-lg bg-black/20 px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                      <span className="rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
                         نسخة سابقة محفوظة
                       </span>
                     )}

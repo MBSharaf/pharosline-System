@@ -147,7 +147,7 @@ export function PhoneAndClaudePanel() {
 
       <section className={cardClass}>
         <h2 className="flex items-center gap-2.5 text-base font-bold">
-          <Smartphone className="h-5 w-5 text-[var(--pharos-amber)]" /> الموبايل والإشعارات
+          <Smartphone className="h-5 w-5 text-[var(--amber-ink)]" /> الموبايل والإشعارات
         </h2>
         {!isStandalone() && (
           <p className="text-sm leading-7 text-[var(--text-secondary)]">
@@ -193,7 +193,7 @@ export function PhoneAndClaudePanel() {
 
       <section className={cardClass}>
         <h2 className="flex items-center gap-2.5 text-base font-bold">
-          <KeyRound className="h-5 w-5 text-[var(--pharos-amber)]" /> ربط Claude
+          <KeyRound className="h-5 w-5 text-[var(--amber-ink)]" /> ربط Claude
         </h2>
         <p className="text-sm leading-7 text-[var(--text-secondary)]">
           Claude يقدر يقرا الأرقام والعملاء والرسائل، ويكلمك بصوت فوزي، ويقترح عليك. مايقدرش يبعت لعميل أو ينشر أو يغيّر إعدادات، ومابيشوفش أسماء

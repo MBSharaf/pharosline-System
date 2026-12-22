@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Pharos.Application.Common;
 using Pharos.Domain.Common;
+using Pharos.Domain.Crm;
 using Pharos.Domain.Integrations;
 using Pharos.Domain.Ops;
 using Pharos.Domain.Workspaces;
@@ -217,7 +218,9 @@ public sealed class WorkspaceService(
             settings.CorporateOutreachEnabled,
             accounts.Count(a => a.Status == ConnectionStatuses.Connected),
             services.Count(s => s.IsActive),
-            budgets.FirstOrDefault(b => b.Period == "Monthly")?.LimitUsd ?? 0m);
+            budgets.FirstOrDefault(b => b.Period == "Monthly")?.LimitUsd ?? 0m,
+            await db.Leads.CountAsync(l => l.WorkspaceId == ws.Id, ct),
+            await db.Deals.CountAsync(d => d.WorkspaceId == ws.Id && d.Stage != DealStages.ClosedWon && d.Stage != DealStages.ClosedLost, ct));
 
         var detail = new WorkspaceDetailDto(
             summary,

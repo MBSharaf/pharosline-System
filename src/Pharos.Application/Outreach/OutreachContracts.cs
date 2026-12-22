@@ -23,10 +23,14 @@ public static class CairoTime
     public static (DateTimeOffset StartUtc, DateTimeOffset EndUtc) GetCairoDayUtcBounds(DateTimeOffset utcNow)
     {
         var local = ToCairo(utcNow);
-        var startLocal = new DateTime(local.Year, local.Month, local.Day, 0, 0, 0, DateTimeKind.Unspecified);
-        var offset = Tz.GetUtcOffset(startLocal);
-        var start = new DateTimeOffset(startLocal, offset).ToUniversalTime();
+        var start = StartOfDayUtc(DateOnly.FromDateTime(local.DateTime));
         return (start, start.AddDays(1));
+    }
+
+    public static DateTimeOffset StartOfDayUtc(DateOnly cairoDay)
+    {
+        var startLocal = cairoDay.ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(startLocal, Tz.GetUtcOffset(startLocal)).ToUniversalTime();
     }
 
     public static bool IsWithinWorkingHours(DateTimeOffset utcNow)

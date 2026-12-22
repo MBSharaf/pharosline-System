@@ -480,7 +480,7 @@ export function ContentStudioPage({
       <GlassCard strong className="p-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--ai-cyan)]">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--ai-ink)]">
               <Film className="h-4 w-4" />
               <span>استوديو المحتوى المعزول — {workspaceNameAr} (المرحلة 2.8 · \$0)</span>
             </div>
@@ -545,7 +545,7 @@ export function ContentStudioPage({
                 key={k}
                 onClick={() => setKindFilter(k)}
                 className={`rounded-xl px-3 py-1.5 font-bold ${
-                  kindFilter === k ? 'border border-[var(--ai-cyan)]/55 bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)]' : 'glass-pill'
+                  kindFilter === k ? 'border border-[var(--ai-cyan)]/55 bg-[var(--ai-cyan)]/15 text-[var(--ai-ink)]' : 'glass-pill'
                 }`}
               >
                 {k === 'All' ? `الكل (${items.length})` : KIND_META[k].labelAr}
@@ -622,7 +622,7 @@ export function ContentStudioPage({
                 >
                   <div className="mb-2 flex items-center justify-between border-b border-[var(--glass-border)] pb-1.5 text-[11px]">
                     <span className="font-extrabold">{day.dayName}</span>
-                    <span className="ltr-value rounded-md bg-black/25 px-1.5 py-0.5 text-[10px] font-bold">
+                    <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px] font-bold">
                       {day.dayNum} {day.monthName}
                     </span>
                   </div>
@@ -644,7 +644,7 @@ export function ContentStudioPage({
                             }}
                             className={`cursor-pointer rounded-xl border p-2 text-[11px] transition hover:brightness-110 ${
                               canDrag ? 'cursor-grab active:cursor-grabbing' : ''
-                            } border-[var(--glass-border)] bg-black/25`}
+                            } border-[var(--glass-border)] bg-[var(--glass-surface-subtle)]`}
                           >
                             <div className="flex items-center justify-between gap-1">
                               <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${km.badgeCls}`}>
@@ -676,7 +676,7 @@ export function ContentStudioPage({
             <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل استوديو المحتوى...</GlassCard>
           ) : items.length === 0 ? (
             <GlassCard className="p-10 text-center">
-              <Film className="mx-auto h-10 w-10 text-[var(--ai-cyan)]" />
+              <Film className="mx-auto h-10 w-10 text-[var(--ai-ink)]" />
               <h4 className="mt-3 text-base font-extrabold">استوديو محتوى «{workspaceNameAr}» جاهز للانطلاق</h4>
               <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">
                 اضغط «محتوى جديد» لإنشاء أول Post أو Carousel أو Reel مخصص بالكامل لهوية هذا المشروع مع أنيميشن المراحل الـ 7 الحي.
@@ -726,7 +726,7 @@ export function ContentStudioPage({
                       <div className="mt-0.5 line-clamp-1 text-[11px] text-[var(--text-secondary)]">{ci.topic}</div>
                       <div className="mt-2.5 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
                         <span>{ci.targetPlatform} · v{ci.latestVersion}</span>
-                        <span className="ltr-value font-extrabold text-[var(--ai-cyan)]">
+                        <span className="ltr-value font-extrabold text-[var(--ai-ink)]">
                           {ci.completedStagesCount}/7 مراحل
                         </span>
                       </div>
@@ -749,7 +749,7 @@ export function ContentStudioPage({
                             <span className={`rounded-lg border px-2.5 py-0.5 text-[10px] font-extrabold ${(KIND_META[detail.summary.kind] ?? KIND_META.Post).badgeCls}`}>
                               {detail.summary.kind}
                             </span>
-                            <span className="ltr-value rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-bold">
+                            <span className="ltr-value rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">
                               {detail.summary.targetPlatform}
                             </span>
                             {latestVersion && (
@@ -790,7 +790,7 @@ export function ContentStudioPage({
                       {/* 7 Animated Stage Nodes */}
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-[11px] font-bold">
-                          <span className="flex items-center gap-1.5 text-[var(--ai-cyan)]">
+                          <span className="flex items-center gap-1.5 text-[var(--ai-ink)]">
                             <Sparkles className="h-3.5 w-3.5" />
                             <span>خط سير الإنتاج الحي (7 مراحل متصلة لحظياً عبر SignalR)</span>
                           </span>
@@ -821,11 +821,11 @@ export function ContentStudioPage({
                                         : 'border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] opacity-75'
                                 }`}
                               >
-                                <div className="mx-auto mb-1.5 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold bg-black/30">
+                                <div className="mx-auto mb-1.5 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-extrabold bg-[var(--glass-surface-subtle)]">
                                   {done ? (
                                     <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                                   ) : running ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--ai-cyan)]" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--ai-ink)]" />
                                   ) : failed ? (
                                     <ShieldAlert className="h-3.5 w-3.5 text-red-400" />
                                   ) : (
@@ -833,7 +833,7 @@ export function ContentStudioPage({
                                   )}
                                 </div>
                                 <div className="font-extrabold leading-tight">{st.labelAr}</div>
-                                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-black/30">
+                                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[var(--glass-surface-subtle)]">
                                   <motion.div
                                     className="h-full rounded-full"
                                     animate={{ width: `${st.progressPercent}%` }}
@@ -919,7 +919,7 @@ export function ContentStudioPage({
                               className="space-y-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="ltr-value rounded bg-black/30 px-2 py-0.5 text-[10px] font-extrabold text-[var(--ai-cyan)]">
+                                <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--ai-ink)]">
                                   #{idx + 1}
                                 </span>
                                 {slides.length > 1 && (
@@ -988,7 +988,7 @@ export function ContentStudioPage({
                                   navigator.clipboard.writeText(flowVideoPrompt);
                                   setNotice('تم نسخ برومبت flow-video!');
                                 }}
-                                className="flex items-center gap-1 text-[10px] font-bold text-[var(--ai-cyan)]"
+                                className="flex items-center gap-1 text-[10px] font-bold text-[var(--ai-ink)]"
                               >
                                 <Copy className="h-3 w-3" /> نسخ البرومبت
                               </button>
@@ -1008,7 +1008,7 @@ export function ContentStudioPage({
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                       <GlassCard className="space-y-3 p-4 text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="flex items-center gap-1.5 font-extrabold text-[var(--ai-cyan)]">
+                          <span className="flex items-center gap-1.5 font-extrabold text-[var(--ai-ink)]">
                             <Cpu className="h-4 w-4" />
                             <span>إنتاج الفيديو عبر `Pharos.Bridge` (`flow-video`)</span>
                           </span>
@@ -1023,7 +1023,7 @@ export function ContentStudioPage({
                         <button
                           onClick={handleCreateFlowVideoBridgeJob}
                           disabled={busy || !latestVersion}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--ai-cyan)]/45 bg-[var(--ai-cyan)]/15 py-2 font-extrabold text-[var(--ai-cyan)] transition hover:bg-[var(--ai-cyan)]/25 disabled:opacity-50"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--ai-cyan)]/45 bg-[var(--ai-cyan)]/15 py-2 font-extrabold text-[var(--ai-ink)] transition hover:bg-[var(--ai-cyan)]/25 disabled:opacity-50"
                         >
                           <Play className="h-3.5 w-3.5" />
                           <span>تجهيز مهمة `flow-video` على Pharos.Bridge</span>
@@ -1034,7 +1034,7 @@ export function ContentStudioPage({
                             {detail.bridgeJobs.slice(0, 3).map((bj) => (
                               <div
                                 key={bj.id}
-                                className="space-y-1.5 rounded-xl border border-[var(--glass-border)] bg-black/20 p-2.5 text-[11px]"
+                                className="space-y-1.5 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-2.5 text-[11px]"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="ltr-value font-extrabold">{bj.skillName}</span>
@@ -1078,7 +1078,7 @@ export function ContentStudioPage({
                       <GlassCard className="space-y-3 p-4 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="flex items-center gap-1.5 font-extrabold">
-                            <Upload className="h-4 w-4 text-[var(--pharos-amber)]" />
+                            <Upload className="h-4 w-4 text-[var(--amber-ink)]" />
                             <span>المسار اليدوي البديل والملفات المرفقة ({latestVersion?.assets.length ?? 0})</span>
                           </span>
                         </div>
@@ -1097,7 +1097,7 @@ export function ContentStudioPage({
                           disabled={busy || !latestVersion}
                           className="glass-pill flex w-full items-center justify-center gap-1.5 rounded-xl border-dashed py-2.5 font-bold hover:border-[var(--pharos-amber)]/60 disabled:opacity-50"
                         >
-                          <Upload className="h-4 w-4 text-[var(--pharos-amber)]" />
+                          <Upload className="h-4 w-4 text-[var(--amber-ink)]" />
                           <span>رفع صورة أو فيديو ريل يدوياً</span>
                         </button>
 
@@ -1109,7 +1109,7 @@ export function ContentStudioPage({
                                 href={a.downloadUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex items-center justify-between rounded-xl border border-[var(--glass-border)] bg-black/20 px-3 py-2 text-[11px] hover:border-[var(--ai-cyan)]/45"
+                                className="flex items-center justify-between rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3 py-2 text-[11px] hover:border-[var(--ai-cyan)]/45"
                               >
                                 <span className="flex items-center gap-2 truncate">
                                   {a.contentType.startsWith('video') ? (
@@ -1183,7 +1183,7 @@ export function ContentStudioPage({
                             disabled={busy || !detail.summary.isApproved || isDirty || !publishAccountId}
                             className="glass-pill flex flex-1 items-center justify-center gap-1 rounded-xl py-2.5 font-bold disabled:opacity-45"
                           >
-                            <Clock className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                            <Clock className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                             <span>جدولة</span>
                           </button>
                           <button
@@ -1203,7 +1203,7 @@ export function ContentStudioPage({
                           {detail.publishJobs.map((j) => (
                             <div
                               key={j.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-black/20 px-3 py-2 text-[11px]"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3 py-2 text-[11px]"
                             >
                               <div className="flex flex-wrap items-center gap-2">
                                 <StatusBadge
@@ -1238,7 +1238,7 @@ export function ContentStudioPage({
           <GlassCard strong className="w-full max-w-lg space-y-4 p-6">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold">إنشاء محتوى جديد — {workspaceNameAr}</h3>
-              <button onClick={() => setShowCreate(false)} className="rounded-lg p-1 hover:bg-white/10">
+              <button onClick={() => setShowCreate(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1250,7 +1250,7 @@ export function ContentStudioPage({
                     type="button"
                     onClick={() => setNewKind(k)}
                     className={`rounded-xl border py-2.5 font-extrabold transition ${
-                      newKind === k ? 'border-[var(--ai-cyan)] bg-[var(--ai-cyan)]/20 text-[var(--ai-cyan)]' : 'glass-pill'
+                      newKind === k ? 'border-[var(--ai-cyan)] bg-[var(--ai-cyan)]/20 text-[var(--ai-ink)]' : 'glass-pill'
                     }`}
                   >
                     {KIND_META[k].labelAr}
@@ -1313,18 +1313,18 @@ export function ContentStudioPage({
           <GlassCard strong className="w-full max-w-lg space-y-4 p-6 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-base font-extrabold">
-                <Cpu className="h-5 w-5 text-[var(--ai-cyan)]" />
+                <Cpu className="h-5 w-5 text-[var(--ai-ink)]" />
                 <span>إعداد جسر `Pharos.Bridge` المحلي (`flow-video`)</span>
               </h3>
-              <button onClick={() => setShowBridgeModal(false)} className="rounded-lg p-1 hover:bg-white/10">
+              <button onClick={() => setShowBridgeModal(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
             <p className="leading-relaxed text-[var(--text-secondary)]">
               يعمل `Pharos.Bridge` على جهازك باتصال صادر فقط (بدون فتح أي بورت)، ومقيد بـ Allowlist صارمة تشغّل مهارة{' '}
-              <strong className="ltr-value text-[var(--ai-cyan)]">flow-video</strong> فقط بعد موافقتك الصريحة على كل مهمة.
+              <strong className="ltr-value text-[var(--ai-ink)]">flow-video</strong> فقط بعد موافقتك الصريحة على كل مهمة.
             </p>
-            <div className="rounded-xl border border-[var(--glass-border)] bg-black/25 p-3 space-y-1">
+            <div className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3 space-y-1">
               <div>الحالة: <strong>{bridgeStatus?.workerOnline ? `متصل (${bridgeStatus.lastWorkerName})` : 'غير متصل حالياً'}</strong></div>
               <div>المهارات المسموحة: <strong className="ltr-value">{bridgeStatus?.allowedSkills.join(', ') || 'flow-video'}</strong></div>
               <div>مهام بانتظار الموافقة: <strong>{bridgeStatus?.pendingApprovalCount ?? 0}</strong> · في الانتظار: <strong>{bridgeStatus?.queuedCount ?? 0}</strong></div>
@@ -1346,10 +1346,10 @@ export function ContentStudioPage({
             {rotatedToken && (
               <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-500/12 p-3">
                 <div className="font-extrabold text-emerald-300">انسخ التوكن الآن (لن يظهر مرة أخرى):</div>
-                <div className="ltr-value break-all rounded-lg bg-black/40 p-2 font-mono text-[11px] text-emerald-200">
+                <div className="ltr-value break-all rounded-lg bg-[var(--glass-surface-subtle)] p-2 font-mono text-[11px] text-emerald-200">
                   {rotatedToken.plaintextTokenOnce}
                 </div>
-                <div className="ltr-value rounded-lg bg-black/40 p-2 font-mono text-[10px] text-[var(--text-secondary)]">
+                <div className="ltr-value rounded-lg bg-[var(--glass-surface-subtle)] p-2 font-mono text-[10px] text-[var(--text-secondary)]">
                   $env:PHAROS_BRIDGE_TOKEN=&quot;{rotatedToken.plaintextTokenOnce}&quot;; dotnet run --project src/Pharos.Bridge
                 </div>
               </div>

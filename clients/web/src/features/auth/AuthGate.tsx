@@ -217,7 +217,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
         )}
 
         <div className="mt-6 flex items-center justify-center gap-2 border-t border-[var(--glass-border)] pt-4 text-[11px] text-[var(--text-muted)]">
-          <KeyRound className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+          <KeyRound className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
           <span>HttpOnly Cookie · CSRF · TOTP 2FA · Data Protection Vault</span>
         </div>
       </div>

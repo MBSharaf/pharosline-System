@@ -37,7 +37,7 @@ export function FoldIconButton({ label, panelId, open, onToggle, activeCount = 0
       aria-controls={panelId}
       className={cn(
         'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition active:scale-95',
-        open ? 'bg-[var(--pharos-amber-soft)] text-[var(--pharos-amber)]' : 'glass-pill'
+        open ? 'bg-[var(--pharos-amber-soft)] text-[var(--amber-ink)]' : 'glass-pill'
       )}
     >
       {children}

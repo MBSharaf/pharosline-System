@@ -213,6 +213,43 @@ export interface ExecutiveOverview {
   workspaces: WorkspaceSummary[];
   recentAuditLogs: AuditLogItem[];
   generatedAtUtc: string;
+  pulse: AgencyPulse;
+}
+
+export interface PulseDay {
+  dateCairo: string;
+  newLeads: number;
+  dueFollowUps: number;
+}
+
+export interface FollowUpItem {
+  dealId: string;
+  workspaceSlug: string;
+  title: string;
+  businessName: string;
+  stage: string;
+  value: number;
+  currencyCode: string;
+  nextAction: string | null;
+  nextActionAt: string;
+  isOverdue: boolean;
+}
+
+export interface MonthFunnel {
+  monthCairo: string;
+  pitchesSent: number;
+  conversationsWithReply: number;
+  dealsWon: number;
+  dealsLost: number;
+}
+
+export interface AgencyPulse {
+  todayCairo: string;
+  /** Last week then this week, Saturday to Friday: always 14 days. */
+  days: PulseDay[];
+  followUps: FollowUpItem[];
+  followUpsTotal: number;
+  month: MonthFunnel;
 }
 
 export interface LeadContact {

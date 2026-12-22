@@ -202,7 +202,7 @@ export function WorkspaceMarketingPage({
       <GlassCard strong accentColor={accent} className="space-y-4 p-5 ps-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--ai-cyan)]">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--ai-ink)]">
               <Megaphone className="h-4 w-4" />
               <span>وكيل التسويق الذكي (Marketing Agent) — {workspaceNameAr} · \$0</span>
             </div>
@@ -288,7 +288,7 @@ export function WorkspaceMarketingPage({
                       }
                       className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
                         picked
-                          ? 'border-[var(--ai-cyan)] bg-[var(--ai-cyan)]/20 text-[var(--ai-cyan)]'
+                          ? 'border-[var(--ai-cyan)] bg-[var(--ai-cyan)]/20 text-[var(--ai-ink)]'
                           : 'glass-pill border-[var(--glass-border)] text-[var(--text-secondary)]'
                       }`}
                     >
@@ -347,14 +347,14 @@ export function WorkspaceMarketingPage({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-lg bg-black/25 px-2 py-0.5 text-[10px] font-extrabold text-[var(--ai-cyan)]">
+                    <span className="rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--ai-ink)]">
                       {PLAN_TYPE_LABELS[p.planType] ?? p.planType}
                     </span>
                     <StatusBadge status={p.status === 'Approved' ? 'Connected' : 'Warning'} label={p.status === 'Approved' ? 'معتمدة ✓' : 'مسودة'} />
                   </div>
                   <div className="mt-2 text-sm font-extrabold">{p.title}</div>
                   <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-                    <span className="ltr-value font-bold text-[var(--pharos-amber)]">{p.budgetEgp.toLocaleString()} EGP</span>
+                    <span className="ltr-value font-bold text-[var(--amber-ink)]">{p.budgetEgp.toLocaleString()} EGP</span>
                     <span>{p.skillsUsed.length} Skills</span>
                   </div>
                 </button>
@@ -425,7 +425,7 @@ export function WorkspaceMarketingPage({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] font-bold text-[var(--text-muted)]">الـ Skills المطبّقة:</span>
                     {selectedPlan.skillsUsed.map((sk) => (
-                      <span key={sk.id} className="rounded-lg border border-[var(--glass-border)] bg-black/25 px-2 py-0.5 text-[10px] font-bold">
+                      <span key={sk.id} className="rounded-lg border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">
                         {sk.name} (v{sk.version})
                       </span>
                     ))}
@@ -462,15 +462,15 @@ export function WorkspaceMarketingPage({
                 {/* Channels & Budget Split */}
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 font-extrabold">
-                    <TrendingUp className="h-4 w-4 text-[var(--pharos-amber)]" />
+                    <TrendingUp className="h-4 w-4 text-[var(--amber-ink)]" />
                     <span>توزيع الميزانية على القنوات</span>
                   </div>
                   <div className="space-y-2">
                     {selectedPlan.content.channelsAndBudget.map((ch, idx) => (
-                      <div key={idx} className="rounded-xl border border-[var(--glass-border)] bg-black/20 p-3">
+                      <div key={idx} className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-extrabold">{ch.channel}</span>
-                          <span className="ltr-value font-extrabold text-[var(--pharos-amber)]">
+                          <span className="ltr-value font-extrabold text-[var(--amber-ink)]">
                             {ch.allocationEgp.toLocaleString()} EGP ({ch.percentShare}%)
                           </span>
                         </div>
@@ -484,16 +484,16 @@ export function WorkspaceMarketingPage({
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   <div className="space-y-2">
                     <div className="flex items-center gap-1.5 font-extrabold">
-                      <Sparkles className="h-4 w-4 text-[var(--ai-cyan)]" />
+                      <Sparkles className="h-4 w-4 text-[var(--ai-ink)]" />
                       <span>الأفكار الإبداعية (Creatives)</span>
                     </div>
                     {selectedPlan.content.creativeIdeas.map((cr, idx) => (
                       <div key={idx} className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-extrabold">{cr.titleAr}</span>
-                          <span className="ltr-value rounded bg-black/30 px-1.5 py-0.5 text-[10px] font-bold">{cr.format}</span>
+                          <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px] font-bold">{cr.format}</span>
                         </div>
-                        <div className="mt-1 text-[11px] text-[var(--ai-cyan)]">Hook: {cr.hookAr}</div>
+                        <div className="mt-1 text-[11px] text-[var(--ai-ink)]">Hook: {cr.hookAr}</div>
                         <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">{cr.angleAr}</div>
                       </div>
                     ))}
@@ -519,13 +519,13 @@ export function WorkspaceMarketingPage({
                 {/* Weekly Timeline */}
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 font-extrabold">
-                    <Calendar className="h-4 w-4 text-[var(--pharos-amber)]" />
+                    <Calendar className="h-4 w-4 text-[var(--amber-ink)]" />
                     <span>الجدول الزمني للتنفيذ</span>
                   </div>
                   <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                     {selectedPlan.content.timelineWeeks.map((wk, idx) => (
-                      <div key={idx} className="rounded-xl border border-[var(--glass-border)] bg-black/20 p-3">
-                        <div className="font-extrabold text-[var(--pharos-amber)]">{wk.weekLabel}</div>
+                      <div key={idx} className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3">
+                        <div className="font-extrabold text-[var(--amber-ink)]">{wk.weekLabel}</div>
                         <div className="text-[11px] font-bold">{wk.phaseAr}</div>
                         <ul className="mt-1.5 list-disc space-y-1 ps-4 text-[11px] text-[var(--text-secondary)]">
                           {wk.actionsAr.map((a, i) => (
@@ -583,12 +583,12 @@ export function WorkspaceMarketingPage({
             {campaigns.map((c) => (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-black/20 px-3.5 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3.5 py-2.5"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-extrabold">{c.name}</span>
-                    <span className="rounded bg-white/10 px-2 py-0.5 text-[10px]">{c.channel}</span>
+                    <span className="rounded bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px]">{c.channel}</span>
                     <StatusBadge status={c.status === 'Active' ? 'Connected' : 'Warning'} label={c.status} />
                   </div>
                   <div className="ltr-value mt-0.5 text-[11px] text-[var(--text-muted)]">

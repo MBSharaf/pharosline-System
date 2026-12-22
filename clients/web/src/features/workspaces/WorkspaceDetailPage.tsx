@@ -47,7 +47,6 @@ export type WsTab = 'leads' | 'pitches' | 'deals' | 'content' | 'marketing' | 'c
 interface WorkspaceDetailPageProps {
   slug: string;
   activeTab: WsTab;
-  isDark: boolean;
   lastContentStageEvent?: ContentStageUpdatedEvent | null;
   onTabChange: (tab: WsTab) => void;
   onChanged: () => void;
@@ -61,7 +60,7 @@ const PLATFORM_CARDS = [
   { key: 'WhatsAppAssisted', label: 'WhatsApp (سوق مصر)', desc: 'تواصل فوري مُساعَد بضغطة زر للعملاء في مصر', color: '#25D366', icon: MessageCircle },
 ];
 
-export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageEvent, onTabChange, onChanged }: WorkspaceDetailPageProps) {
+export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, onTabChange, onChanged }: WorkspaceDetailPageProps) {
   const [detail, setDetail] = useState<WorkspaceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
@@ -414,12 +413,8 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
     <div className="space-y-5">
       {/* Sleek Workspace Glass Hero Banner (No redundant duplicate 7-button row!) */}
       <div
-        className="relative overflow-hidden rounded-[2rem] border p-5 sm:p-6"
-        style={{
-          background: isDark ? theme.cardGradientDark : theme.cardGradientLight,
-          borderColor: theme.borderGlow,
-          boxShadow: theme.shadowGlow,
-        }}
+        className="glass-hero-card overflow-hidden rounded-[1.75rem] p-5 sm:p-6"
+        style={{ background: `color-mix(in srgb, ${theme.accent} 14%, var(--panel))` }}
       >
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -459,7 +454,6 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
           title="العملاء المحتملين (Leads)"
           value={detail.summary.leadsCount}
           subtitle="بانتظار التقييم أو المتابعة"
-          percent={Math.min(100, Math.max(12, detail.summary.leadsCount * 5))}
           accentColor={theme.accent}
           icon={<Users className="h-4 w-4" />}
         />
@@ -467,7 +461,6 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
           title="الصفقات المفتوحة (Kanban)"
           value={detail.summary.openDealsCount}
           subtitle="متابعة وإغلاق الصفقات"
-          percent={detail.summary.openDealsCount > 0 ? 68 : 10}
           accentColor="#10B981"
           icon={<Briefcase className="h-4 w-4" />}
         />
@@ -475,7 +468,6 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
           title="حسابات السوشيال المتصلة"
           value={detail.connectedAccounts.length}
           subtitle="مربوطة بـ Account Identity Lock"
-          percent={Math.min(100, Math.max(15, detail.connectedAccounts.length * 25))}
           accentColor="#22D3EE"
           icon={<Link2 className="h-4 w-4" />}
         />
@@ -483,8 +475,6 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
           title="كتالوج الخدمات المعتمد"
           value={detail.services.length}
           subtitle={`القبول التلقائي > ${detail.settings.defaultLeadPassThreshold}%`}
-          percent={100}
-          badgeText={`${detail.settings.defaultLeadPassThreshold}%`}
           accentColor="#DD9933"
           icon={<Package className="h-4 w-4" />}
         />
@@ -577,7 +567,7 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
           {/* Phase 2.7: Workspace-Isolated Composio & Health Control Strip */}
           <GlassCard strong className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--ai-cyan)]">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--ai-ink)]">
                 <ShieldCheck className="h-4 w-4" />
                 <span>عزل تام لحساب Composio وهوية السوشيال لهذه المساحة (المرحلة 2.7)</span>
               </div>
@@ -656,7 +646,7 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
                       <button
                         onClick={() => handleStartComposioOAuth(p.key)}
                         disabled={socialBusy}
-                        className="flex w-full items-center justify-center gap-1 rounded-xl border border-[var(--glass-border)] bg-white/8 py-1.5 text-[11px] font-extrabold transition hover:bg-white/15 disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-1 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] py-1.5 text-[11px] font-extrabold transition hover:bg-white/15 disabled:opacity-50"
                       >
                         <ExternalLink className="h-3 w-3" />
                         <span>{matched?.status === 'Expired' ? 'إعادة الربط (Composio)' : 'ربط عبر Composio'}</span>
@@ -707,11 +697,11 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-extrabold">{acc.displayName}</span>
-                              <span className="ltr-value rounded-md bg-black/25 px-2 py-0.5 text-[10px] font-bold">
+                              <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">
                                 {acc.platform}
                               </span>
                               {acc.composioConnectionId && (
-                                <span className="ltr-value rounded-md bg-[var(--ai-cyan)]/15 px-2 py-0.5 text-[10px] text-[var(--ai-cyan)]">
+                                <span className="ltr-value rounded-md bg-[var(--ai-cyan)]/15 px-2 py-0.5 text-[10px] text-[var(--ai-ink)]">
                                   Composio: {acc.composioConnectionId.slice(0, 12)}…
                                 </span>
                               )}
@@ -787,7 +777,7 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
                             <p className="mt-1 text-[var(--text-secondary)]">
                               تحقق من أن هذا الحساب الفعلي يخص <strong>{detail.summary.nameAr}</strong> تحديداً وليس مشروعاً آخر قبل فتح الإرسال والردود:
                             </p>
-                            <div className="ltr-value mt-2 grid grid-cols-1 gap-1 rounded-lg bg-black/25 p-2 text-[10px] sm:grid-cols-3">
+                            <div className="ltr-value mt-2 grid grid-cols-1 gap-1 rounded-lg bg-[var(--glass-surface-subtle)] p-2 text-[10px] sm:grid-cols-3">
                               <div>Name: <strong>{acc.displayName}</strong></div>
                               <div>Handle: <strong>{acc.handleOrEmail ?? '—'}</strong></div>
                               <div>External ID: <strong>{acc.externalAccountId}</strong></div>
@@ -1013,7 +1003,7 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
                   className={`flex flex-col justify-between gap-2 rounded-2xl border p-4 sm:flex-row sm:items-center ${
                     s.isActive
                       ? 'border-[var(--glass-border)] bg-[var(--glass-surface-subtle)]'
-                      : 'border-dashed border-white/10 bg-black/15 opacity-60'
+                      : 'border-dashed border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] opacity-60'
                   }`}
                 >
                   <div>
@@ -1034,7 +1024,7 @@ export function WorkspaceDetailPage({ slug, activeTab, isDark, lastContentStageE
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => startEditService(s)}
-                        className="glass-pill rounded-xl p-2 text-[var(--text-secondary)] hover:text-[var(--pharos-amber)]"
+                        className="glass-pill rounded-xl p-2 text-[var(--text-secondary)] hover:text-[var(--amber-ink)]"
                         title="تعديل"
                       >
                         <Pencil className="h-3.5 w-3.5" />

@@ -42,7 +42,7 @@ const INTENT_META: Record<string, { labelAr: string; cls: string }> = {
   Rejection: { labelAr: 'رفض مهذب', cls: 'bg-rose-500/20 text-rose-400 border-rose-500/40' },
   Unsubscribe: { labelAr: 'إلغاء اشتراك (تم منعه)', cls: 'bg-red-500/25 text-red-400 border-red-500/50' },
   AutoReply: { labelAr: 'رد تلقائي', cls: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/40' },
-  Unknown: { labelAr: 'غير مصنف', cls: 'bg-white/10 text-[var(--text-secondary)] border-[var(--glass-border)]' },
+  Unknown: { labelAr: 'غير مصنف', cls: 'bg-[var(--glass-surface-subtle)] text-[var(--text-secondary)] border-[var(--glass-border)]' },
 };
 
 const PLATFORM_FILTERS = [
@@ -337,7 +337,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                 </span>
               </button>
               {activeFilters > 0 && (
-                <button onClick={clearFilters} className="min-h-12 rounded-2xl px-4 text-xs font-bold text-[var(--pharos-amber)]">
+                <button onClick={clearFilters} className="min-h-12 rounded-2xl px-4 text-xs font-bold text-[var(--amber-ink)]">
                   مسح الكل
                 </button>
               )}
@@ -350,7 +350,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
       <GlassCard strong className="p-5 max-md:hidden">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-[var(--ai-cyan)]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[var(--ai-ink)]">
               <Inbox className="h-4 w-4" />
               <span>صندوق الرسائل الموحد (Unified Inbox) · AI Triage + Stop-on-Reply</span>
             </div>
@@ -401,7 +401,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                 key={intent}
                 onClick={() => setFilterIntent(intent)}
                 className={`rounded-xl px-2.5 py-1.5 font-bold ${
-                  filterIntent === intent ? 'border border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/15 text-[var(--ai-cyan)]' : 'glass-pill'
+                  filterIntent === intent ? 'border border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/15 text-[var(--ai-ink)]' : 'glass-pill'
                 }`}
               >
                 {intentLabel(intent)}
@@ -416,7 +416,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                 onClick={() => setFilterPlatform(pf.key)}
                 className={`rounded-xl px-2.5 py-1.5 font-bold ${
                   filterPlatform === pf.key
-                    ? 'border border-[var(--pharos-amber)]/60 bg-[var(--pharos-amber-soft)] text-[var(--pharos-amber)]'
+                    ? 'border border-[var(--pharos-amber)]/60 bg-[var(--pharos-amber-soft)] text-[var(--amber-ink)]'
                     : 'glass-pill'
                 }`}
               >
@@ -453,7 +453,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
         <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل المحادثات...</GlassCard>
       ) : conversations.length === 0 ? (
         <GlassCard className="p-10 text-center">
-          <Inbox className="mx-auto h-10 w-10 text-[var(--pharos-amber)]" />
+          <Inbox className="mx-auto h-10 w-10 text-[var(--amber-ink)]" />
           <h3 className="mt-3 text-base font-extrabold">صندوق الرسائل نظيف حالياً</h3>
           <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">
             عند إرسال أي عرض عبر SendingGate أو تسجيل تواصل مساعد بالواتساب أو استلام رد من عميل، ستظهر المحادثة هنا فوراً مع تصنيف النية ومسودة رد ذكية.
@@ -480,7 +480,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                     <div className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.workspaceAccentHex }} />
                       <span className="text-[10px] font-bold text-[var(--text-muted)]">{c.workspaceNameAr}</span>
-                      <span className="ltr-value rounded bg-black/25 px-1.5 py-0.5 text-[10px]">{c.platform}</span>
+                      <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px]">{c.platform}</span>
                     </div>
                     {c.unreadCount > 0 && (
                       <span className="ltr-value rounded-full bg-[var(--ai-cyan)] px-2 py-0.5 text-[10px] font-extrabold text-[#0B0A09]">
@@ -578,7 +578,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                   {/* AI Drafted Reply Composer (Owner Approval Mandatory) */}
                   <div className="space-y-2.5 border-t border-[var(--glass-border)] pt-3 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 font-extrabold text-[var(--pharos-amber)]">
+                      <span className="flex items-center gap-1.5 font-extrabold text-[var(--amber-ink)]">
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>مسودة الرد المقترحة (لا تُرسل تلقائياً أبداً)</span>
                       </span>
@@ -631,7 +631,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                         disabled={busy || !replyText.trim()}
                         className="glass-pill flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold disabled:opacity-50"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[var(--pharos-amber)]" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                         <span>تسجيل كـ رد مُرسَل (واتساب/سوشيال يدوي)</span>
                       </button>
                     </div>
@@ -641,7 +641,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                 {/* Lead + Presentation Telemetry Sidebar */}
                 <GlassCard className="space-y-3.5 p-4 text-xs lg:col-span-4">
                   <div className="flex items-center gap-2 font-extrabold">
-                    <UserCheck className="h-4 w-4 text-[var(--pharos-amber)]" />
+                    <UserCheck className="h-4 w-4 text-[var(--amber-ink)]" />
                     <span>سياق العميل والعرض التقديمي</span>
                   </div>
 
@@ -659,7 +659,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                         <div className="mt-2 flex items-center justify-between text-[11px]">
                           <span>المرحلة: <strong>{detail.leadContext.stage}</strong></span>
                           {detail.leadContext.currentScore !== null && (
-                            <span className="ltr-value rounded-md bg-[var(--pharos-amber-soft)] px-2 py-0.5 font-extrabold text-[var(--pharos-amber)]">
+                            <span className="ltr-value rounded-md bg-[var(--pharos-amber-soft)] px-2 py-0.5 font-extrabold text-[var(--amber-ink)]">
                               {detail.leadContext.currentScore}%
                             </span>
                           )}
@@ -668,7 +668,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
 
                       {/* Presentation View Telemetry */}
                       <div className="rounded-xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3">
-                        <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-cyan)]">
+                        <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-ink)]">
                           <Eye className="h-3.5 w-3.5" />
                           <span>مشاهدات العرض التفاعلي</span>
                         </div>
@@ -694,7 +694,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                         <div className="space-y-1">
                           <div className="text-[11px] font-bold text-[var(--text-muted)]">بيانات التواصل</div>
                           {detail.leadContext.contactSummary.map((c) => (
-                            <div key={c} className="ltr-value truncate rounded-lg bg-black/20 px-2.5 py-1.5 text-[11px]">
+                            <div key={c} className="ltr-value truncate rounded-lg bg-[var(--glass-surface-subtle)] px-2.5 py-1.5 text-[11px]">
                               {c}
                             </div>
                           ))}
@@ -714,7 +714,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                                 rel="noreferrer"
                                 className="glass-pill flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-bold"
                               >
-                                <ExternalLink className="h-3 w-3 text-[var(--pharos-amber)]" />
+                                <ExternalLink className="h-3 w-3 text-[var(--amber-ink)]" />
                                 {lk.key}
                               </a>
                             ))}
@@ -736,7 +736,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
           <GlassCard strong className="w-full max-w-lg space-y-4 p-6">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold">تسجيل رد وارد (واتساب / إيميل / تجربة AI Triage)</h3>
-              <button onClick={() => setShowIngest(false)} className="rounded-lg p-1 hover:bg-white/10">
+              <button onClick={() => setShowIngest(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>

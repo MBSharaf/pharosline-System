@@ -149,7 +149,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
       <GlassCard strong className="p-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[var(--pharos-amber)]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[var(--amber-ink)]">
               <Compass className="h-4 w-4" />
               <span>Marketing Hub الموحد — رؤية استراتيجية للمشاريع الثلاثة (المرحلة 2.9)</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] text-emerald-300">
@@ -194,7 +194,6 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
           title="إجمالي الميزانيات المخططة (EGP)"
           value={hub.totalPlannedBudgetAllWorkspacesEgp.toLocaleString()}
           subtitle="عبر المشاريع الثلاثة معاً"
-          percent={Math.min(100, Math.max(12, Math.round((hub.totalPlannedBudgetAllWorkspacesEgp / 30000) * 100)))}
           accentColor="#DD9933"
           icon={<TrendingUp className="h-4 w-4" />}
         />
@@ -202,7 +201,6 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
           title="الحملات المخططة والنشطة"
           value={hub.totalActiveOrPlannedCampaigns}
           subtitle="تقويم استراتيجي موحد"
-          percent={Math.min(100, Math.max(15, hub.totalActiveOrPlannedCampaigns * 20))}
           accentColor="#10B981"
           icon={<Calendar className="h-4 w-4" />}
         />
@@ -210,7 +208,6 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
           title="مواسم مصر خلال 60 يوماً"
           value={hub.upcomingAlertSeasonsCount}
           subtitle={`تاريخ القاهرة: ${hub.todayCairo}`}
-          percent={hub.upcomingAlertSeasonsCount > 0 ? 85 : 20}
           accentColor="#22D3EE"
           icon={<BellRing className="h-4 w-4" />}
         />
@@ -218,7 +215,6 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
           title="تعارضات المواعيد والميزانية"
           value={hub.conflictsCount}
           subtitle={hub.conflictsCount === 0 ? 'لا يوجد تضارب حالياً ✓' : 'تحتاج مراجعة المؤسس!'}
-          percent={hub.conflictsCount > 0 ? 90 : 10}
           accentColor={hub.conflictsCount > 0 ? '#EF4444' : '#10B981'}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
@@ -238,12 +234,12 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
                 className={`rounded-2xl border p-3.5 ${
                   cf.severity === 'critical'
                     ? 'border-red-500/45 bg-red-500/12 text-red-200'
-                    : 'border-amber-500/40 bg-black/25 text-amber-200'
+                    : 'border-amber-500/40 bg-[var(--glass-surface-subtle)] text-amber-200'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold">{cf.titleAr}</span>
-                  <span className="ltr-value rounded-md bg-black/30 px-2 py-0.5 text-[10px] font-bold">{cf.code}</span>
+                  <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">{cf.code}</span>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed opacity-90">{cf.descriptionAr}</p>
               </div>
@@ -264,7 +260,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-base font-extrabold">{ws.nameAr}</span>
-                  <span className="ltr-value rounded-lg bg-black/25 px-2 py-0.5 text-[11px] font-extrabold" style={{ color: ws.accentHex }}>
+                  <span className="ltr-value rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[11px] font-extrabold">
                     {sharePct}% من الميزانية
                   </span>
                 </div>
@@ -282,7 +278,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
                     <div className="text-[10px] text-[var(--text-muted)]">EGP</div>
                   </div>
                 </div>
-                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-black/30">
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--glass-surface-subtle)]">
                   <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(4, sharePct)}%`, backgroundColor: ws.accentHex }} />
                 </div>
               </div>
@@ -303,7 +299,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
         <GlassCard strong className="space-y-3 p-5 text-xs xl:col-span-6">
           <div className="flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-sm font-extrabold">
-              <Calendar className="h-4 w-4 text-[var(--pharos-amber)]" />
+              <Calendar className="h-4 w-4 text-[var(--amber-ink)]" />
               <span>تقويم مواسم مصر وتنبيهات الـ 60 يوماً (تواريخ قابلة للتعديل)</span>
             </h3>
           </div>
@@ -326,7 +322,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
                       </span>
                     )}
                     {se.isDateEstimated && (
-                      <span className="rounded bg-black/25 px-1.5 py-0.5 text-[9px] text-[var(--text-muted)]">هجري تقديري</span>
+                      <span className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[9px] text-[var(--text-muted)]">هجري تقديري</span>
                     )}
                   </div>
                   <button
@@ -343,7 +339,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
                     <Edit3 className="h-3 w-3" /> تعديل التاريخ
                   </button>
                 </div>
-                <div className="ltr-value mt-1 text-[11px] font-bold text-[var(--pharos-amber)]">
+                <div className="ltr-value mt-1 text-[11px] font-bold text-[var(--amber-ink)]">
                   {se.startsOn} → {se.endsOn} (تنبيه قبل {se.alertDaysBefore} يوم)
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{se.notesAr}</p>
@@ -355,7 +351,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
         {/* Unified Cross-Workspace Campaigns Timeline */}
         <GlassCard className="space-y-3 p-5 text-xs xl:col-span-6">
           <h3 className="flex items-center gap-2 text-sm font-extrabold">
-            <Sparkles className="h-4 w-4 text-[var(--ai-cyan)]" />
+            <Sparkles className="h-4 w-4 text-[var(--ai-ink)]" />
             <span>خريطة الحملات الموحدة عبر الـ 3 مشاريع ({hub.unifiedCampaigns.length})</span>
           </h3>
           {hub.unifiedCampaigns.length === 0 ? (
@@ -373,13 +369,13 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
                     <div className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.workspaceAccentHex }} />
                       <span className="font-extrabold">{c.name}</span>
-                      <span className="rounded bg-black/25 px-2 py-0.5 text-[10px] font-bold">{c.workspaceNameAr}</span>
+                      <span className="rounded bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">{c.workspaceNameAr}</span>
                     </div>
                     <StatusBadge status={c.status === 'Active' ? 'Connected' : 'Warning'} label={c.status} />
                   </div>
                   <div className="ltr-value mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
                     <span>{c.startsOn} → {c.endsOn} · {c.channel}</span>
-                    <strong className="text-[var(--pharos-amber)]">{c.budgetEgp.toLocaleString()} EGP</strong>
+                    <strong className="text-[var(--amber-ink)]">{c.budgetEgp.toLocaleString()} EGP</strong>
                   </div>
                   {c.offerDiscountAr && (
                     <div className="mt-1 text-[11px] text-emerald-300">العرض: {c.offerDiscountAr}</div>
@@ -396,7 +392,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-extrabold">
-              <BookOpen className="h-4 w-4 text-[var(--ai-cyan)]" />
+              <BookOpen className="h-4 w-4 text-[var(--ai-ink)]" />
               <span>سجل مهارات التسويق الموثّق (`MarketingSkills` — {hub.skills.length})</span>
             </h3>
             <p className="text-[11px] text-[var(--text-secondary)]">
@@ -413,11 +409,11 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {hub.skills.map((sk) => (
-            <div key={sk.id} className="flex flex-col justify-between space-y-2 rounded-2xl border border-[var(--glass-border)] bg-black/20 p-3.5">
+            <div key={sk.id} className="flex flex-col justify-between space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold">{sk.name}</span>
-                  <span className="ltr-value rounded bg-white/10 px-1.5 py-0.5 text-[10px]">v{sk.version}</span>
+                  <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px]">v{sk.version}</span>
                 </div>
                 <div className="ltr-value mt-0.5 text-[10px] text-[var(--text-muted)]">
                   {sk.slug} · {sk.category} · {sk.license}
@@ -433,7 +429,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
                     await loadHub();
                   }}
                   className={`rounded-lg px-2.5 py-1 text-[10px] font-extrabold ${
-                    sk.isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-[var(--text-muted)]'
+                    sk.isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-[var(--glass-surface-subtle)] text-[var(--text-muted)]'
                   }`}
                 >
                   {sk.isActive ? 'مفعّلة ✓' : 'معطّلة'}
@@ -459,7 +455,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
           <GlassCard strong className="w-full max-w-lg space-y-3 p-6 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold">تسجيل مهارة تسويق جديدة (Claude Marketing Skill)</h3>
-              <button onClick={() => setShowAddSkill(false)} className="rounded-lg p-1 hover:bg-white/10">
+              <button onClick={() => setShowAddSkill(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -496,7 +492,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
           <GlassCard strong className="w-full max-w-md space-y-3 p-6 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold">تعديل تواريخ الموسم المصري</h3>
-              <button onClick={() => setEditingSeason(null)} className="rounded-lg p-1 hover:bg-white/10">
+              <button onClick={() => setEditingSeason(null)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
