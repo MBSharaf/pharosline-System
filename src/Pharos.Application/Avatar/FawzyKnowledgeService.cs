@@ -87,7 +87,7 @@ public sealed partial class FawzyKnowledgeService(
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(req.FileName) || string.IsNullOrWhiteSpace(req.Content))
-            return Result<FawzyKnowledgeDocDto>.Failure("INVALID_DOC", "اسم الملف والمحتوى مطلوبان لتدريب فوزي.");
+            return Result<FawzyKnowledgeDocDto>.Failure("INVALID_DOC", "اسم الملف والمحتوى مطلوبان لتدريب فيروز.");
 
         var safeName = SanitizeFileName(req.FileName);
         var savedRelPath = await filesProvider.SaveUploadedKnowledgeFileAsync(safeName, req.Content.Trim(), ct);
@@ -317,6 +317,12 @@ public sealed partial class FawzyKnowledgeService(
         s = TashkeelRegex().Replace(s, "");
         return s;
     }
+
+    /// <summary>The owner may address her as a woman ("شغلي", "افتحي"): commands are matched in one form.</summary>
+    public static string NormalizeCommand(string input) => FeminineImperativeRegex().Replace(NormalizeText(input), "$1");
+
+    [GeneratedRegex(@"\b(شغل|هات|جيب|ابدا|جهز|اعمل|ولد|وقف|الغ|درب|حدث|اعتمد|وافق|افتح|احفظ|افتكر|اعرف|انت)ي\b")]
+    private static partial Regex FeminineImperativeRegex();
 
     public static List<string> TokenizeNormalized(string input)
     {

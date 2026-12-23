@@ -16,6 +16,6 @@
   ],
   "shortcuts": [
     { "name": "صندوق الرسائل", "url": "/?open=inbox" },
-    { "name": "فوزي", "url": "/?open=fawzy" }
+    { "name": "فيروز", "url": "/?open=fawzy" }
   ]
 }

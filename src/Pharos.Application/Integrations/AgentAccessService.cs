@@ -55,7 +55,7 @@ public sealed class AgentAccessService(
         return true;
     }
 
-    /// <summary>Fawzy says it aloud when the app is open, the phone shows it when it is not, and the chat keeps it.</summary>
+    /// <summary>Fairouz says it aloud when the app is open, the phone shows it when it is not, and the chat keeps it.</summary>
     public async Task<Result> SendMessageToOwnerAsync(string from, string message, bool urgent, CancellationToken ct)
     {
         var text = message.Trim();
@@ -95,7 +95,7 @@ public sealed class AgentAccessService(
         var conversation = await db.FawzyConversations.OrderBy(c => c.CreatedAt).FirstOrDefaultAsync(ct);
         if (conversation is null)
         {
-            conversation = new FawzyConversation("محادثة المالك الرئيسية مع فوزي", clock.UtcNow);
+            conversation = new FawzyConversation("محادثة المالك الرئيسية مع فيروز", clock.UtcNow);
             db.FawzyConversations.Add(conversation);
         }
         return conversation;

@@ -54,9 +54,11 @@
   - `Infrastructure/Ai/FreeLlmClient.cs` is the only place that calls a language model. Never hardcode a model elsewhere: Groq retired `llama-3.3-70b-versatile` in Aug 2026 and the pitch writer silently sent fixed templates for months. A failure is logged, and pitches written without AI are saved as `template-no-ai` with a warning on the approval page.
   - Pitch copy: `PitchPlaybook.cs` holds each project's sales facts; `PitchAiGenerator.cs` writes the messages and the deck in two requests, sends a weak draft back once, and rejects numbers we never gave it.
   - The deck has one design, `StudioDeck.cs` + `StudioDeck.css`, used for the PDF and the `/p/{token}` page. Check it with `PHAROS_DECK_OUT` (see `PitchWriterTests`).
-  - Fawzy speaks through Edge voices with a fast second voice, then Gemini speech. No standard-Arabic fallback. The model sees `[EMAIL-1]` / `[PHONE-1]` tags, never real contacts.
+  - **The assistant is now Fairouz (فيروز), a woman, since 23 Dec 2026.** Everything the owner sees or hears says فيروز in the feminine; code, tables, routes and file names keep `Fawzy`. Match owner commands with `FawzyKnowledgeService.NormalizeCommand` so "شغّل" and "شغّلي" both work.
+  - Her body is 8 layers rendered by `scripts/render-fawzy.py` (Blender, no add-on needed). On a phone she opens full screen (`FawzyStage.tsx`).
+  - She speaks with the Google voice `ar-eg-commercial-9` (Gemini speech, key `GeminiFree`). The Edge voice `ar-EG-SalmaNeural` is the last resort: the owner rejected how it sounds. No standard-Arabic fallback and no male voice. `gemini-3.8-live` was tried with the real key: first sound after about 0.6 s. The model sees `[EMAIL-1]` / `[PHONE-1]` tags, never real contacts.
   - Adding a project touches: `DatabaseSeeder`, `PitchPlaybook`, `StudioDeck`, `LeadSources`, the Hangfire queue list, `workspaceTheme.ts`, and the per-project `switch`es (search for `"yallabroker"`).
-  - Test totals: 39 Domain + 49 Integration (SQLite and Postgres) + Playwright E2E.
+  - Test totals: 39 Domain + 55 Integration (SQLite and Postgres) + Playwright E2E.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 

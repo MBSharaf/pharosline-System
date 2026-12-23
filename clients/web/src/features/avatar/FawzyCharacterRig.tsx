@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import headImage from '../../assets/fawzy/head.webp';
+import headBlinkImage from '../../assets/fawzy/head-blink.webp';
+import headTalkImage from '../../assets/fawzy/head-talk.webp';
 import leftArmImage from '../../assets/fawzy/left-arm.webp';
 import leftLegImage from '../../assets/fawzy/left-leg.webp';
 import rightArmImage from '../../assets/fawzy/right-arm.webp';
@@ -24,9 +26,8 @@ interface FawzyCharacterRigProps {
 }
 
 /**
- * Articulated Full-Body PHAROSLINE Robot ("فوزي" / Fawzy).
- * ZERO card, ZERO border, ZERO floating glow box — stands naturally on the bottom floor
- * using our 6 segmented high-res PNG body layers (legs, arms, torso, head) + live visor expressions!
+ * Fawzy, the original PHAROSLINE robot. He stands on the floor with no card or glow around him.
+ * The layers come from scripts/render-fawzy.py; the transform origins below are its joint positions.
  */
 export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigProps) {
   const [blinking, setBlinking] = useState(false);
@@ -83,11 +84,11 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
       : mood === 'waving'
         ? { rotate: [0, 14, 0] }
         : mood === 'listening'
-          ? { rotate: -34 }
+          ? { rotate: 126 }
           : mood === 'thinking'
             ? { rotate: 8 }
             : mood === 'speaking'
-              ? { rotate: [-10, -28, -6, -24, -10] }
+              ? { rotate: [6, 26, 4, 20, 6] }
               : mood === 'celebrating'
                 ? { rotate: [0, 118, 92, 118, 0] }
                 : mood === 'alert'
@@ -100,7 +101,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
     mood === 'walking'
       ? { rotate: 0 }
       : mood === 'waving'
-        ? { rotate: [-108, -78, -112, -80, -106] }
+        ? { rotate: [-122, -98, -124, -100, -120] }
         : mood === 'listening'
           ? { rotate: [0, -12, 0] }
           : mood === 'thinking'
@@ -192,7 +193,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
           draggable={false}
           animate={leftLegAnim}
           transition={{ duration: 0.55 }}
-          style={{ transformOrigin: '37.69% 74.29%' }}
+          style={{ transformOrigin: '42.7% 73.93%' }}
           className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('leg')}`}
         />
 
@@ -203,7 +204,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
           draggable={false}
           animate={rightLegAnim}
           transition={{ duration: 0.55 }}
-          style={{ transformOrigin: '62.31% 74.29%' }}
+          style={{ transformOrigin: '57.3% 73.93%' }}
           className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('leg', true)}`}
         />
 
@@ -218,7 +219,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
                 ? loopTransition(0.95)
                 : { duration: 0.45 }
           }
-          style={{ transformOrigin: '28.54% 46.79%' }}
+          style={{ transformOrigin: '32.68% 47.86%' }}
           className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('arm', true)}`}
         />
 
@@ -235,7 +236,7 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
                   ? loopTransition(0.9)
                   : { duration: 0.45 }
           }
-          style={{ transformOrigin: '71.46% 46.79%' }}
+          style={{ transformOrigin: '67.32% 47.86%' }}
           className={`pointer-events-none absolute inset-0 h-full w-full object-contain ${walkClass('arm')}`}
         />
 
@@ -264,54 +265,39 @@ export function FawzyCharacterRig({ mood, facing, heightPx }: FawzyCharacterRigP
           <div className={`relative h-full w-full ${mood === 'idle' ? 'fawzy-idle-sway' : ''}`}>
           <img
             src={headImage}
-            alt="فوزي"
+            alt="فيروز"
             draggable={false}
             className="h-full w-full object-contain"
           />
 
-          {/* Subtle Visor Overlay strictly inside the robot's black face screen (ZERO outside glow!) */}
+          {/* Closed eyes and open mouth are full head layers laid over the resting face */}
+          <img
+            src={headTalkImage}
+            alt=""
+            draggable={false}
+            className={`absolute inset-0 h-full w-full object-contain opacity-0 ${mood === 'speaking' ? 'fawzy-talk' : ''}`}
+          />
+          <img
+            src={headBlinkImage}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-contain"
+            style={{ opacity: blinking ? 1 : 0 }}
+          />
+
+          {/* Status light on the visor, above the eyes */}
           <div
             style={{
               position: 'absolute',
-              left: '33%',
-              top: '18.5%',
-              width: '34%',
-              height: '15%',
-              borderRadius: '38%',
-              overflow: 'hidden',
+              left: '35%',
+              top: '15.4%',
+              width: '30%',
+              height: '3.4%',
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'flex-end',
-              paddingBottom: '6%',
+              justifyContent: 'center',
             }}
           >
-            {/* Eyelid Blink Shutter */}
-            {blinking && (
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: '#0d1518',
-                  opacity: 0.92,
-                }}
-              />
-            )}
-
-            {/* Live Cyan Sound-Wave Mouth inside visor while Speaking */}
-            {mood === 'speaking' && (
-              <div className="flex items-end gap-[2px]">
-                {[0, 1, 2, 3, 4].map((bar) => (
-                  <motion.span
-                    key={bar}
-                    animate={{ height: ['2px', '7px', '3px', '8px', '2px'] }}
-                    transition={{ duration: 0.42, repeat: Infinity, delay: bar * 0.07 }}
-                    style={{ width: '2.5px', borderRadius: '2px', backgroundColor: '#22D3EE' }}
-                  />
-                ))}
-              </div>
-            )}
-
             {/* Thinking Dots inside visor */}
             {mood === 'thinking' && (
               <div className="flex items-center gap-[3px]">

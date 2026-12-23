@@ -8,14 +8,10 @@ function containsWakeWord(raw: string): boolean {
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه');
   return (
-    norm.includes('يا فوزي') ||
-    norm.includes('فوزي') ||
-    norm.includes('يا فوز') ||
-    norm.includes('فوز') ||
-    norm.includes('fawzy') ||
-    norm.includes('fawzi') ||
-    norm.includes('fozy') ||
-    norm.includes('fuzzy')
+    norm.includes('فيروز') ||
+    norm.includes('فايروز') ||
+    norm.includes('يا فيروس') || // Whisper sometimes hears the name this way
+    /\bf(ai|ay|ei|ey)r(ou|u|oo)[zs]/.test(norm)
   );
 }
 
@@ -53,7 +49,7 @@ interface UseFawzyVoiceOptions {
 /**
  * 100% ZERO-CHROME Universal Voice Engine (Works on EVERY browser: Chrome, Edge, Brave, Firefox, Safari, Mobile!):
  * - Input (STT): Standard Web Audio AnalyserNode VAD (local 0-cost silence detection) + MediaRecorder -> Groq Whisper Large v3 Turbo (~250ms, $0!).
- * - Output (TTS): Pipelined sentence-by-sentence MP3 streaming from `/api/fawzy/tts` (Warm Egyptian `ar-EG-ShakirNeural` + Hamsa/ElevenLabs/Azure + 0.65s fast fallback).
+ * - Output (TTS): Pipelined sentence-by-sentence MP3 streaming from `/api/fawzy/tts` (Egyptian `ar-EG-SalmaNeural` + Hamsa/ElevenLabs/Azure + 0.65s fast fallback).
  * - ZERO `webkitSpeechRecognition` and ZERO Windows `window.speechSynthesis`!
  */
 export function useFawzyVoice({ voiceLang, onUtterance, onWakeDetected }: UseFawzyVoiceOptions) {
@@ -174,7 +170,7 @@ export function useFawzyVoice({ voiceLang, onUtterance, onWakeDetected }: UseFaw
           onUtteranceRef.current(text, detected);
           window.setTimeout(() => setInterimTranscript(''), 1800);
         } else {
-          // Heard background speech without "يا فوزي" while in standby -> stay silent!
+          // Heard background speech without "يا فيروز" while in standby -> stay silent!
           setInterimTranscript('');
         }
       } finally {
@@ -186,7 +182,7 @@ export function useFawzyVoice({ voiceLang, onUtterance, onWakeDetected }: UseFaw
     speechStartedAtRef.current = Date.now();
     lastVoiceAtRef.current = Date.now();
     speechActiveRef.current = true;
-    setInterimTranscript('🎙️ سامعك بتتكلم...');
+    setInterimTranscript('🎙️ سامعاك بتتكلم...');
     rec.start(200);
   }, []);
 
@@ -292,7 +288,7 @@ export function useFawzyVoice({ voiceLang, onUtterance, onWakeDetected }: UseFaw
           }
         }, 65);
       } catch {
-        setMicError('يرجى السماح بصلاحية الميكروفون في المتصفح للتحدث مع فوزي.');
+        setMicError('يرجى السماح بصلاحية الميكروفون في المتصفح للتحدث مع فيروز.');
         disableAlwaysListening();
       }
     },

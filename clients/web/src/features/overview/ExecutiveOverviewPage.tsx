@@ -83,7 +83,7 @@ function QuickActions({
   const small = [
     { label: 'العملاء', icon: Users, onClick: () => onSelectWorkspace('pharosline', 'leads') },
     { label: 'تقرير اليوم', icon: Volume2, onClick: onSpeakMorningBrief },
-    { label: 'لوحة فوزي', icon: Sparkles, onClick: onOpenFawzy },
+    { label: 'لوحة فيروز', icon: Sparkles, onClick: onOpenFawzy },
     { label: 'الخزنة', icon: KeyRound, onClick: onOpenVault },
   ];
   return (
@@ -105,7 +105,7 @@ function QuickActions({
             fawzyListening ? 'ai-pulse-ring bg-[var(--ai-cyan)] text-[#0B0A09]' : 'bg-[var(--solid)] text-[var(--on-solid)]',
           )}
         >
-          <Mic className="h-4 w-4" /> {fawzyListening ? 'فوزي سامعك' : 'كلّم فوزي'}
+          <Mic className="h-4 w-4" /> {fawzyListening ? 'فيروز سامعاك' : 'كلّم فيروز'}
         </button>
       </div>
       <div className="grid grid-cols-4 gap-2.5">
@@ -173,13 +173,13 @@ function ProjectList({ overview, onSelectWorkspace }: Pick<ExecutiveOverviewPage
 function FawzyCard({ onSpeakMorningBrief, onOpenFawzy }: Pick<ExecutiveOverviewPageProps, 'onSpeakMorningBrief' | 'onOpenFawzy'>) {
   return (
     <section
-      aria-label="فوزي"
+      aria-label="فيروز"
       className="glass-hero-card rise-in flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] p-5 max-lg:hidden"
     >
       <div>
         <h2 className="text-xl">يومك في دقيقة</h2>
         <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-          فوزي يقرالك ملخص اليوم بصوته: العملاء الجداد، الردود، والحاجات المستنية قرارك.
+          فيروز تقرالك ملخص اليوم بصوتها: العملاء الجداد، الردود، والحاجات المستنية قرارك.
         </p>
       </div>
       <div className="space-y-2">
@@ -197,7 +197,7 @@ function FawzyCard({ onSpeakMorningBrief, onOpenFawzy }: Pick<ExecutiveOverviewP
           onClick={onOpenFawzy}
           className="min-h-9 w-full text-xs text-[var(--text-secondary)] underline underline-offset-4"
         >
-          افتح لوحة فوزي
+          افتح لوحة فيروز
         </button>
       </div>
     </section>

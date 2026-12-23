@@ -14,9 +14,8 @@ using Pharos.Domain.Integrations;
 namespace Pharos.Infrastructure.Avatar;
 
 /// <summary>
-/// Keeps one Python process with edge-tts warm. The male Egyptian voice is often overloaded at Microsoft (9 to 13
-/// seconds, or no answer), so a second Egyptian voice starts when the first gives no sound within a moment, and the
-/// slow voice is skipped for a while after that.
+/// Keeps one Python process with edge-tts warm. Microsoft sometimes leaves a connection hanging, so a second
+/// attempt with the same voice starts when the first gives no sound within a moment, and the first to finish wins.
 /// </summary>
 public sealed class FawzyPersistentEdgeTtsWorker(ILogger<FawzyPersistentEdgeTtsWorker> logger) : IDisposable
 {
@@ -29,30 +28,23 @@ public sealed class FawzyPersistentEdgeTtsWorker(ILogger<FawzyPersistentEdgeTtsW
     private const string WorkerScript = """
 import sys, json, base64, asyncio, time, edge_tts
 
-VOICES = {
-    "ar": [("ar-EG-ShakirNeural", "+0Hz"), ("ar-EG-SalmaNeural", "-45Hz")],
-    "en": [("en-US-AndrewNeural", "+0Hz"), ("en-US-GuyNeural", "+0Hz")],
-}
-skip_first_until = {"ar": 0, "en": 0}
+VOICES = {"ar": "ar-EG-SalmaNeural", "en": "en-US-AvaNeural"}
 out_lock = asyncio.Lock()
 
 async def synth(text, voice, started):
-    name, pitch = voice
     chunks = []
-    async for ch in edge_tts.Communicate(text, name, rate="+8%", pitch=pitch).stream():
+    async for ch in edge_tts.Communicate(text, voice, rate="+8%").stream():
         if ch["type"] == "audio":
             started.set()
             chunks.append(ch["data"])
     if not chunks:
         raise RuntimeError("no audio")
-    return b"".join(chunks), name
+    return b"".join(chunks), voice
 
 async def speak(text, lang):
-    first, second = VOICES[lang]
-    if time.time() < skip_first_until[lang]:
-        first, second = second, first
+    voice = VOICES[lang]
     started = asyncio.Event()
-    a = asyncio.create_task(synth(text, first, started))
+    a = asyncio.create_task(synth(text, voice, started))
     waiter = asyncio.create_task(started.wait())
     await asyncio.wait({a, waiter}, timeout=1.8, return_when=asyncio.FIRST_COMPLETED)
     waiter.cancel()
@@ -61,9 +53,7 @@ async def speak(text, lang):
             return await asyncio.wait_for(asyncio.shield(a), 3)
         except Exception:
             pass
-    if first is VOICES[lang][0]:
-        skip_first_until[lang] = time.time() + 1200
-    tasks = {a, asyncio.create_task(synth(text, second, asyncio.Event()))}
+    tasks = {a, asyncio.create_task(synth(text, voice, asyncio.Event()))}
     error = "no audio"
     try:
         while tasks:
@@ -194,9 +184,9 @@ asyncio.run(main())
 }
 
 /// <summary>
-/// Fawzy's voice, always Egyptian: 1) saved audio, 2) the speech key in the vault (Hamsa, ElevenLabs or Azure),
-/// 3) Microsoft Edge voices, 4) Gemini speech when a Gemini key is saved. There is no standard-Arabic fallback on
-/// purpose: the text stays on the screen instead.
+/// Fairouz's voice, always an Egyptian woman: 1) saved audio, 2) the speech key in the vault (Hamsa, ElevenLabs or
+/// Azure), 3) Google's Egyptian voices with the Gemini key, 4) the Edge voice, which the owner finds stiff, so it is
+/// only for when the others fail. There is no standard-Arabic voice on purpose: the text stays on the screen instead.
 /// </summary>
 public sealed partial class FawzyVoiceSynthesizer(
     IAppDbContext db,
@@ -215,7 +205,7 @@ public sealed partial class FawzyVoiceSynthesizer(
         if (string.IsNullOrWhiteSpace(clean))
             return new FawzyAudioResult(false, [], "audio/mpeg", "none", "Empty text");
 
-        var voiceName = isEnglish ? "en-US-AndrewNeural" : "ar-EG-ShakirNeural";
+        var voiceName = isEnglish ? "en-US-AvaNeural" : "ar-EG-SalmaNeural";
         var cacheKey = ComputeCacheKey(voiceName, clean);
 
         if (AudioCache.TryGetValue(cacheKey, out var cachedBytes) && cachedBytes.Length > 200)
@@ -234,51 +224,66 @@ public sealed partial class FawzyVoiceSynthesizer(
             }
         }
 
-        if (await persistentEdgeWorker.SynthesizeAsync(clean, isEnglish, ct) is { } edge)
-        {
-            StoreInCache(cacheKey, edge.Audio);
-            return new FawzyAudioResult(true, edge.Audio, "audio/mpeg", $"edge:{edge.Voice}", null);
-        }
-
         if (await TryGeminiSpeechAsync(clean, isEnglish, ct) is { } gemini)
         {
             StoreInCache(cacheKey, gemini);
             return new FawzyAudioResult(true, gemini, "audio/wav", "gemini-tts", null);
         }
 
+        if (await persistentEdgeWorker.SynthesizeAsync(clean, isEnglish, ct) is { } edge)
+        {
+            return new FawzyAudioResult(true, edge.Audio, "audio/mpeg", $"edge:{edge.Voice}", null);
+        }
+
         return new FawzyAudioResult(false, [], "audio/mpeg", "none", "All TTS engines unavailable");
     }
+
+    // The light model answers in about half the time; each model has its own free quota, so the second is a real spare.
+    private static readonly string[] GeminiVoiceModels = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
+
+    /// <summary>A Google voice recorded as a young woman from Egypt (GET /v1beta/voices?region_code=EG lists the others).</summary>
+    public const string EgyptianVoice = "ar-eg-commercial-9";
 
     private async Task<byte[]?> TryGeminiSpeechAsync(string text, bool isEnglish, CancellationToken ct)
     {
         var cred = await db.IntegrationCredentials.AsNoTracking()
             .FirstOrDefaultAsync(c => c.WorkspaceId == null && c.Provider == CredentialProviders.GeminiFree, ct);
         if (cred is null) return null;
-        try
+
+        var key = protector.Unprotect(cred.CipherText).Trim();
+        var client = httpClientFactory.CreateClient(Ai.FreeLlmClient.HttpClientName);
+        var style = isEnglish
+            ? "calm, friendly woman, executive assistant"
+            : "بنت مصرية بتكلم مديرها في الشغل، عامية قاهرية طبيعية، سريعة وودودة ومبتسمة";
+        foreach (var model in GeminiVoiceModels)
         {
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent");
-            req.Headers.TryAddWithoutValidation("x-goog-api-key", protector.Unprotect(cred.CipherText).Trim());
-            var style = isEnglish ? "calm, friendly executive assistant" : "Egyptian Arabic from Cairo, friendly and quick, talking to his boss";
-            req.Content = JsonContent.Create(new
+            using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            patience.CancelAfter(TimeSpan.FromSeconds(9));
+            try
             {
-                contents = new[] { new { role = "user", parts = new[] { new { text, speech_metadata = new { style } } } } },
-                generationConfig = new { responseModalities = new[] { "AUDIO" }, speechConfig = new { voiceConfig = new { voice = "Charon" } } }
-            });
-            using var resp = await httpClientFactory.CreateClient(Ai.FreeLlmClient.HttpClientName).SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Gemini speech failed ({Status})", (int)resp.StatusCode);
-                return null;
+                using var req = new HttpRequestMessage(HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
+                req.Headers.TryAddWithoutValidation("x-goog-api-key", key);
+                req.Content = JsonContent.Create(new
+                {
+                    contents = new[] { new { role = "user", parts = new[] { new { text, speech_metadata = new { style } } } } },
+                    generationConfig = new { responseModalities = new[] { "AUDIO" }, speechConfig = new { voiceConfig = new { voice = isEnglish ? "Kore" : EgyptianVoice } } }
+                });
+                using var resp = await client.SendAsync(req, patience.Token);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    logger.LogWarning("Gemini speech ({Model}) failed ({Status})", model, (int)resp.StatusCode);
+                    continue;
+                }
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(patience.Token));
+                var data = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("inlineData").GetProperty("data").GetBytesFromBase64();
+                if (data.Length > 200) return data;
             }
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            var data = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("inlineData").GetProperty("data").GetBytesFromBase64();
-            return data.Length > 200 ? data : null;
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning("Gemini speech ({Model}) failed: {Message}", model, ex.Message);
+            }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning("Gemini speech failed: {Message}", ex.Message);
-            return null;
-        }
+        return null;
     }
 
     private async Task<FawzyAudioResult> TryVaultSpeechApiAsync(
@@ -311,8 +316,8 @@ public sealed partial class FawzyVoiceSynthesizer(
             // B) ElevenLabs Free Tier (eleven_flash_v2_5 ~400ms, supports Egyptian Arabic!)
             if (endpoint.Contains("elevenlabs", StringComparison.OrdinalIgnoreCase) || key.StartsWith("sk_", StringComparison.Ordinal))
             {
-                // VoiceId can be placed in EndpointUrl or defaults to Adam multilingual voice
-                var voiceId = endpoint.Contains("/text-to-speech/") ? "" : "pNInz6obpgDQGcFmaJgB";
+                // VoiceId can be placed in EndpointUrl or defaults to Sarah, a multilingual female voice
+                var voiceId = endpoint.Contains("/text-to-speech/") ? "" : "EXAVITQu4vr4xnSDxMaL";
                 var url = endpoint.Contains("/text-to-speech/")
                     ? endpoint
                     : $"https://api.elevenlabs.io/v1/text-to-speech/{voiceId}";
@@ -333,7 +338,7 @@ public sealed partial class FawzyVoiceSynthesizer(
                 }
             }
 
-            // C) Azure AI Speech Free F0 (500K free chars/month — ~400ms ar-EG-ShakirNeural!)
+            // C) Azure AI Speech Free F0 (500K free chars/month — ~400ms ar-EG-SalmaNeural!)
             var region = string.IsNullOrWhiteSpace(endpoint) ? "eastus" : endpoint.ToLowerInvariant();
             var azureUrl = region.StartsWith("http", StringComparison.OrdinalIgnoreCase)
                 ? region
@@ -371,7 +376,10 @@ public sealed partial class FawzyVoiceSynthesizer(
     public static string CleanTextForSpeech(string raw, bool isEnglish = false)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
-        var s = UrlRegex().Replace(raw, " ");
+        // Contacts are on the screen; read aloud they are noise, and they must not reach a speech provider
+        var s = EmailRegex().Replace(raw, isEnglish ? "the email on your screen" : "الإيميل اللي قدامك");
+        s = PhoneRegex().Replace(s, isEnglish ? "the number on your screen" : "الرقم اللي قدامك");
+        s = UrlRegex().Replace(s, " ");
         s = MarkdownNoiseRegex().Replace(s, " ");
         if (!isEnglish)
         {
@@ -391,6 +399,12 @@ public sealed partial class FawzyVoiceSynthesizer(
 
     private static string ComputeCacheKey(string voice, string clean) =>
         Convert.ToHexString(SHA256.HashData(Utf8NoBom.GetBytes($"{voice}|{clean}")));
+
+    [GeneratedRegex(@"[\w.+-]+@[\w-]+(\.[\w-]+)+")]
+    private static partial Regex EmailRegex();
+
+    [GeneratedRegex(@"(?<!\d)\+?\d(?:[ \-]?\d){7,14}(?!\d)")]
+    private static partial Regex PhoneRegex();
 
     [GeneratedRegex(@"https?://\S+", RegexOptions.IgnoreCase)]
     private static partial Regex UrlRegex();

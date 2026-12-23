@@ -17,7 +17,7 @@ export function LiveDot({ connected }: { connected: boolean }) {
 }
 
 export function MicButton({ listening, onToggleMic, className }: Pick<ShellProps, 'listening' | 'onToggleMic'> & { className: string }) {
-  const label = listening ? 'إيقاف الاستماع لفوزي' : 'شغّل «يا فوزي»';
+  const label = listening ? 'إيقاف الاستماع لفيروز' : 'شغّل «يا فيروز»';
   return (
     <button
       type="button"

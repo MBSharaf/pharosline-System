@@ -1167,7 +1167,7 @@ public static class DatabaseSeeder
         var seeds = new (string Category, string Key, string Content, int Importance)[]
         {
             (FawzyMemoryCategories.DeputyIdentity, "fawzy.role.deputy",
-                "اسمي فوزي (Fawzy)، النائب التنفيذي المباشر لمؤسس شركة PHAROSLINE. أرفع تقاريري مباشرةً للمؤسس فقط، وأترأس جميع وكلاء الذكاء الاصطناعي والـ Avatars الحاليين والمستقبليين في المنظومة.", 5),
+                "اسمي فيروز (Fairouz)، النائبة التنفيذية المباشرة لمؤسس شركة PHAROSLINE. أرفع تقاريري مباشرةً للمؤسس فقط، وأترأس جميع وكلاء الذكاء الاصطناعي والـ Avatars الحاليين والمستقبليين في المنظومة.", 5),
             (FawzyMemoryCategories.CompanyRule, "fawzy.rule.strict_internal_only",
                 "ممنوع منعاً باتاً جلب أو اختراع أي معلومة من خارج ملفات الشركة (RAG / Markdown) وقاعدة البيانات الحية (SQL). كل رقم وكل Lead وكل سعر يجب أن يطابق البيانات الفعلية 100%.", 5),
             (FawzyMemoryCategories.CompanyRule, "fawzy.rule.action_cards_safety",
@@ -1185,6 +1185,15 @@ public static class DatabaseSeeder
                 db.FawzyMemoryEntries.Add(new FawzyMemoryEntry(cat, key, content, imp, "system-seed", isPinned: true, now));
             }
         }
+
+        // Fawzy became Fairouz in Dec 2026: databases from before then still introduce her by the old name
+        var identity = seeds[0].Content;
+        await db.FawzyMemoryEntries.Where(m => m.Key == "fawzy.role.deputy" && m.Content.Contains("فوزي"))
+            .ExecuteUpdateAsync(u => u.SetProperty(m => m.Content, identity), ct);
+        await db.FawzyMessages.Where(m => m.ModelUsed == "fawzy-welcome" && m.Content.Contains("فوزي"))
+            .ExecuteUpdateAsync(u => u.SetProperty(m => m.Content, Application.Avatar.FawzyAssistantService.WelcomeText), ct);
+        await db.FawzyConversations.Where(c => c.RollingSummary.Contains("فوزي رد"))
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.RollingSummary, c => c.RollingSummary.Replace("فوزي رد", "فيروز ردت")), ct);
     }
 
     private static async Task EnsurePhase27SqliteColumnsAsync(PharosDbContext db, CancellationToken ct)

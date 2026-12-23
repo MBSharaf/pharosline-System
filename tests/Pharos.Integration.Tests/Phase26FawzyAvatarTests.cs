@@ -6,6 +6,9 @@ using Pharos.Application.Crm;
 using Pharos.Application.Ops;
 using Pharos.Domain.Avatar;
 using Pharos.Domain.Crm;
+using Pharos.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Pharos.Integration.Tests;
@@ -50,15 +53,15 @@ public sealed class Phase26FawzyAvatarTests : IClassFixture<PharosApiFactory>
         // 1. Bootstrap auto-trains on company docs + DB dossiers & loads pre-seeded Deputy memories!
         var boot = await client.GetFromJsonAsync<FawzyBootstrapDto>("/api/fawzy/bootstrap");
         Assert.NotNull(boot);
-        Assert.Equal("فوزي", boot!.DeputyNameAr);
+        Assert.Equal("فيروز", boot!.DeputyNameAr);
         Assert.True(boot.KnowledgeDocsCount >= 3, $"Expected >=3 trained docs, got {boot.KnowledgeDocsCount}");
         Assert.True(boot.KnowledgeChunksCount >= 5);
         Assert.True(boot.MemoryCount >= 5);
-        Assert.Contains("فوزي", boot.SpokenMorningBriefAr);
+        Assert.Contains("فيروز", boot.SpokenMorningBriefAr);
 
-        // 2. Wake-word instant greeting ("يا فوزي") -> responds immediately & waves!
+        // 2. Wake-word instant greeting ("يا فيروز") -> responds immediately & waves!
         var wakeResp = await client.PostAsJsonAsync("/api/fawzy/chat",
-            new FawzyChatRequest(boot.ConversationId, "يا فوزي", "Voice"));
+            new FawzyChatRequest(boot.ConversationId, "يا فيروز", "Voice"));
         Assert.Equal(HttpStatusCode.OK, wakeResp.StatusCode);
         var wakeData = await wakeResp.Content.ReadFromJsonAsync<FawzyChatResponseDto>();
         Assert.Equal("Waving", wakeData!.Mood);
@@ -109,7 +112,7 @@ public sealed class Phase26FawzyAvatarTests : IClassFixture<PharosApiFactory>
 
         // 6. PRD B5 MANDATORY SAFETY GATE: Voice command to enable Kill Switch MUST create Action Card and NOT execute by voice alone!
         var voiceCmdResp = await client.PostAsJsonAsync("/api/fawzy/chat",
-            new FawzyChatRequest(boot.ConversationId, "يا فوزي وقف الإرسال وفعّل زر الطوارئ فوراً", "Voice"));
+            new FawzyChatRequest(boot.ConversationId, "يا فيروز وقفي الإرسال وفعّلي زر الطوارئ فوراً", "Voice"));
         Assert.Equal(HttpStatusCode.OK, voiceCmdResp.StatusCode);
         var voiceCmdData = await voiceCmdResp.Content.ReadFromJsonAsync<FawzyChatResponseDto>();
         Assert.NotNull(voiceCmdData!.CreatedActionCard);
@@ -135,6 +138,33 @@ public sealed class Phase26FawzyAvatarTests : IClassFixture<PharosApiFactory>
         Assert.Equal(HttpStatusCode.OK, enResp.StatusCode);
         var enData = await enResp.Content.ReadFromJsonAsync<FawzyChatResponseDto>();
         Assert.Equal("en", enData!.FawzyReply.Language);
-        Assert.Contains("Fawzy", enData.FawzyReply.Content);
+        Assert.Contains("Fairouz", enData.FawzyReply.Content);
     }
+
+    [Fact]
+    public async Task OldDatabase_IntroducesHerAsFairouz_AfterTheUpgrade()
+    {
+        using var client = await CreateOwnerClientAsync();
+        await client.GetFromJsonAsync<FawzyBootstrapDto>("/api/fawzy/bootstrap");
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PharosDbContext>();
+        await db.FawzyMemoryEntries.Where(m => m.Key == "fawzy.role.deputy").ExecuteUpdateAsync(u => u.SetProperty(m => m.Content, "اسمي فوزي"));
+        await db.FawzyMessages.Where(m => m.ModelUsed == "fawzy-welcome").ExecuteUpdateAsync(u => u.SetProperty(m => m.Content, "أنا فوزي"));
+        await db.FawzyConversations.ExecuteUpdateAsync(u => u.SetProperty(c => c.RollingSummary, "آخر نقاش: فوزي رد من البيانات"));
+
+        await DatabaseSeeder.SeedAsync(db);
+
+        Assert.Contains("فيروز", (await db.FawzyMemoryEntries.AsNoTracking().SingleAsync(m => m.Key == "fawzy.role.deputy")).Content);
+        Assert.Equal(FawzyAssistantService.WelcomeText, (await db.FawzyMessages.AsNoTracking().FirstAsync(m => m.ModelUsed == "fawzy-welcome")).Content);
+        Assert.Equal("آخر نقاش: فيروز ردت من البيانات", (await db.FawzyConversations.AsNoTracking().FirstAsync()).RollingSummary);
+    }
+
+    [Theory]
+    [InlineData("شغّلي الوكلاء", "شغل الوكلاء")]
+    [InlineData("افتحي العروض", "افتح العروض")]
+    [InlineData("هاتي عملاء من القاهرة", "هات عملاء من القاهره")]
+    [InlineData("شغلي بقى كتير", "شغل بقي كتير")]
+    public void CommandsSaidToAWoman_MatchTheSameWords(string said, string matched) =>
+        Assert.Equal(matched, FawzyKnowledgeService.NormalizeCommand(said));
 }

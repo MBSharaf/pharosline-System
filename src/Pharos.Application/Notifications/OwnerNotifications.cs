@@ -77,7 +77,7 @@ public sealed class OwnerDeviceService(IAppDbContext db, ISecretProtector protec
     }
 
     public void SendTest() =>
-        notifier.Notify(new OwnerNotification("فوزي", $"الإشعارات شغالة يا ريس ✅ ({clock.UtcNow.ToOffset(TimeSpan.Zero):HH:mm} UTC)", "/", "test"));
+        notifier.Notify(new OwnerNotification("فيروز", $"الإشعارات شغالة يا ريس ✅ ({clock.UtcNow.ToOffset(TimeSpan.Zero):HH:mm} UTC)", "/", "test"));
 
     private static OwnerDeviceDto Map(OwnerDevice d) => new(d.Id, d.Label, d.CreatedAt, d.LastDeliveredAt);
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

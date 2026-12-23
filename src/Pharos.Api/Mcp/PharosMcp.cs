@@ -134,7 +134,7 @@ public sealed class PharosMcpTools(
         });
     }
 
-    [McpServerTool(Name = "tell_owner"), Description("Send the owner a message through Fawzy, the system's avatar: Fawzy speaks it aloud in the app and it arrives as a phone notification. Write short spoken Egyptian Arabic.")]
+    [McpServerTool(Name = "tell_owner"), Description("Send the owner a message through Fairouz, the system's avatar: Fairouz speaks it aloud in the app and it arrives as a phone notification. Write short spoken Egyptian Arabic.")]
     public async Task<string> TellOwner(
         [Description("The message, as it should be spoken.")] string message,
         [Description("Who is speaking, for example 'Claude Duet' or 'Claude Code'.")] string from = "Claude",
@@ -142,7 +142,7 @@ public sealed class PharosMcpTools(
         CancellationToken ct = default)
     {
         var result = await agent.SendMessageToOwnerAsync(from, message, urgent, ct);
-        return result.IsSuccess ? "Delivered to Fawzy and queued for the phone." : throw new McpException(result.Error!.Message);
+        return result.IsSuccess ? "Delivered to Fairouz and queued for the phone." : throw new McpException(result.Error!.Message);
     }
 
     [McpServerTool(Name = "propose_lead_run"), Description("Propose a new lead search. Nothing runs until the owner approves the card in the app.")]

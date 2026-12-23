@@ -103,7 +103,7 @@ public sealed class GroqWhisperSpeechRecognizer(
         if (groqCred is null)
         {
             return new FawzySttResult(false, "", "ar-EG", "none",
-                "مفتاح GroqFree المجاني مش محفوظ في الخزنة — أضف مفتاح Groq المجاني في الإعدادات والخزنة لتشغيل صوت فوزي الفوري بدون كروم.");
+                "مفتاح GroqFree المجاني مش محفوظ في الخزنة — أضف مفتاح Groq المجاني في الإعدادات والخزنة لتشغيل صوت فيروز الفوري بدون كروم.");
         }
 
         try
@@ -127,17 +127,17 @@ public sealed class GroqWhisperSpeechRecognizer(
             form.Add(new StringContent("json"), "response_format");
             form.Add(new StringContent("0"), "temperature");
 
-            // Strong Egyptian Arabic + PHAROSLINE domain hint so "يا فوزي" & brand names transcribe accurately!
+            // Strong Egyptian Arabic + PHAROSLINE domain hint so "يا فيروز" & brand names transcribe accurately!
             var isEn = languageHint?.StartsWith("en", StringComparison.OrdinalIgnoreCase) == true;
             if (isEn)
             {
                 form.Add(new StringContent("en"), "language");
-                form.Add(new StringContent("Hey Fawzy, PHAROSLINE, SuperMalaab, DentTag, YallaBroker, leads, deals, morning report."), "prompt");
+                form.Add(new StringContent("Hey Fairouz, PHAROSLINE, SuperMalaab, DentTag, YallaBroker, leads, deals, morning report."), "prompt");
             }
             else
             {
                 form.Add(new StringContent("ar"), "language");
-                form.Add(new StringContent("يا فوزي، فوزي انت سامعني، فاروس لاين، سوبر ملعب، دنت تاج، يلا بروكر، عملاء، عروض، تقييم، إيميل، واتساب."), "prompt");
+                form.Add(new StringContent("يا فيروز، فيروز انتي سامعاني، فاروس لاين، سوبر ملعب، دنت تاج، يلا بروكر، عملاء، عروض، تقييم، إيميل، واتساب."), "prompt");
             }
 
             using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/audio/transcriptions");

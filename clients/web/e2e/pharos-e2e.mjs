@@ -364,6 +364,29 @@ async function runAudit() {
     await page.waitForTimeout(900);
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/home-1440.png` });
 
+    // On a phone Fawzy opens over the whole screen, and the chat is one tap further
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(700);
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/home-390.png` });
+    await page.locator('[title^="فيروز —"]').click({ force: true });
+    const stage = page.getByRole('dialog', { name: 'فيروز' });
+    await stage.waitFor();
+    await page.waitForTimeout(900);
+    for (const [width, height] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/fawzy-${width}.png` });
+      const box = await stage.boundingBox();
+      if (Math.round(box.width) !== width || Math.round(box.height) !== height) throw new Error(`Fawzy does not fill a ${width}x${height} phone`);
+      const robot = await stage.getByAltText('فيروز').boundingBox();
+      if (robot.height < height * 0.45) throw new Error(`Fawzy is too small at ${width}x${height}: ${robot.height}px`);
+    }
+    await stage.getByRole('button', { name: 'المحادثة' }).click();
+    await page.getByText('المحادثة والأوامر').waitFor();
+    await stage.waitFor({ state: 'hidden', timeout: 3000 });
+    report.screensChecked.push('فيروز ملء الشاشة');
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     if (consoleErrors.length > 0 || pageErrors.length > 0 || serverErrors.length > 0) {
       throw new Error(
         `Runtime errors detected! console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)} http5xx=${JSON.stringify(serverErrors)}`

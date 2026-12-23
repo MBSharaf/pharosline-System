@@ -196,7 +196,7 @@ export function PhoneAndClaudePanel() {
           <KeyRound className="h-5 w-5 text-[var(--amber-ink)]" /> ربط Claude
         </h2>
         <p className="text-sm leading-7 text-[var(--text-secondary)]">
-          Claude يقدر يقرا الأرقام والعملاء والرسائل، ويكلمك بصوت فوزي، ويقترح عليك. مايقدرش يبعت لعميل أو ينشر أو يغيّر إعدادات، ومابيشوفش أسماء
+          Claude يقدر يقرا الأرقام والعملاء والرسائل، ويكلمك بصوت فيروز، ويقترح عليك. مايقدرش يبعت لعميل أو ينشر أو يغيّر إعدادات، ومابيشوفش أسماء
           الأشخاص ولا أرقامهم.
         </p>
         <div className="flex flex-wrap gap-2.5">

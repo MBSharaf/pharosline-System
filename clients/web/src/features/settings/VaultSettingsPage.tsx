@@ -23,7 +23,7 @@ const PROVIDERS = [
   { key: 'GmailSmtp', label: 'Gmail App Password / SMTP ($0 — لكل مشروع)', requiresWorkspace: true, placeholder: 'pharosline.agency@gmail.com' },
   { key: 'Sellbird', label: 'Sellbird / Harvey Adapter (ethanplusai/sellbird — $0)', requiresWorkspace: false, placeholder: 'مسار تشغيل sellbird المحلي أو الرابط' },
   { key: 'Scriber', label: 'Scriber Adapter ($0)', requiresWorkspace: false, placeholder: 'مسار أو رابط الأداة' },
-  { key: 'SpeechFree', label: 'صوت فوزي السريع (Hamsa مصري <200ms / ElevenLabs Free / Azure F0 — $0)', requiresWorkspace: false, placeholder: 'https://api.tryhamsa.com/v1/realtime/tts أو elevenlabs أو eastus' },
+  { key: 'SpeechFree', label: 'صوت فيروز السريع (Hamsa مصري <200ms / ElevenLabs Free / Azure F0 — $0)', requiresWorkspace: false, placeholder: 'https://api.tryhamsa.com/v1/realtime/tts أو elevenlabs أو eastus' },
   { key: 'ClaudeApi', label: 'Claude API (اختياري)', requiresWorkspace: false, placeholder: '' },
 ];
 

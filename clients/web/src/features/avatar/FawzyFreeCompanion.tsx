@@ -28,6 +28,7 @@ import {
   type FawzyMessageItem,
 } from '../../lib/api';
 import { FawzyCharacterRig, type FawzyMood } from './FawzyCharacterRig';
+import { FawzyStage } from './FawzyStage';
 import { useFawzyVoice } from './useFawzyVoice';
 
 interface FawzyFreeCompanionProps {
@@ -55,7 +56,7 @@ export function FawzyFreeCompanion({
   // === Viewport & Free Floor Walking State (Laptop & Mobile — Strictly LTR coordinates!) ===
   const [vw, setVw] = useState<number>(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
   const isMobile = vw < 768;
-  const fawzyHeight = isMobile ? 96 : 190;
+  const fawzyHeight = isMobile ? 130 : 280;
   const fawzyWidth = Math.round(fawzyHeight * (459 / 560));
 
   // Start standing visibly on the bottom-left floor (well inside viewport on BOTH desktop & mobile!)
@@ -82,6 +83,13 @@ export function FawzyFreeCompanion({
 
   // === Fawzy Executive State ===
   const [consoleOpen, setConsoleOpen] = useState(false);
+  // On a phone Fawzy opens as a full-screen character; the chat and files are one tap further
+  const [stageMode, setStageMode] = useState(true);
+  const stageOpen = consoleOpen && isMobile && stageMode;
+  const openFawzy = useCallback(() => {
+    setStageMode(true);
+    setConsoleOpen(true);
+  }, []);
   const [tab, setTab] = useState<ConsoleTab>('chat');
   const [voiceLang, setVoiceLang] = useState<'ar-EG' | 'en-US'>('ar-EG');
   const [autoSpeakReplies, setAutoSpeakReplies] = useState(true);
@@ -151,7 +159,7 @@ export function FawzyFreeCompanion({
     flashMood('waving', 2200);
   }, [loadBootstrap, flashMood]);
 
-  // Silently pre-warm ONLY the short wake-greeting sentence so "يا فوزي" replies in <20ms without blocking!
+  // Silently pre-warm ONLY the short wake-greeting sentence so "يا فيروز" replies in <20ms without blocking!
   useEffect(() => {
     if (!bootstrap) return;
     api.synthesizeFawzySpeech('أيوة يا ريس أنا معاك!', 'ar-EG').catch(() => {});
@@ -168,13 +176,13 @@ export function FawzyFreeCompanion({
     const onResize = () => {
       const w = window.innerWidth;
       setVw(w);
-      setPosX((cur) => Math.min(Math.max(12, cur), Math.max(12, w - 110)));
+      setPosX((cur) => Math.min(Math.max(12, cur), Math.max(12, w - (w < 768 ? 119 : 242))));
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // === Voice Hook (Always-Listening Wake Word "يا فوزي" + Neural Egyptian Speech) ===
+  // === Voice Hook (Always-Listening Wake Word "يا فيروز" + Neural Egyptian Speech) ===
   const sendToFawzyRef = useRef<(text: string, mode: 'Voice' | 'Text', langOverride?: string) => Promise<void>>(
     async () => {}
   );
@@ -184,7 +192,7 @@ export function FawzyFreeCompanion({
     onWakeDetected: () => {
       setIsWalking(false);
       flashMood('waving', 2200);
-      showBubble('أنا معاك يا ريس! سامعك…', 4000);
+      showBubble('أنا معاك يا ريس! سامعاك…', 4000);
     },
     onUtterance: (transcript, detectedLang) => {
       sendToFawzyRef.current(transcript, 'Voice', detectedLang);
@@ -214,13 +222,14 @@ export function FawzyFreeCompanion({
 
         if (res.createdActionCard) {
           setActionCards((prev) => [res.createdActionCard!, ...prev]);
+          setStageMode(false);
           setConsoleOpen(true);
           setTab('chat');
         }
 
         if (res.newlyLearnedMemories.length > 0) {
           setMemories((prev) => [...res.newlyLearnedMemories, ...prev]);
-          setStatusNotice(`حفظ فوزي ${res.newlyLearnedMemories.length} معلومة جديدة في ذاكرته طويلة الأمد!`);
+          setStatusNotice(`فيروز حفظت ${res.newlyLearnedMemories.length} معلومة جديدة في ذاكرتها!`);
         }
 
         if (res.navigateTarget) {
@@ -249,7 +258,7 @@ export function FawzyFreeCompanion({
           await voice.speak(res.fawzyReply.content, res.fawzyReply.language);
         }
       } catch (err) {
-        const msg = err instanceof ApiError ? err.message : 'تعذر التواصل مع فوزي حالياً.';
+        const msg = err instanceof ApiError ? err.message : 'تعذر التواصل مع فيروز حالياً.';
         setStatusError(msg);
         if (!consoleOpen) showBubble(msg, 5000);
       } finally {
@@ -264,10 +273,10 @@ export function FawzyFreeCompanion({
   // External triggers from Overview executive buttons
   useEffect(() => {
     if (externalOpenSignal > 0) {
-      setConsoleOpen(true);
+      openFawzy();
       flashMood('waving', 1800);
     }
-  }, [externalOpenSignal, flashMood]);
+  }, [externalOpenSignal, flashMood, openFawzy]);
 
   useEffect(() => {
     if (externalSpeakBriefSignal > 0 && bootstrap) {
@@ -299,8 +308,9 @@ export function FawzyFreeCompanion({
         voice.disableAlwaysListening();
       } else {
         voice.enableAlwaysListening(true);
+        if (isMobile) openFawzy();
         flashMood('waving', 1800);
-        showBubble('المايك شغّال يا ريس! قولي «يا فوزي» أو اتكلم عادي بالعربي المصري 🎙️', 5500);
+        showBubble('المايك شغّال يا ريس! قولي «يا فيروز» أو اتكلم عادي بالعربي المصري 🎙️', 5500);
       }
     }
   }, [externalToggleMicSignal]);
@@ -383,17 +393,19 @@ export function FawzyFreeCompanion({
 
   function handlePointerUp(e: React.PointerEvent) {
     if (!dragRef.current.active) return;
-    const wasMoved = dragRef.current.moved;
     dragRef.current.active = false;
     try {
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
       // ignore
     }
-    if (!wasMoved) {
-      setConsoleOpen((v) => !v);
-      flashMood('waving', 1600);
-    }
+  }
+
+  // Opening waits for the click: on touch screens an earlier open would pass this same tap to the button that appears under it
+  function handleBodyClick() {
+    if (dragRef.current.moved) return;
+    openFawzy();
+    flashMood('waving', 1600);
   }
 
   // === Action Card & RAG & Memory Handlers ===
@@ -432,7 +444,7 @@ export function FawzyFreeCompanion({
     setStatusError(null);
     try {
       const res = await api.reindexFawzyKnowledge();
-      setStatusNotice(`تم تدريب فوزي بنجاح على ${res.totalDocuments} ملف (${res.totalChunks} فقرة معرفة) — حُدّث ${res.documentsUpdated} ملف!`);
+      setStatusNotice(`تم تدريب فيروز بنجاح على ${res.totalDocuments} ملف (${res.totalChunks} فقرة معرفة) — حُدّث ${res.documentsUpdated} ملف!`);
       flashMood('celebrating', 2200);
       await Promise.all([loadRagAndMemories(), loadBootstrap()]);
     } catch (err) {
@@ -457,7 +469,7 @@ export function FawzyFreeCompanion({
       setDocFileName('');
       setDocTitle('');
       setDocContent('');
-      setStatusNotice('تم حفظ الملف وتدريب فوزي عليه فوراً بنجاح!');
+      setStatusNotice('تم حفظ الملف وتدريب فيروز عليه فوراً بنجاح!');
       flashMood('celebrating', 2200);
       await Promise.all([loadRagAndMemories(), loadBootstrap()]);
     } catch (err) {
@@ -492,7 +504,7 @@ export function FawzyFreeCompanion({
       });
       setMemKey('');
       setMemContent('');
-      setStatusNotice('تم حفظ المعلومة في ذاكرة فوزي طويلة الأمد!');
+      setStatusNotice('تم حفظ المعلومة في ذاكرة فيروز طويلة الأمد!');
       flashMood('celebrating', 2000);
       await Promise.all([loadRagAndMemories(), loadBootstrap()]);
     } catch (err) {
@@ -520,7 +532,7 @@ export function FawzyFreeCompanion({
   return (
     <>
       {/* 1. FREE-ROAMING GROUND-STANDING FAWZY (dir="ltr" so x:posX is ALWAYS strictly inside the screen!) */}
-      <div dir="ltr" className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
+      {!stageOpen && <div dir="ltr" className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
         <motion.div
           initial={{ x: posX }}
           animate={{ x: posX }}
@@ -541,7 +553,7 @@ export function FawzyFreeCompanion({
                 className="glass-panel-strong mb-1.5 w-60 max-w-[78vw] rounded-2xl px-3 py-2 text-[11px] leading-relaxed shadow-xl sm:w-72"
               >
                 <div className="mb-0.5 flex items-center justify-between text-[10px] font-extrabold text-[var(--ai-ink)]">
-                  <span>فوزي · النائب التنفيذي</span>
+                  <span>فيروز · النائبة التنفيذية</span>
                   <button
                     onClick={() => setSpeechBubble(null)}
                     className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -551,9 +563,9 @@ export function FawzyFreeCompanion({
                 </div>
                 <div className="text-[var(--text-primary)]">
                   {voice.interimTranscript
-                    ? `🎙️ سامعك: "${voice.interimTranscript}"`
+                    ? `🎙️ سامعاك: "${voice.interimTranscript}"`
                     : voice.isSynthesizing
-                      ? '🔊 فوزي بيجهّز الصوت المصري...'
+                      ? '🔊 فيروز بتجهّز صوتها...'
                       : speechBubble}
                 </div>
               </motion.div>
@@ -575,7 +587,7 @@ export function FawzyFreeCompanion({
                     if (voice.alwaysListening) voice.disableAlwaysListening();
                     else voice.enableAlwaysListening(false);
                   }}
-                  title={voice.alwaysListening ? 'إيقاف الاستماع الدائم (يا فوزي)' : 'تفعيل وضع الاستماع الدائم (قولي يا فوزي)'}
+                  title={voice.alwaysListening ? 'إيقاف الاستماع الدائم (يا فيروز)' : 'تفعيل وضع الاستماع الدائم (قولي يا فيروز)'}
                   className={`flex h-6 w-6 items-center justify-center rounded-full transition ${
                     voice.alwaysListening
                       ? 'bg-[var(--ai-cyan)] text-[#0B0A09]'
@@ -603,9 +615,9 @@ export function FawzyFreeCompanion({
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    setConsoleOpen(true);
+                    openFawzy();
                   }}
-                  title="افتح لوحة فوزي (محادثة · RAG · ذاكرة)"
+                  title="افتح لوحة فيروز (محادثة · RAG · ذاكرة)"
                   className="relative flex h-6 w-6 items-center justify-center rounded-full text-white/85 transition hover:bg-white/15"
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
@@ -622,22 +634,53 @@ export function FawzyFreeCompanion({
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
+            onClick={handleBodyClick}
             onDoubleClick={(e) => {
               e.stopPropagation();
               flashMood('celebrating', 1800);
-              showBubble('يا ريس! فوزي تحت أمرك في أي وقت 🎉', 3500);
+              showBubble('يا ريس! فيروز تحت أمرك في أي وقت 🎉', 3500);
             }}
-            title="فوزي — اضغط للتحدث أو اسحبني في أي مكان على الشاشة"
+            title="فيروز — اضغط للتحدث أو اسحبني في أي مكان على الشاشة"
             className="cursor-grab active:cursor-grabbing"
           >
             <FawzyCharacterRig mood={effectiveMood} facing={facing} heightPx={fawzyHeight} />
           </div>
         </motion.div>
-      </div>
+      </div>}
+
+      <AnimatePresence>
+        {stageOpen && (
+          <FawzyStage
+            mood={effectiveMood}
+            listening={voice.alwaysListening}
+            speaking={voice.isSpeaking}
+            caption={
+              voice.interimTranscript ||
+              (thinking
+                ? 'ثانية واحدة، بشوفهالك…'
+                : messages.filter((m) => m.role !== 'Owner').at(-1)?.content ?? 'أيوة يا ريس، أنا معاك!')
+            }
+            error={voice.micError ?? statusError}
+            pendingCount={actionCards.length}
+            onMic={() => {
+              // While he talks, the main button interrupts him
+              if (voice.isSpeaking) voice.stopSpeaking();
+              else if (voice.alwaysListening) voice.disableAlwaysListening();
+              else voice.enableAlwaysListening(true);
+            }}
+            onBrief={() => bootstrap && voice.speak(bootstrap.spokenMorningBriefAr, 'ar-EG')}
+            onChat={() => {
+              setTab('chat');
+              setStageMode(false);
+            }}
+            onClose={() => setConsoleOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* 2. CLAUDE DUET-STYLE FAWZY EXECUTIVE CONSOLE DRAWER */}
       <AnimatePresence>
-        {consoleOpen && (
+        {consoleOpen && !stageOpen && (
           <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm">
             <motion.div
               initial={{ x: '100%' }}
@@ -655,15 +698,15 @@ export function FawzyFreeCompanion({
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-extrabold">فوزي (Fawzy)</h3>
+                        <h3 className="text-base font-extrabold">فيروز (Fairouz)</h3>
                         <span className="rounded-full bg-[var(--ai-cyan)]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[var(--ai-ink)]">
-                          النائب التنفيذي · رئيس الوكلاء
+                          النائبة التنفيذية · رئيسة الوكلاء
                         </span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                         {bootstrap
                           ? `${bootstrap.knowledgeDocsCount} ملف RAG (${bootstrap.knowledgeChunksCount} فقرة) · ${bootstrap.memoryCount} ذاكرة طويلة · SQL مباشر`
-                          : 'جاري تحميل ذاكرة فوزي...'}
+                          : 'جاري تحميل ذاكرة فيروز...'}
                       </p>
                     </div>
                   </div>
@@ -693,9 +736,9 @@ export function FawzyFreeCompanion({
                     <span>
                       {voice.alwaysListening
                         ? voice.isAwake
-                          ? 'فوزي سامعك الآن (مستمر)...'
-                          : 'وضع الاستماع نشط — قول «يا فوزي»'
-                        : 'تفعيل الاستماع الدائم «يا فوزي»'}
+                          ? 'فيروز سامعاك دلوقتي...'
+                          : 'وضع الاستماع نشط — قول «يا فيروز»'
+                        : 'تفعيل الاستماع الدائم «يا فيروز»'}
                     </span>
                   </button>
 
@@ -707,7 +750,7 @@ export function FawzyFreeCompanion({
                     className="flex items-center gap-1.5 rounded-xl bg-[var(--pharos-amber)] px-3 py-1.5 font-extrabold text-[#11100E]"
                   >
                     {voice.isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    <span>{voice.isSpeaking ? 'إيقاف الصوت' : 'التقرير الصباحي بصوت فوزي'}</span>
+                    <span>{voice.isSpeaking ? 'إيقاف الصوت' : 'التقرير الصباحي بصوت فيروز'}</span>
                   </button>
 
                   <button
@@ -819,7 +862,7 @@ export function FawzyFreeCompanion({
                         >
                           <div className="mb-1 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
                             <span className="font-extrabold text-[var(--text-primary)]">
-                              {isOwner ? `أنت (${m.inputMode === 'Voice' ? '🎙️ صوت' : 'كتابة'})` : '🤖 فوزي'}
+                              {isOwner ? `أنت (${m.inputMode === 'Voice' ? '🎙️ صوت' : 'كتابة'})` : '🤖 فيروز'}
                             </span>
                             <div className="flex items-center gap-2">
                               {!isOwner && (
@@ -855,13 +898,13 @@ export function FawzyFreeCompanion({
 
                     {thinking && (
                       <div className="me-6 rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3 text-[11px] font-bold text-[var(--ai-ink)]">
-                        فوزي بيراجع قاعدة البيانات وملفات الشركة (RAG)...
+                        فيروز بتراجع قاعدة البيانات وملفات الشركة (RAG)...
                       </div>
                     )}
 
                     {voice.interimTranscript && (
                       <div className="ms-8 rounded-2xl border border-dashed border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/10 p-2.5 text-[11px] text-[var(--ai-ink)]">
-                        🎙️ سامعك بتقول: «{voice.interimTranscript}»
+                        🎙️ سامعاك بتقول: «{voice.interimTranscript}»
                       </div>
                     )}
                     <div ref={chatEndRef} />
@@ -873,8 +916,8 @@ export function FawzyFreeCompanion({
                       {[
                         'قولي التقرير الصباحي وكم ليد النهاردة',
                         'نكلم مين من الـ Leads دلوقتي؟',
-                        'دورك إيه يا فوزي؟',
-                        'شغّل الوكلاء',
+                        'دورك إيه يا فيروز؟',
+                        'شغّلي الوكلاء',
                       ].map((q) => (
                         <button
                           key={q}
@@ -898,7 +941,7 @@ export function FawzyFreeCompanion({
                       <input
                         value={inputText}
                         onChange={(e) => setInputText(e.target.value)}
-                        placeholder={voiceLang === 'en-US' ? 'Ask Fawzy anything about your leads, files, or projects...' : 'اسأل فوزي بالعربي أو الإنجليزي عن أي عميل أو مشروع أو ملف...'}
+                        placeholder={voiceLang === 'en-US' ? 'Ask Fairouz anything about your leads, files, or projects...' : 'اسأل فيروز بالعربي أو الإنجليزي عن أي عميل أو مشروع أو ملف...'}
                         className="pharos-input flex-1 rounded-xl px-3.5 py-2 text-xs"
                       />
                       <button
@@ -918,9 +961,9 @@ export function FawzyFreeCompanion({
                 <div className="flex-1 space-y-4 overflow-y-auto p-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
                     <div>
-                      <div className="font-extrabold">تدريب فوزي على كل ملفات الشركة (RAG · Markdown · SQL)</div>
+                      <div className="font-extrabold">تدريب فيروز على كل ملفات الشركة (RAG · Markdown · SQL)</div>
                       <div className="text-[11px] text-[var(--text-muted)]">
-                        فوزي لا يجلب أي معلومة من خارج هذه الملفات وقاعدة البيانات.
+                        فيروز مابتجيبش أي معلومة من خارج هذه الملفات وقاعدة البيانات.
                       </div>
                     </div>
                     <button
@@ -929,7 +972,7 @@ export function FawzyFreeCompanion({
                       className="flex items-center gap-1.5 rounded-xl bg-[var(--ai-cyan)] px-3.5 py-2 font-extrabold text-[#0B0A09] disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${busyTab ? 'animate-spin' : ''}`} />
-                      <span>إعادة تدريب فوزي الآن</span>
+                      <span>إعادة تدريب فيروز الآن</span>
                     </button>
                   </div>
 
@@ -941,7 +984,7 @@ export function FawzyFreeCompanion({
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 font-extrabold text-[var(--amber-ink)]">
                         <FileUp className="h-4 w-4" />
-                        <span>أضف ملف شركة جديد (.md / .txt) لتدريب فوزي</span>
+                        <span>أضف ملف شركة جديد (.md / .txt) لتدريب فيروز</span>
                       </span>
                       <label className="glass-pill cursor-pointer rounded-lg px-2.5 py-1 text-[10px] font-bold">
                         اختر ملف من الجهاز
@@ -987,13 +1030,13 @@ export function FawzyFreeCompanion({
                       disabled={busyTab}
                       className="rounded-xl bg-[var(--pharos-amber)] px-4 py-2 font-extrabold text-[#11100E] disabled:opacity-50"
                     >
-                      حفظ وتدريب فوزي فوراً
+                      حفظ وتدريب فيروز فوراً
                     </button>
                   </form>
 
                   {/* Indexed Files List */}
                   <div className="space-y-1.5">
-                    <div className="font-extrabold text-[var(--text-secondary)]">الملفات المدرّب عليها فوزي حالياً ({docs.length})</div>
+                    <div className="font-extrabold text-[var(--text-secondary)]">الملفات المتدربة عليها فيروز حالياً ({docs.length})</div>
                     {docs.map((d) => (
                       <div
                         key={d.id}
@@ -1042,7 +1085,7 @@ export function FawzyFreeCompanion({
                     onSubmit={handleSaveMemory}
                     className="space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5"
                   >
-                    <div className="font-extrabold text-[var(--amber-ink)]">علّم فوزي قاعدة دائمة أو معلومة عن شخصيتك</div>
+                    <div className="font-extrabold text-[var(--amber-ink)]">علّم فيروز قاعدة دائمة أو معلومة عن شخصيتك</div>
                     <div className="grid grid-cols-2 gap-2">
                       <select
                         value={memCategory}

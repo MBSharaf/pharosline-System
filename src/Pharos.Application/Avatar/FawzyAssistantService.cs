@@ -14,7 +14,7 @@ using Pharos.Domain.Pitches;
 namespace Pharos.Application.Avatar;
 
 /// <summary>
-/// Fawzy (فوزي) — Executive Deputy AI Assistant Service.
+/// Fairouz (فيروز) — Executive Deputy AI Assistant Service. She was called Fawzy until Dec 2026; code, tables and routes keep that name.
 /// Full live SQL access to every Lead, Daily Morning Brief, Inbox, Deals & Pitches + strict internal RAG +
 /// persistent long-term memory + Claude Duet-style Action Approval Cards (voice NEVER executes sensitive actions alone).
 /// </summary>
@@ -34,17 +34,18 @@ public sealed class FawzyAssistantService(
 
     public async Task<FawzyBootstrapDto> GetBootstrapAsync(string actor, CancellationToken ct)
     {
-        // Auto-train knowledge base on first launch if empty so Fawzy knows all company files immediately!
+        // Auto-train knowledge base on first launch if empty so she knows all company files immediately!
         var docsCount = await db.FawzyKnowledgeDocuments.AsNoTracking().CountAsync(ct);
-        if (docsCount == 0)
+        if (docsCount == 0 || await HasOldNameCharterAsync(ct))
         {
             await AutoTrainLock.WaitAsync(ct);
             try
             {
                 docsCount = await db.FawzyKnowledgeDocuments.AsNoTracking().CountAsync(ct);
-                if (docsCount == 0)
+                if (docsCount == 0 || await HasOldNameCharterAsync(ct))
                 {
                     await knowledgeService.ReindexAllKnowledgeAsync(actor, ct);
+                    _oldCharterRetrained = true;
                     docsCount = await db.FawzyKnowledgeDocuments.AsNoTracking().CountAsync(ct);
                 }
             }
@@ -80,8 +81,8 @@ public sealed class FawzyAssistantService(
 
         return new FawzyBootstrapDto(
             ConversationId: conv.Id,
-            DeputyNameAr: "فوزي",
-            DeputyNameEn: "Fawzy",
+            DeputyNameAr: "فيروز",
+            DeputyNameEn: "Fairouz",
             RollingSummary: conv.RollingSummary,
             MemoryCount: memoryCount,
             KnowledgeDocsCount: docsCount,
@@ -97,7 +98,7 @@ public sealed class FawzyAssistantService(
     {
         var rawText = (req.Message ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(rawText))
-            return Result<FawzyChatResponseDto>.Failure("EMPTY_MESSAGE", "اكتب أو قول رسالتك لفوزي الأول.");
+            return Result<FawzyChatResponseDto>.Failure("EMPTY_MESSAGE", "اكتب أو قول رسالتك لفيروز الأول.");
 
         var now = clock.UtcNow;
         var conv = req.ConversationId.HasValue
@@ -110,12 +111,12 @@ public sealed class FawzyAssistantService(
         var ownerMsg = new FawzyMessage(conv.Id, "Owner", lang, inputMode, rawText, "[]", "owner");
         db.FawzyMessages.Add(ownerMsg);
 
-        // 1. Instant Wake-Word Greeting Check ("يا فوزي" / "فوزي" / "Hey Fawzy")
+        // 1. Instant Wake-Word Greeting Check ("يا فيروز" / "فيروز" / "Hey Fairouz")
         if (IsPureWakeGreeting(rawText))
         {
             var greetText = lang == "en"
-                ? "I'm right here, boss! Fawzy reporting for duty — what do you want to check right now?"
-                : "أيوة يا ريس أنا معاك! فوزي صاحي وسامعك، قولّي عايزني أعملك إيه دلوقتي؟";
+                ? "I'm right here, boss! Fairouz reporting for duty — what do you want to check right now?"
+                : "أيوة يا ريس أنا معاك! فيروز صاحية وسامعاك، قولّي عايزني أعملك إيه دلوقتي؟";
 
             var greetMsg = new FawzyMessage(conv.Id, "Fawzy", lang, "Text", greetText, """["Fawzy Wake Response"]""", "fawzy-wake-instant");
             db.FawzyMessages.Add(greetMsg);
@@ -228,7 +229,7 @@ public sealed class FawzyAssistantService(
         // Keep persistent rolling long-term conversation summary refreshed every 8 messages!
         if (conv.MessageCount % 8 == 0 || string.IsNullOrWhiteSpace(conv.RollingSummary))
         {
-            var summaryClip = $"آخر نقاش ({CairoTime.DateKey(now)}): المؤسس سأل عن «{Truncate(rawText, 90)}» — فوزي رد من البيانات الحية ({leadDossiers.Count} عميل، {liveMetrics.NewLeadsTodayTotal} النهاردة).";
+            var summaryClip = $"آخر نقاش ({CairoTime.DateKey(now)}): المؤسس سأل عن «{Truncate(rawText, 90)}» — فيروز ردت من البيانات الحية ({leadDossiers.Count} عميل، {liveMetrics.NewLeadsTodayTotal} النهاردة).";
             conv.UpdateRollingSummary(string.IsNullOrWhiteSpace(conv.RollingSummary)
                 ? summaryClip
                 : Truncate($"{conv.RollingSummary}\n{summaryClip}", 1400), now);
@@ -302,7 +303,7 @@ public sealed class FawzyAssistantService(
                 case FawzyActionTypes.ReindexKnowledge:
                 {
                     var trained = await knowledgeService.ReindexAllKnowledgeAsync(actor, ct);
-                    resultAr = $"تم تدريب فوزي على {trained.TotalDocuments} ملف ({trained.TotalChunks} فقرة معرفة) بنجاح!";
+                    resultAr = $"تم تدريب فيروز على {trained.TotalDocuments} ملف ({trained.TotalChunks} فقرة معرفة) بنجاح!";
                     break;
                 }
                 case FawzyActionTypes.ApprovePitch:
@@ -534,20 +535,29 @@ public sealed class FawzyAssistantService(
             p.Versions.OrderByDescending(v => v.Version).FirstOrDefault()?.Subject ?? "")).ToList();
     }
 
+    private static bool _oldCharterRetrained;
+
+    /// <summary>The indexed copy of her charter predates her new name, so the files need one more training run (one try per start).</summary>
+    private async Task<bool> HasOldNameCharterAsync(CancellationToken ct) => !_oldCharterRetrained &&
+        await db.FawzyKnowledgeDocuments.AsNoTracking().AnyAsync(d => d.FileName.Contains("fawzy-executive-charter") && d.RawContent.Contains("فوزي"), ct);
+
+    public const string WelcomeText =
+        "أهلاً يا ريس! أنا «فيروز»، النائبة التنفيذية بتاعتك ورئيسة فريق وكلاء PHAROSLINE. قولي «يا فيروز» في أي وقت وأنا معاك فوراً بتقاريرك الحقيقية وتفاصيل كل عميل في كل المشاريع!";
+
     private async Task<FawzyConversation> GetOrCreateActiveConversationAsync(CancellationToken ct)
     {
         var conv = await db.FawzyConversations.OrderByDescending(c => c.LastActiveAt).FirstOrDefaultAsync(ct);
         if (conv is not null) return conv;
 
         var now = clock.UtcNow;
-        conv = new FawzyConversation("المحادثة التنفيذية المستمرة مع فوزي", now);
+        conv = new FawzyConversation("المحادثة التنفيذية المستمرة مع فيروز", now);
         db.FawzyConversations.Add(conv);
         db.FawzyMessages.Add(new FawzyMessage(
             conv.Id,
             "Fawzy",
             "ar-EG",
             "Text",
-            "أهلاً يا ريس! أنا «فوزي»، النائب التنفيذي بتاعك ورئيس فريق وكلاء PHAROSLINE. قولي «يا فوزي» في أي وقت وأنا معاك فوراً بتقاريرك الحقيقية وتفاصيل كل عميل في المشاريع التلاتة!",
+            WelcomeText,
             """["knowledge/fawzy-executive-charter.md"]""",
             "fawzy-welcome"));
         conv.Touch(now, 1);
@@ -560,12 +570,12 @@ public sealed class FawzyAssistantService(
         var wsSummary = string.Join("، و", m.ByWorkspace.Select(w =>
             $"{w.NameAr} جاب {w.NewLeadsToday} النهاردة من إجمالي {w.TotalLeads}"));
 
-        return $"صباح الفل يا ريس! أنا فوزي وجايبلك ملخص النهاردة على طول. " +
+        return $"صباح الفل يا ريس! أنا فيروز وجايبالك ملخص النهاردة على طول. " +
                $"النهاردة جبنا {m.NewLeadsTodayTotal} عملاء جداد: {wsSummary}. " +
                $"بعتنا {m.EmailsSentTodayTotal} إيميل و{m.AssistedTouchesTodayTotal} رسالة واتساب ومكالمات. " +
                $"في صندوق الرسائل فيه {m.UnreadInboxTotal} رسالة جديدة، منهم {m.HotRepliesTotal} فرصة سخنة مستنية ردك، " +
                $"وعندك {m.PendingOwnerDecisionsTotal} عملاء مستنيين قرارك، و{m.ApprovedPitchesTotal} عرض جاهز يتبعت، و{m.OpenDealsTotal} صفقة شغالة. " +
-               $"ناديني بـ يا فوزي في أي وقت وقولّي عايز نبدأ بإيه!";
+               $"ناديني بـ يا فيروز في أي وقت وقولّي عايز نبدأ بإيه!";
     }
 
     public static string DetectLanguage(string text, string? preferred)
@@ -579,13 +589,13 @@ public sealed class FawzyAssistantService(
     private static bool IsPureWakeGreeting(string text)
     {
         var norm = FawzyKnowledgeService.NormalizeText(text).Trim('!', '؟', '?', '.', ',', '،', ' ');
-        return norm is "يا فوزي" or "فوزي" or "اهلا يا فوزي" or "ازيك يا فوزي" or "السلام عليكم يا فوزي"
-            or "hey fawzy" or "hi fawzy" or "fawzy" or "hello fawzy";
+        return norm is "يا فيروز" or "فيروز" or "اهلا يا فيروز" or "ازيك يا فيروز" or "السلام عليكم يا فيروز"
+            or "hey fairouz" or "hi fairouz" or "fairouz" or "hello fairouz";
     }
 
     private static FawzyLearnedMemorySuggestion? TryExtractDirectOwnerMemory(string text)
     {
-        var norm = FawzyKnowledgeService.NormalizeText(text);
+        var norm = FawzyKnowledgeService.NormalizeCommand(text);
         var triggers = new[] { "احفظ عندك", "افتكر ان", "خلي بالك ان", "اعرف عني", "remember that", "save this rule" };
         if (!triggers.Any(t => norm.Contains(t, StringComparison.Ordinal))) return null;
 
@@ -598,7 +608,7 @@ public sealed class FawzyAssistantService(
         IReadOnlyList<FawzyPitchSnapshot> pendingPitches,
         bool globalPaused)
     {
-        var norm = FawzyKnowledgeService.NormalizeText(text);
+        var norm = FawzyKnowledgeService.NormalizeCommand(text);
         var wsHint = FawzyKnowledgeService.DetectWorkspaceSlugHint(norm);
 
         if (ContainsAny(norm, "شغل الوكلاء", "شغل الوكيل", "هات عملاء", "جيب عملاء", "ابدا البحث", "run leads", "start pipeline"))
@@ -638,8 +648,8 @@ public sealed class FawzyAssistantService(
         {
             return new FawzySuggestedAction(
                 FawzyActionTypes.ReindexKnowledge,
-                "إعادة تدريب فوزي على كل ملفات الشركة (RAG)",
-                "فحص وإعادة فهرسة كل ملفات Markdown وبيانات المشاريع والأسعار لتحديث ذاكرة فوزي.",
+                "إعادة تدريب فيروز على كل ملفات الشركة (RAG)",
+                "فحص وإعادة فهرسة كل ملفات Markdown وبيانات المشاريع والأسعار لتحديث ذاكرة فيروز.",
                 null,
                 "{}");
         }
@@ -659,7 +669,7 @@ public sealed class FawzyAssistantService(
 
     private static string? DetectSafeNavigationTarget(string text)
     {
-        var norm = FawzyKnowledgeService.NormalizeText(text);
+        var norm = FawzyKnowledgeService.NormalizeCommand(text);
         if (ContainsAny(norm, "افتح صندوق الرسائل", "وريني الردود", "open inbox")) return "inbox";
         if (ContainsAny(norm, "افتح العروض", "وريني العروض", "open pitches")) return "pitches";
         if (ContainsAny(norm, "افتح الوكلاء", "افتح خط الوكلاء", "open pipeline")) return "pipeline";
