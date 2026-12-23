@@ -125,14 +125,18 @@ async function main() {
   try {
     await waitForHealth();
 
-    const exitCode = await new Promise((resolve) => {
-      const runner = spawn(process.execPath, [path.join(__dirname, 'pharos-e2e.mjs')], {
-        cwd: WEB_DIR,
-        env: { ...process.env, BASE_URL: `http://127.0.0.1:${WEB_PORT}` },
-        stdio: 'inherit',
+    // E2E_ONLY=call-e2e.mjs runs one of them
+    let exitCode = 0;
+    for (const script of process.env.E2E_ONLY ? [process.env.E2E_ONLY] : ['pharos-e2e.mjs', 'call-e2e.mjs']) {
+      exitCode ||= await new Promise((resolve) => {
+        const runner = spawn(process.execPath, [path.join(__dirname, script)], {
+          cwd: WEB_DIR,
+          env: { ...process.env, BASE_URL: `http://127.0.0.1:${WEB_PORT}` },
+          stdio: 'inherit',
+        });
+        runner.on('exit', (code) => resolve(code ?? 1));
       });
-      runner.on('exit', (code) => resolve(code ?? 1));
-    });
+    }
 
     if (exitCode !== 0) {
       if (apiStderr) console.error('API STDERR:', apiStderr.slice(-1500));

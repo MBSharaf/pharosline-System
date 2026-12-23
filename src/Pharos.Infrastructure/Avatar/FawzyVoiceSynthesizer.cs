@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Pharos.Application.Avatar;
 using Pharos.Application.Common;
+using Pharos.Domain.Common;
 using Pharos.Domain.Integrations;
 
 namespace Pharos.Infrastructure.Avatar;
@@ -377,8 +378,7 @@ public sealed partial class FawzyVoiceSynthesizer(
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
         // Contacts are on the screen; read aloud they are noise, and they must not reach a speech provider
-        var s = EmailRegex().Replace(raw, isEnglish ? "the email on your screen" : "الإيميل اللي قدامك");
-        s = PhoneRegex().Replace(s, isEnglish ? "the number on your screen" : "الرقم اللي قدامك");
+        var s = ContactMask.Hide(raw, isEnglish);
         s = UrlRegex().Replace(s, " ");
         s = MarkdownNoiseRegex().Replace(s, " ");
         if (!isEnglish)
@@ -399,12 +399,6 @@ public sealed partial class FawzyVoiceSynthesizer(
 
     private static string ComputeCacheKey(string voice, string clean) =>
         Convert.ToHexString(SHA256.HashData(Utf8NoBom.GetBytes($"{voice}|{clean}")));
-
-    [GeneratedRegex(@"[\w.+-]+@[\w-]+(\.[\w-]+)+")]
-    private static partial Regex EmailRegex();
-
-    [GeneratedRegex(@"(?<!\d)\+?\d(?:[ \-]?\d){7,14}(?!\d)")]
-    private static partial Regex PhoneRegex();
 
     [GeneratedRegex(@"https?://\S+", RegexOptions.IgnoreCase)]
     private static partial Regex UrlRegex();

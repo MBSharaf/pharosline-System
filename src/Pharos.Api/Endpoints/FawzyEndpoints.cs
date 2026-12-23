@@ -30,6 +30,20 @@ public static class FawzyEndpoints
             return res.IsSuccess ? Results.Ok(res.Value) : Results.NotFound(res.Error);
         });
 
+        // Live call: the browser gets a one-use pass, her lookups come back here, and the transcript is kept
+        group.MapPost("/call/start", async (StartCallRequest req, ClaimsPrincipal user, FairouzCallService svc, CancellationToken ct) =>
+        {
+            var res = await svc.StartAsync(user.Identity?.Name ?? "owner", req, ct);
+            return res.IsSuccess ? Results.Ok(res.Value) : Results.UnprocessableEntity(res.Error);
+        });
+        group.MapPost("/call/tool", async (CallToolRequest req, ClaimsPrincipal user, FairouzCallService svc, CancellationToken ct) =>
+        {
+            var res = await svc.RunToolAsync(user.Identity?.Name ?? "owner", req, ct);
+            return res.IsSuccess ? Results.Ok(res.Value) : Results.BadRequest(res.Error);
+        });
+        group.MapPost("/call/turn", async (CallTurnRequest req, FairouzCallService svc, CancellationToken ct) =>
+            Results.Ok(await svc.SaveTurnAsync(req, ct)));
+
         // Long-Term Memories
         group.MapGet("/memories", async (FawzyAssistantService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListMemoriesAsync(ct)));

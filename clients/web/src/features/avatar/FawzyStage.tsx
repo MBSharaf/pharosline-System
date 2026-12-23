@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { FileText, MessageSquare, Mic, Square, X } from 'lucide-react';
+import { FileText, MessageSquare, Phone, PhoneOff, X } from 'lucide-react';
 import { FawzyCharacterRig, type FawzyMood } from './FawzyCharacterRig';
 
 interface FawzyStageProps {
   mood: FawzyMood;
-  listening: boolean;
-  speaking: boolean;
+  callStatus: 'idle' | 'connecting' | 'live' | 'reconnecting';
   caption: string;
   error: string | null;
   pendingCount: number;
-  onMic: () => void;
+  onCall: () => void;
   onBrief: () => void;
   onChat: () => void;
   onClose: () => void;
 }
 
-/** Fawzy on a phone: he takes the whole screen, with one large button to talk to him. */
-export function FawzyStage({ mood, listening, speaking, caption, error, pendingCount, onMic, onBrief, onChat, onClose }: FawzyStageProps) {
+/** Fairouz on a phone: she takes the whole screen, with one large button to call her. */
+export function FawzyStage({ mood, callStatus, caption, error, pendingCount, onCall, onBrief, onChat, onClose }: FawzyStageProps) {
   const floorRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
 
@@ -33,8 +32,8 @@ export function FawzyStage({ mood, listening, speaking, caption, error, pendingC
     return () => observer.disconnect();
   }, []);
 
-  const micLabel = speaking ? 'وقّف كلام فيروز' : listening ? 'اقفل المايك' : 'اتكلم مع فيروز';
-  const MicIcon = speaking ? Square : Mic;
+  const inCall = callStatus !== 'idle';
+  const status = { idle: '', connecting: 'بتتصل…', live: 'في مكالمة معاك', reconnecting: 'بترجع المكالمة…' }[callStatus];
 
   return (
     <motion.div
@@ -51,7 +50,10 @@ export function FawzyStage({ mood, listening, speaking, caption, error, pendingC
         <button onClick={onClose} aria-label="اقفل" className="glass-pill flex h-11 w-11 items-center justify-center rounded-full">
           <X className="h-5 w-5" />
         </button>
-        <span className="text-base font-extrabold">فيروز</span>
+        <span className="text-center">
+          <span className="block text-base font-extrabold">فيروز</span>
+          <span role="status" className="block min-h-4 text-[11px] text-[var(--text-secondary)]">{status}</span>
+        </span>
         <span className="w-11" />
       </div>
 
@@ -75,13 +77,13 @@ export function FawzyStage({ mood, listening, speaking, caption, error, pendingC
           <FileText className="h-5 w-5" />
         </button>
         <button
-          onClick={onMic}
-          aria-label={micLabel}
+          onClick={onCall}
+          aria-label={inCall ? 'اقفل المكالمة' : 'اتصل بفيروز'}
           className={`flex h-19 w-19 items-center justify-center rounded-full shadow-xl transition active:scale-95 ${
-            listening && !speaking ? 'bg-[var(--ai-cyan)] text-[#0B0A09]' : 'bg-[var(--pharos-amber)] text-[#11100E]'
+            inCall ? 'bg-red-500 text-white' : 'bg-emerald-500 text-[#0B0A09]'
           }`}
         >
-          <MicIcon className="h-8 w-8" />
+          {inCall ? <PhoneOff className="h-8 w-8" /> : <Phone className="h-8 w-8" />}
         </button>
         <button onClick={onChat} aria-label="المحادثة" className="glass-pill relative flex h-13 w-13 items-center justify-center rounded-full">
           <MessageSquare className="h-5 w-5" />

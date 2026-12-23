@@ -187,6 +187,8 @@ public static class DependencyInjection
         services.AddScoped<IFawzySpeechRecognizer, GroqWhisperSpeechRecognizer>();
         services.AddScoped<FawzyKnowledgeService>();
         services.AddScoped<FawzyAssistantService>();
+        services.AddScoped<ILiveCallGateway, GeminiLiveCallGateway>();
+        services.AddScoped<FairouzCallService>();
 
         // Phase 2.7 Social Media Connections (Composio Workspace-Isolated OAuth, Health/Expiry & Meta 24h Inbox)
         services.AddScoped<IComposioSocialClient, ComposioSocialClient>();

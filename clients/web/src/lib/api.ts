@@ -1805,6 +1805,13 @@ export const api = {
     }),
   deleteFawzyKnowledge: (id: string) =>
     request<{ deleted: boolean }>(`/api/fawzy/knowledge/${id}`, { method: 'DELETE' }),
+  /** A one-use pass for a live call; the voice key stays on the server. */
+  startCall: (resumeHandle: string | null) =>
+    request<{ url: string; model: string; expiresAt: string }>('/api/fawzy/call/start', { method: 'POST', body: JSON.stringify({ resumeHandle }) }),
+  runCallTool: (name: string, args: Record<string, unknown>) =>
+    request<{ result: unknown; actionCard: FawzyActionCardItem | null }>('/api/fawzy/call/tool', { method: 'POST', body: JSON.stringify({ name, args }) }),
+  saveCallTurn: (ownerText: string, replyText: string) =>
+    request<FawzyMessageItem[]>('/api/fawzy/call/turn', { method: 'POST', body: JSON.stringify({ ownerText, replyText }), keepalive: true }),
   synthesizeFawzySpeech: async (text: string, language: string): Promise<Blob | null> => {
     try {
       const resp = await fetch('/api/fawzy/tts', {

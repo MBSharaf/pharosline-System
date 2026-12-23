@@ -256,6 +256,34 @@ public sealed class FawzyAssistantService(
             mood));
     }
 
+    /// <summary>Puts an approval card on the screen for a request made in a call. Nothing runs until the owner confirms it.</summary>
+    internal async Task<FawzyActionCardDto?> ProposeActionAsync(string action, string? workspaceSlug, CancellationToken ct)
+    {
+        // The same wording rules as the chat decide the card, so both make exactly the same cards
+        var wording = action switch
+        {
+            "run_leads" => "شغل الوكلاء",
+            "generate_pitches" => "جهز العروض",
+            "pause_sending" => "وقف الارسال",
+            "resume_sending" => "الغ زر الطوارئ",
+            "approve_pitch" => "اعتمد العرض",
+            _ => null
+        };
+        if (wording is null) return null;
+        var suggested = DetectDeterministicActionCard($"{wording} {workspaceSlug}", await BuildPendingPitchesAsync(ct), await workspaceService.IsGlobalKillSwitchActiveAsync(ct));
+        if (suggested is null) return null;
+
+        var waiting = await db.FawzyActionCards.FirstOrDefaultAsync(c => c.Status == FawzyActionStatuses.Pending
+            && c.ActionType == suggested.ActionType && c.WorkspaceSlug == suggested.WorkspaceSlug && c.PayloadJson == suggested.PayloadJson, ct);
+        if (waiting is not null) return MapCard(waiting);
+
+        var conv = await GetOrCreateActiveConversationAsync(ct);
+        var card = new FawzyActionCard(conv.Id, suggested.ActionType, suggested.TitleAr, suggested.DescriptionAr, suggested.WorkspaceSlug, suggested.PayloadJson);
+        db.FawzyActionCards.Add(card);
+        await db.SaveChangesAsync(ct);
+        return MapCard(card);
+    }
+
     public async Task<Result<FawzyActionCardDto>> ConfirmActionCardAsync(string actor, Guid cardId, CancellationToken ct)
     {
         var card = await db.FawzyActionCards.FirstOrDefaultAsync(c => c.Id == cardId, ct);
@@ -408,7 +436,7 @@ public sealed class FawzyAssistantService(
 
     // === Deep Live SQL Lead Intelligence ===
 
-    private async Task<List<FawzyLeadFullDossier>> BuildAllLeadDossiersAsync(string query, CancellationToken ct)
+    internal async Task<List<FawzyLeadFullDossier>> BuildAllLeadDossiersAsync(string query, CancellationToken ct)
     {
         var workspaces = await db.Workspaces.AsNoTracking().ToDictionaryAsync(w => w.Id, ct);
         var leads = await db.Leads.IgnoreQueryFilters().AsNoTracking()
@@ -494,7 +522,7 @@ public sealed class FawzyAssistantService(
             .ToList();
     }
 
-    private async Task<List<FawzyInboxItemSnapshot>> BuildInboxHighlightsAsync(CancellationToken ct)
+    internal async Task<List<FawzyInboxItemSnapshot>> BuildInboxHighlightsAsync(CancellationToken ct)
     {
         var workspaces = await db.Workspaces.AsNoTracking().ToDictionaryAsync(w => w.Id, ct);
         var convs = await db.Conversations.IgnoreQueryFilters().AsNoTracking()
@@ -544,7 +572,7 @@ public sealed class FawzyAssistantService(
     public const string WelcomeText =
         "أهلاً يا ريس! أنا «فيروز»، النائبة التنفيذية بتاعتك ورئيسة فريق وكلاء PHAROSLINE. قولي «يا فيروز» في أي وقت وأنا معاك فوراً بتقاريرك الحقيقية وتفاصيل كل عميل في كل المشاريع!";
 
-    private async Task<FawzyConversation> GetOrCreateActiveConversationAsync(CancellationToken ct)
+    internal async Task<FawzyConversation> GetOrCreateActiveConversationAsync(CancellationToken ct)
     {
         var conv = await db.FawzyConversations.OrderByDescending(c => c.LastActiveAt).FirstOrDefaultAsync(ct);
         if (conv is not null) return conv;
@@ -689,7 +717,7 @@ public sealed class FawzyAssistantService(
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 
-    private static FawzyMessageDto MapMessage(FawzyMessage m) => new(
+    internal static FawzyMessageDto MapMessage(FawzyMessage m) => new(
         m.Id, m.Role, m.Language, m.InputMode, m.Content,
         SafeDeserializeStringList(m.CitedSourcesJson), m.ModelUsed, m.CreatedAt);
 

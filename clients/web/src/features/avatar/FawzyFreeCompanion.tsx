@@ -8,6 +8,8 @@ import {
   MessageSquare,
   Mic,
   MicOff,
+  Phone,
+  PhoneOff,
   Play,
   RefreshCw,
   Send,
@@ -29,6 +31,7 @@ import {
 } from '../../lib/api';
 import { FawzyCharacterRig, type FawzyMood } from './FawzyCharacterRig';
 import { FawzyStage } from './FawzyStage';
+import { useFairouzCall } from './useFairouzCall';
 import { useFawzyVoice } from './useFawzyVoice';
 
 interface FawzyFreeCompanionProps {
@@ -199,6 +202,31 @@ export function FawzyFreeCompanion({
     },
   });
 
+  const call = useFairouzCall({
+    onNavigate: (screen) => {
+      setConsoleOpen(false); // the screen he asked for must not be behind her; the call goes on
+      onNavigateView(screen);
+    },
+    onActionCard: (card) => {
+      setActionCards((prev) => (prev.some((c) => c.id === card.id) ? prev : [card, ...prev]));
+      setTab('chat');
+      setStageMode(false);
+      setConsoleOpen(true);
+    },
+    onTurnSaved: (saved) => setMessages((prev) => [...prev, ...saved]),
+  });
+
+  const toggleCall = useCallback(async () => {
+    if (call.active) {
+      call.hangUp();
+      return;
+    }
+    voice.stopSpeaking();
+    voice.disableAlwaysListening();
+    // No key or no free minutes left: she still listens and answers, one turn at a time
+    if (!(await call.start())) voice.enableAlwaysListening(true);
+  }, [call, voice]);
+
   const sendToFawzy = useCallback(
     async (text: string, mode: 'Voice' | 'Text', langOverride?: string) => {
       const trimmed = text.trim();
@@ -279,7 +307,7 @@ export function FawzyFreeCompanion({
   }, [externalOpenSignal, flashMood, openFawzy]);
 
   useEffect(() => {
-    if (externalSpeakBriefSignal > 0 && bootstrap) {
+    if (externalSpeakBriefSignal > 0 && bootstrap && !call.active) {
       flashMood('waving', 1800);
       showBubble(bootstrap.spokenMorningBriefAr.slice(0, 165) + '…', 14000);
       voice.speak(bootstrap.spokenMorningBriefAr, 'ar-EG');
@@ -290,7 +318,7 @@ export function FawzyFreeCompanion({
     if (!agentMessage) return;
     flashMood('waving', 1800);
     showBubble(agentMessage.text, 14000);
-    voice.speak(agentMessage.text, 'ar-EG');
+    if (!call.active) voice.speak(agentMessage.text, 'ar-EG');
     // Bring the saved message into the open chat as well; the spoken copy is enough if this fails
     const refreshChat = async () => {
       try {
@@ -304,27 +332,21 @@ export function FawzyFreeCompanion({
 
   useEffect(() => {
     if (externalToggleMicSignal > 0) {
-      if (voice.alwaysListening) {
-        voice.disableAlwaysListening();
-      } else {
-        voice.enableAlwaysListening(true);
-        if (isMobile) openFawzy();
-        flashMood('waving', 1800);
-        showBubble('المايك شغّال يا ريس! قولي «يا فيروز» أو اتكلم عادي بالعربي المصري 🎙️', 5500);
-      }
+      if (!call.active && isMobile) openFawzy();
+      void toggleCall();
     }
   }, [externalToggleMicSignal]);
 
   // Bubble voice status up to Topbar & Overview Command Card
   useEffect(() => {
     onVoiceStateChange?.({
-      alwaysListening: voice.alwaysListening,
-      micActive: voice.micActive,
-      isAwake: voice.isAwake,
-      isSpeaking: voice.isSpeaking,
+      alwaysListening: voice.alwaysListening || call.active,
+      micActive: voice.micActive || call.active,
+      isAwake: voice.isAwake || call.active,
+      isSpeaking: voice.isSpeaking || call.speaking,
       interim: voice.interimTranscript,
     });
-  }, [voice.alwaysListening, voice.micActive, voice.isAwake, voice.isSpeaking, voice.interimTranscript, onVoiceStateChange]);
+  }, [voice.alwaysListening, voice.micActive, voice.isAwake, voice.isSpeaking, voice.interimTranscript, call.active, call.speaking, onVoiceStateChange]);
 
   // Auto-scroll chat history
   useEffect(() => {
@@ -343,7 +365,7 @@ export function FawzyFreeCompanion({
   // === Autonomous Free Floor Roaming (Laptop & Mobile) ===
   useEffect(() => {
     const patrol = window.setInterval(() => {
-      if (consoleOpen || thinking || voice.isSpeaking || voice.isAwake || dragRef.current.active || hovered) {
+      if (consoleOpen || thinking || call.active || voice.isSpeaking || voice.isAwake || dragRef.current.active || hovered) {
         return;
       }
 
@@ -372,7 +394,7 @@ export function FawzyFreeCompanion({
 
     // The walk-end timer must survive this cleanup: starting a walk changes posX, which re-runs the effect
     return () => window.clearInterval(patrol);
-  }, [consoleOpen, thinking, voice.isSpeaking, voice.isAwake, hovered, vw, fawzyWidth, posX, isMobile, flashMood]);
+  }, [consoleOpen, thinking, call.active, voice.isSpeaking, voice.isAwake, hovered, vw, fawzyWidth, posX, isMobile, flashMood]);
 
   // === Dragging along the floor ===
   function handlePointerDown(e: React.PointerEvent) {
@@ -515,13 +537,13 @@ export function FawzyFreeCompanion({
   }
 
   // Derive live visual mood for Fawzy's articulated body
-  const effectiveMood: FawzyMood = thinking
+  const effectiveMood: FawzyMood = thinking || call.thinking || call.status === 'connecting'
     ? 'thinking'
-    : voice.isSpeaking
+    : voice.isSpeaking || call.speaking
       ? 'speaking'
       : transientMood
         ? transientMood
-        : voice.isAwake
+        : voice.isAwake || call.active
           ? 'listening'
           : isWalking
             ? 'walking'
@@ -544,7 +566,7 @@ export function FawzyFreeCompanion({
         >
           {/* Floating Speech Bubble ONLY when actively speaking / listening while minimized */}
           <AnimatePresence>
-            {!consoleOpen && (speechBubble || voice.interimTranscript || voice.isSynthesizing) && (
+            {!consoleOpen && (call.active || speechBubble || voice.interimTranscript || voice.isSynthesizing) && (
               <motion.div
                 dir="rtl"
                 initial={{ opacity: 0, y: 8, scale: 0.94 }}
@@ -562,7 +584,9 @@ export function FawzyFreeCompanion({
                   </button>
                 </div>
                 <div className="text-[var(--text-primary)]">
-                  {voice.interimTranscript
+                  {call.active
+                    ? call.caption || (call.status === 'live' ? 'سامعاك يا ريس…' : 'بتتصل…')
+                    : voice.interimTranscript
                     ? `🎙️ سامعاك: "${voice.interimTranscript}"`
                     : voice.isSynthesizing
                       ? '🔊 فيروز بتجهّز صوتها...'
@@ -574,13 +598,26 @@ export function FawzyFreeCompanion({
 
           {/* Minimalist Hover-Only Quick Bar (HIDDEN at rest so NOTHING clutters around Fawzy!) */}
           <AnimatePresence>
-            {(hovered || voice.alwaysListening || voice.isSpeaking || actionCards.length > 0) && !consoleOpen && (
+            {(hovered || call.active || voice.alwaysListening || voice.isSpeaking || actionCards.length > 0) && !consoleOpen && (
               <motion.div
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 4 }}
                 className="mb-1 flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-1 shadow-lg backdrop-blur-md"
               >
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void toggleCall();
+                  }}
+                  title={call.active ? 'اقفل المكالمة' : 'اتصل بفيروز'}
+                  aria-label={call.active ? 'اقفل المكالمة' : 'اتصل بفيروز'}
+                  className={`flex h-6 w-6 items-center justify-center rounded-full transition ${
+                    call.active ? 'bg-red-500 text-white' : 'bg-emerald-500 text-[#0B0A09]'
+                  }`}
+                >
+                  {call.active ? <PhoneOff className="h-3.5 w-3.5" /> : <Phone className="h-3.5 w-3.5" />}
+                </button>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -652,28 +689,30 @@ export function FawzyFreeCompanion({
         {stageOpen && (
           <FawzyStage
             mood={effectiveMood}
-            listening={voice.alwaysListening}
-            speaking={voice.isSpeaking}
+            callStatus={call.status}
             caption={
+              call.caption ||
               voice.interimTranscript ||
               (thinking
                 ? 'ثانية واحدة، بشوفهالك…'
                 : messages.filter((m) => m.role !== 'Owner').at(-1)?.content ?? 'أيوة يا ريس، أنا معاك!')
             }
-            error={voice.micError ?? statusError}
+            error={call.error ?? voice.micError ?? statusError}
             pendingCount={actionCards.length}
-            onMic={() => {
-              // While he talks, the main button interrupts him
-              if (voice.isSpeaking) voice.stopSpeaking();
-              else if (voice.alwaysListening) voice.disableAlwaysListening();
-              else voice.enableAlwaysListening(true);
+            onCall={() => void toggleCall()}
+            onBrief={() => {
+              if (call.active) call.say('قوليلي ملخص النهاردة');
+              else if (voice.isSpeaking) voice.stopSpeaking();
+              else if (bootstrap) voice.speak(bootstrap.spokenMorningBriefAr, 'ar-EG');
             }}
-            onBrief={() => bootstrap && voice.speak(bootstrap.spokenMorningBriefAr, 'ar-EG')}
             onChat={() => {
               setTab('chat');
               setStageMode(false);
             }}
-            onClose={() => setConsoleOpen(false)}
+            onClose={() => {
+              call.hangUp();
+              setConsoleOpen(false);
+            }}
           />
         )}
       </AnimatePresence>
@@ -722,6 +761,15 @@ export function FawzyFreeCompanion({
                 {/* Voice Always-Listening + Spoken Morning Brief Bar */}
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                   <button
+                    onClick={() => void toggleCall()}
+                    className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-extrabold shadow transition ${
+                      call.active ? 'bg-red-500 text-white' : 'bg-emerald-500 text-[#0B0A09]'
+                    }`}
+                  >
+                    {call.active ? <PhoneOff className="h-3.5 w-3.5" /> : <Phone className="h-3.5 w-3.5" />}
+                    <span>{call.active ? 'اقفل المكالمة' : 'اتصل بفيروز'}</span>
+                  </button>
+                  <button
                     onClick={() => {
                       if (voice.alwaysListening) voice.disableAlwaysListening();
                       else voice.enableAlwaysListening(true);
@@ -769,9 +817,9 @@ export function FawzyFreeCompanion({
                   </button>
                 </div>
 
-                {voice.micError && (
+                {(call.error ?? voice.micError) && (
                   <div className="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/12 px-3 py-1.5 text-[11px] font-bold text-amber-300">
-                    {voice.micError}
+                    {call.error ?? voice.micError}
                   </div>
                 )}
 
@@ -905,6 +953,11 @@ export function FawzyFreeCompanion({
                     {voice.interimTranscript && (
                       <div className="ms-8 rounded-2xl border border-dashed border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/10 p-2.5 text-[11px] text-[var(--ai-ink)]">
                         🎙️ سامعاك بتقول: «{voice.interimTranscript}»
+                      </div>
+                    )}
+                    {call.active && call.caption && (
+                      <div className="rounded-2xl border border-dashed border-[var(--ai-cyan)]/50 bg-[var(--ai-cyan)]/10 p-2.5 text-[11px] text-[var(--ai-ink)]">
+                        {call.caption}
                       </div>
                     )}
                     <div ref={chatEndRef} />
