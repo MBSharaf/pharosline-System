@@ -8,7 +8,7 @@ namespace Pharos.Application.Pitches;
 
 public sealed record PresentationSlideDto(
     int SlideNumber,
-    string Kind, // Cover | CurrentState | Weaknesses | ProposedSolution | Roadmap | Pricing | NextStep
+    string Kind, // Cover | PainDiagnosis | BeforeAfter | ProductModules | HowItWorks | PortfolioShowcase | Pricing | NextStep
     string Title,
     string Subtitle,
     IReadOnlyList<string> Bullets,
@@ -54,9 +54,6 @@ public sealed record PdfRenderInput(
     string WorkspaceSlug,
     string WorkspaceNameAr,
     string WorkspaceNameEn,
-    string AccentHex,
-    string SecondaryAccentHex,
-    string TemplateKey,
     string BrandTaglineAr,
     string OfficialWebsite,
     string OfficialEmail,
@@ -71,8 +68,12 @@ public sealed record PdfRenderOutput(
     string FileName,
     bool IsBinaryPdf);
 
+/// <summary>Ready-to-show slides. All values are already HTML-encoded.</summary>
+public sealed record DeckHtml(string Css, IReadOnlyList<string> Slides);
+
 public interface IPresentationPdfRenderer
 {
+    DeckHtml RenderHtml(PdfRenderInput input);
     Task<PdfRenderOutput> RenderAsync(PdfRenderInput input, CancellationToken ct);
 }
 
@@ -81,14 +82,12 @@ public interface IPresentationPdfRenderer
 public sealed record GeneratePitchRequest(
     Guid? ServiceOfferId = null,
     string Language = "ar",
-    string Channel = "Email",
-    string? TemplateKey = null);
+    string Channel = "Email");
 
 public sealed record BatchGeneratePitchesRequest(
     string? WorkspaceSlug = null,
     string Language = "ar",
-    int MaxCount = 8,
-    string? TemplateKey = null);
+    int MaxCount = 8);
 
 public sealed record UpdatePitchContentRequest(
     string Subject,
@@ -97,13 +96,10 @@ public sealed record UpdatePitchContentRequest(
     string CallScript,
     IReadOnlyList<PresentationSlideDto>? Slides = null);
 
-public sealed record UpdatePitchTemplateRequest(string TemplateKey);
-
 public sealed record RegeneratePitchRequest(
     string? OwnerFeedbackNote,
     Guid? ServiceOfferId = null,
-    string? Language = null,
-    string? TemplateKey = null);
+    string? Language = null);
 
 public sealed record PresentationTelemetryRequest(
     int SlideNumber,
@@ -145,13 +141,13 @@ public sealed record PresentationDetailDto(
     Guid Id,
     string Title,
     string ThemeAccentHex,
-    string TemplateKey,
     string PublicSharePath,
     DateTimeOffset ExpiresAt,
     int ViewCount,
     int MaxSlideReached,
     IReadOnlyList<PresentationSlideDto> Slides,
-    IReadOnlyList<PresentationViewStatDto> RecentViews);
+    IReadOnlyList<PresentationViewStatDto> RecentViews,
+    DeckHtml Deck);
 
 public sealed record PitchVersionDetailDto(
     Guid Id,
@@ -205,8 +201,6 @@ public sealed record PublicPresentationDto(
     string WorkspaceNameAr,
     string WorkspaceNameEn,
     string ThemeAccentHex,
-    string SecondaryAccentHex,
-    string TemplateKey,
     string BrandTaglineAr,
     string Language,
     string OfficialWebsite,
@@ -214,7 +208,8 @@ public sealed record PublicPresentationDto(
     string OfficialPhone,
     DateTimeOffset CreatedAt,
     DateTimeOffset ExpiresAt,
-    IReadOnlyList<PresentationSlideDto> Slides);
+    IReadOnlyList<PresentationSlideDto> Slides,
+    DeckHtml Deck);
 
 public sealed record BatchGenerateResultDto(
     int GeneratedCount,

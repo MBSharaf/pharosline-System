@@ -39,7 +39,7 @@ public sealed class DataTransferTests
 
         var postgres = TestDatabase.CreatePostgresDatabase(server);
         var counts = await DataTransfer.CopySqliteToPostgresAsync(sqlite, postgres);
-        Assert.Equal((1, 3), (counts["OwnerUsers"], counts["Workspaces"]));
+        Assert.Equal((1, 4), (counts["OwnerUsers"], counts["Workspaces"]));
 
         // A second run must refuse instead of duplicating or overwriting
         await Assert.ThrowsAsync<InvalidOperationException>(() => DataTransfer.CopySqliteToPostgresAsync(sqlite, postgres));
@@ -48,6 +48,6 @@ public sealed class DataTransferTests
         var login = await cloud.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest("owner@pharosline.com", "StrongPass!2026#"));
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         using var scope = cloud.Services.CreateScope();
-        Assert.Equal(3, await scope.ServiceProvider.GetRequiredService<PharosDbContext>().Workspaces.CountAsync());
+        Assert.Equal(4, await scope.ServiceProvider.GetRequiredService<PharosDbContext>().Workspaces.CountAsync());
     }
 }

@@ -6,6 +6,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Pitches\StudioDeck.css" LogicalName="StudioDeck.css" />
+    <EmbeddedResource Include="..\..\clients\web\public\fonts\*.woff2" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Pharos.Application\Pharos.Application.csproj" />
   </ItemGroup>
   <ItemGroup>

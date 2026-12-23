@@ -86,18 +86,6 @@ public static class PitchEndpoints
             return res.IsSuccess ? Results.Ok(res.Value) : Results.BadRequest(res.Error);
         });
 
-        wsGroup.MapPatch("/pitches/{pitchId:guid}/template", async (
-            Guid pitchId,
-            UpdatePitchTemplateRequest req,
-            ClaimsPrincipal user,
-            PitchService svc,
-            CancellationToken ct) =>
-        {
-            var actor = user.Identity?.Name ?? "owner";
-            var res = await svc.UpdatePresentationTemplateAsync(actor, pitchId, req.TemplateKey, ct);
-            return res.IsSuccess ? Results.Ok(res.Value) : Results.BadRequest(res.Error);
-        });
-
         wsGroup.MapPost("/pitches/{pitchId:guid}/archive", async (
             Guid pitchId,
             ClaimsPrincipal user,

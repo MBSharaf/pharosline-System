@@ -43,7 +43,7 @@ public static class PitchGroundingValidator
         Guid? requestedOfferId,
         IReadOnlyList<ServiceOffer> workspaceCatalog)
     {
-        var active = workspaceCatalog.Where(o => o.IsActive).ToList();
+        var active = workspaceCatalog.Where(o => o.IsActive).OrderBy(o => o.PriceAmount).ToList();
         if (active.Count == 0)
             return Result<CatalogOfferSnapshot>.Failure("NO_ACTIVE_OFFERS", "لا توجد خدمات مفعّلة في كتالوج هذه المساحة.");
 
@@ -55,6 +55,7 @@ public static class PitchGroundingValidator
                 return Result<CatalogOfferSnapshot>.Failure("OFFER_NOT_IN_CATALOG", "الخدمة المختارة غير موجودة ضمن كتالوج هذه المساحة.");
         }
 
+        // With no recommendation, a first message opens with the smallest step.
         matched ??= active[0];
         return Result<CatalogOfferSnapshot>.Success(new CatalogOfferSnapshot(
             matched.Id,

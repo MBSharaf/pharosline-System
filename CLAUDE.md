@@ -17,7 +17,7 @@
    - **Backend:** ASP.NET Core `.NET 11` (`net11.0`) Clean Architecture (`src/Pharos.Domain`, `src/Pharos.Application`, `src/Pharos.Infrastructure`, `src/Pharos.Api`, `tests/Pharos.Domain.Tests`, `tests/Pharos.Integration.Tests`), EF Core (SQLite default + SQL Server switch), SignalR (`/hubs/live`), Hangfire (LGPL).
    - **100% Zero-Cost (`$0`) Mandate:** Never introduce paid-only APIs, paid UI libraries, or paid dependencies.
 4. **Strict Isolation & Security & Zero Fake Data:**
-   - 3 completely isolated workspaces: `pharosline` (Digital Transformation & AI Agency), `supermalaab` (Sports Pitch/Padel Booking App & Ramadan Tournaments), `denttag` (Dental Lab ERP — Dental Labs ONLY, never clinics!).
+   - 4 completely isolated workspaces: `yallabroker` (platform for real estate developers and brokerages; target developers ONLY for now), `pharosline` (Digital Transformation & AI Agency), `supermalaab` (Sports Pitch/Padel Booking App & Ramadan Tournaments), `denttag` (Dental Lab ERP — Dental Labs ONLY, never clinics!).
    - Never delete `.secrets/pharos-dev.db`; always add idempotent SQLite schema upgrade helpers in `DatabaseSeeder.cs`.
    - Never fabricate demo leads, fake clients, or out-of-catalog prices. Never bypass CAPTCHAs or anti-bot checks.
    - Keep PDPL Law 151/2020 controls intact (`CorporateOutreachEnabled = false` by default, personal decision-maker PII never sent to LLMs, global SHA-256 `Suppressions`).
@@ -50,6 +50,13 @@
   - MCP tools may read, message the owner and propose. Never add one that sends, publishes or changes settings, and keep personal names, emails and phones out of their output.
   - Test totals: 39 Domain + 35 Integration (SQLite and Postgres) + Playwright E2E.
 - **Layout since 22 Dec 2026:** desktop has a top header instead of a side menu (`features/shell/`); below `lg` it is the one-row header plus the drawer. Surfaces come from the tokens in `styles/index.css` (`--shell`, `--panel`, `--panel-tint`, `--solid`). Text uses `--amber-ink` / `--ai-ink`, never the raw amber or cyan, which are unreadable on white. Home numbers come from `ExecutiveOverviewDto.Pulse`: never show an invented percentage.
+- **AI, pitches and Fawzy since 23 Dec 2026:**
+  - `Infrastructure/Ai/FreeLlmClient.cs` is the only place that calls a language model. Never hardcode a model elsewhere: Groq retired `llama-3.3-70b-versatile` in Aug 2026 and the pitch writer silently sent fixed templates for months. A failure is logged, and pitches written without AI are saved as `template-no-ai` with a warning on the approval page.
+  - Pitch copy: `PitchPlaybook.cs` holds each project's sales facts; `PitchAiGenerator.cs` writes the messages and the deck in two requests, sends a weak draft back once, and rejects numbers we never gave it.
+  - The deck has one design, `StudioDeck.cs` + `StudioDeck.css`, used for the PDF and the `/p/{token}` page. Check it with `PHAROS_DECK_OUT` (see `PitchWriterTests`).
+  - Fawzy speaks through Edge voices with a fast second voice, then Gemini speech. No standard-Arabic fallback. The model sees `[EMAIL-1]` / `[PHONE-1]` tags, never real contacts.
+  - Adding a project touches: `DatabaseSeeder`, `PitchPlaybook`, `StudioDeck`, `LeadSources`, the Hangfire queue list, `workspaceTheme.ts`, and the per-project `switch`es (search for `"yallabroker"`).
+  - Test totals: 39 Domain + 49 Integration (SQLite and Postgres) + Playwright E2E.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 

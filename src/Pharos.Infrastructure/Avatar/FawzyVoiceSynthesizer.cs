@@ -14,147 +14,189 @@ using Pharos.Domain.Integrations;
 namespace Pharos.Infrastructure.Avatar;
 
 /// <summary>
-/// Singleton Persistent Warm Python Edge-TTS Worker (`ar-EG-ShakirNeural` Cairo Male Voice).
-/// Keeps Python + edge_tts + aiohttp warm in RAM (zero 1.5s process cold-start per phrase!)
-/// and enforces a tight 5.5s response budget so Fawzy NEVER lags or freezes.
+/// Keeps one Python process with edge-tts warm. The male Egyptian voice is often overloaded at Microsoft (9 to 13
+/// seconds, or no answer), so a second Egyptian voice starts when the first gives no sound within a moment, and the
+/// slow voice is skipped for a while after that.
 /// </summary>
-public sealed class FawzyPersistentEdgeTtsWorker : IDisposable
+public sealed class FawzyPersistentEdgeTtsWorker(ILogger<FawzyPersistentEdgeTtsWorker> logger) : IDisposable
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(9);
+
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
+    private readonly ConcurrentDictionary<string, TaskCompletionSource<(byte[] Audio, string Voice)?>> _waiting = new();
     private Process? _proc;
-    private StreamWriter? _stdin;
-    private StreamReader? _stdout;
-    private readonly ILogger<FawzyPersistentEdgeTtsWorker> _logger;
 
     private const string WorkerScript = """
-import sys, json, base64, asyncio, edge_tts
+import sys, json, base64, asyncio, time, edge_tts
 
-async def synth(text, voice):
-    comm = edge_tts.Communicate(text, voice, rate="+8%")
+VOICES = {
+    "ar": [("ar-EG-ShakirNeural", "+0Hz"), ("ar-EG-SalmaNeural", "-45Hz")],
+    "en": [("en-US-AndrewNeural", "+0Hz"), ("en-US-GuyNeural", "+0Hz")],
+}
+skip_first_until = {"ar": 0, "en": 0}
+out_lock = asyncio.Lock()
+
+async def synth(text, voice, started):
+    name, pitch = voice
     chunks = []
-    async for ch in comm.stream():
+    async for ch in edge_tts.Communicate(text, name, rate="+8%", pitch=pitch).stream():
         if ch["type"] == "audio":
+            started.set()
             chunks.append(ch["data"])
-    return b"".join(chunks)
+    if not chunks:
+        raise RuntimeError("no audio")
+    return b"".join(chunks), name
+
+async def speak(text, lang):
+    first, second = VOICES[lang]
+    if time.time() < skip_first_until[lang]:
+        first, second = second, first
+    started = asyncio.Event()
+    a = asyncio.create_task(synth(text, first, started))
+    waiter = asyncio.create_task(started.wait())
+    await asyncio.wait({a, waiter}, timeout=1.8, return_when=asyncio.FIRST_COMPLETED)
+    waiter.cancel()
+    if started.is_set():
+        try:
+            return await asyncio.wait_for(asyncio.shield(a), 3)
+        except Exception:
+            pass
+    if first is VOICES[lang][0]:
+        skip_first_until[lang] = time.time() + 1200
+    tasks = {a, asyncio.create_task(synth(text, second, asyncio.Event()))}
+    error = "no audio"
+    try:
+        while tasks:
+            done, tasks = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for t in done:
+                if t.exception() is None:
+                    return t.result()
+                error = str(t.exception())
+        raise RuntimeError(error)
+    finally:
+        for t in tasks:
+            t.cancel()
+
+async def handle(req):
+    try:
+        audio, voice = await asyncio.wait_for(speak(req["text"], req["lang"]), 8.5)
+        out = {"id": req["id"], "ok": True, "voice": voice, "b64": base64.b64encode(audio).decode("ascii")}
+    except Exception as e:
+        out = {"id": req["id"], "ok": False, "err": (str(e) or type(e).__name__)[:200]}
+    async with out_lock:
+        sys.stdout.write(json.dumps(out) + "\n")
+        sys.stdout.flush()
 
 async def main():
     loop = asyncio.get_running_loop()
-    for raw in sys.stdin:
-        line = raw.strip()
+    running = set()
+    while True:
+        line = await loop.run_in_executor(None, sys.stdin.readline)
         if not line:
-            continue
-        try:
-            req = json.loads(line)
-            audio = await asyncio.wait_for(synth(req["text"], req["voice"]), timeout=5.2)
-            out = {"ok": True, "b64": base64.b64encode(audio).decode("ascii")}
-        except Exception as e:
-            out = {"ok": False, "err": str(e)}
-        sys.stdout.write(json.dumps(out) + "\n")
-        sys.stdout.flush()
+            break
+        if line.strip():
+            t = asyncio.create_task(handle(json.loads(line)))
+            running.add(t)
+            t.add_done_callback(running.discard)
 
 asyncio.run(main())
 """;
 
-    public FawzyPersistentEdgeTtsWorker(ILogger<FawzyPersistentEdgeTtsWorker> logger)
+    /// <summary>Several sentences can be spoken at once, so the next one is ready before the current one ends.</summary>
+    public async Task<(byte[] Audio, string Voice)?> SynthesizeAsync(string text, bool english, CancellationToken ct)
     {
-        _logger = logger;
-    }
-
-    public async Task<byte[]?> SynthesizeFastAsync(string text, string voiceName, CancellationToken ct)
-    {
-        if (!await _gate.WaitAsync(TimeSpan.FromSeconds(6), ct))
-            return null;
-
+        var id = Guid.NewGuid().ToString("N");
+        var pending = new TaskCompletionSource<(byte[], string)?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _waiting[id] = pending;
         try
         {
-            EnsureStarted();
-            if (_stdin is null || _stdout is null) return null;
-
-            var payload = JsonSerializer.Serialize(new { text, voice = voiceName });
-            await _stdin.WriteLineAsync(payload);
-            await _stdin.FlushAsync(ct);
-
-            using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            readCts.CancelAfter(TimeSpan.FromSeconds(6.2));
-            var respLine = await _stdout.ReadLineAsync(readCts.Token);
-            if (string.IsNullOrWhiteSpace(respLine))
+            await _writeGate.WaitAsync(ct);
+            try
             {
-                RestartProcess();
-                return null;
+                var proc = EnsureStarted();
+                if (proc is null) return null;
+                await proc.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { id, text, lang = english ? "en" : "ar" }));
+                await proc.StandardInput.FlushAsync(ct);
             }
-
-            using var doc = JsonDocument.Parse(respLine);
-            if (doc.RootElement.TryGetProperty("ok", out var okEl) && okEl.GetBoolean() &&
-                doc.RootElement.TryGetProperty("b64", out var b64El))
+            finally
             {
-                var bytes = Convert.FromBase64String(b64El.GetString() ?? "");
-                return bytes.Length > 200 ? bytes : null;
+                _writeGate.Release();
             }
-            return null;
+            return await pending.Task.WaitAsync(Budget, ct);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning("Persistent Edge-TTS fast worker skipped ({Msg}); falling back to sub-second TTS", ex.Message);
-            RestartProcess();
+            logger.LogWarning("Edge voice gave no answer: {Message}", ex.Message);
             return null;
         }
         finally
         {
-            _gate.Release();
+            _waiting.TryRemove(id, out _);
         }
     }
 
-    private void EnsureStarted()
+    private Process? EnsureStarted()
     {
-        if (_proc is not null && !_proc.HasExited) return;
-        RestartProcess();
+        if (_proc is { HasExited: false }) return _proc;
+        _proc?.Dispose();
 
-        var psi = new ProcessStartInfo
+        var psi = new ProcessStartInfo("python")
         {
-            FileName = "python",
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
-            RedirectStandardError = false,
             StandardInputEncoding = new UTF8Encoding(false),
             StandardOutputEncoding = new UTF8Encoding(false)
         };
         psi.Environment["PYTHONUTF8"] = "1";
-        psi.Environment["PYTHONIOENCODING"] = "utf-8";
         psi.ArgumentList.Add("-u");
         psi.ArgumentList.Add("-c");
         psi.ArgumentList.Add(WorkerScript);
 
         _proc = Process.Start(psi);
-        _stdin = _proc?.StandardInput;
-        _stdout = _proc?.StandardOutput;
+        if (_proc is not null) _ = ReadAnswersAsync(_proc);
+        return _proc;
     }
 
-    private void RestartProcess()
+    private async Task ReadAnswersAsync(Process proc)
     {
-        try { _stdin?.Dispose(); } catch { }
-        try { _stdout?.Dispose(); } catch { }
-        try { if (_proc is not null && !_proc.HasExited) _proc.Kill(entireProcessTree: true); } catch { }
-        try { _proc?.Dispose(); } catch { }
-        _proc = null;
-        _stdin = null;
-        _stdout = null;
+        try
+        {
+            while (await proc.StandardOutput.ReadLineAsync() is { } line)
+            {
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                if (!_waiting.TryGetValue(root.GetProperty("id").GetString()!, out var pending)) continue;
+                if (root.GetProperty("ok").GetBoolean())
+                {
+                    pending.TrySetResult((root.GetProperty("b64").GetBytesFromBase64(), root.GetProperty("voice").GetString()!));
+                }
+                else
+                {
+                    logger.LogWarning("Edge voice failed: {Message}", root.GetProperty("err").GetString());
+                    pending.TrySetResult(null);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("Edge voice worker stopped: {Message}", ex.Message);
+        }
     }
 
     public void Dispose()
     {
-        RestartProcess();
-        _gate.Dispose();
+        try { if (_proc is { HasExited: false }) _proc.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+        _proc?.Dispose();
+        _writeGate.Dispose();
     }
 }
 
 /// <summary>
-/// Sub-Second Multi-Provider Egyptian Arabic & English TTS Engine ($0 Stack):
-/// 1) Static SHA-256 RAM Cache (<5ms instant replay!)
-/// 2) Vault `SpeechFree` Ultra-Fast Native Egyptian APIs (Hamsa TTS <200ms / ElevenLabs Flash v2.5 ~400ms / Azure Speech F0 ar-EG-ShakirNeural ~400ms)
-/// 3) Built-in Zero-Key Persistent Warm Edge-TTS (`ar-EG-ShakirNeural` Cairo Male Accent, 6s fast budget)
-/// 4) Built-in Zero-Key Sub-Second Google Arabic/English TTS (~0.65s direct HTTP — guarantees ZERO 35s hangs!)
+/// Fawzy's voice, always Egyptian: 1) saved audio, 2) the speech key in the vault (Hamsa, ElevenLabs or Azure),
+/// 3) Microsoft Edge voices, 4) Gemini speech when a Gemini key is saved. There is no standard-Arabic fallback on
+/// purpose: the text stays on the screen instead.
 /// </summary>
 public sealed partial class FawzyVoiceSynthesizer(
     IAppDbContext db,
@@ -177,7 +219,7 @@ public sealed partial class FawzyVoiceSynthesizer(
         var cacheKey = ComputeCacheKey(voiceName, clean);
 
         if (AudioCache.TryGetValue(cacheKey, out var cachedBytes) && cachedBytes.Length > 200)
-            return new FawzyAudioResult(true, cachedBytes, "audio/mpeg", $"cache:{voiceName}", null);
+            return new FawzyAudioResult(true, cachedBytes, cachedBytes[0] == (byte)'R' ? "audio/wav" : "audio/mpeg", $"cache:{voiceName}", null);
 
         // 1. Optional Ultra-Fast Native Egyptian API from Vault (Hamsa / ElevenLabs / Azure Speech F0)
         var speechCred = await db.IntegrationCredentials.AsNoTracking()
@@ -192,23 +234,51 @@ public sealed partial class FawzyVoiceSynthesizer(
             }
         }
 
-        // 2. Built-in Zero-Key Persistent Warm Edge-TTS (Real Egyptian Cairo Male `ar-EG-ShakirNeural`)
-        var edgeBytes = await persistentEdgeWorker.SynthesizeFastAsync(clean, voiceName, ct);
-        if (edgeBytes is not null && edgeBytes.Length > 200)
+        if (await persistentEdgeWorker.SynthesizeAsync(clean, isEnglish, ct) is { } edge)
         {
-            StoreInCache(cacheKey, edgeBytes);
-            return new FawzyAudioResult(true, edgeBytes, "audio/mpeg", $"edge-warm:{voiceName}", null);
+            StoreInCache(cacheKey, edge.Audio);
+            return new FawzyAudioResult(true, edge.Audio, "audio/mpeg", $"edge:{edge.Voice}", null);
         }
 
-        // 3. Built-in Zero-Key Sub-Second Direct HTTP Fallback (~0.65s — NEVER hangs!)
-        var fastBytes = await TryFastGoogleTtsAsync(clean, isEnglish, ct);
-        if (fastBytes is not null && fastBytes.Length > 200)
+        if (await TryGeminiSpeechAsync(clean, isEnglish, ct) is { } gemini)
         {
-            StoreInCache(cacheKey, fastBytes);
-            return new FawzyAudioResult(true, fastBytes, "audio/mpeg", "fast-google-tts", null);
+            StoreInCache(cacheKey, gemini);
+            return new FawzyAudioResult(true, gemini, "audio/wav", "gemini-tts", null);
         }
 
         return new FawzyAudioResult(false, [], "audio/mpeg", "none", "All TTS engines unavailable");
+    }
+
+    private async Task<byte[]?> TryGeminiSpeechAsync(string text, bool isEnglish, CancellationToken ct)
+    {
+        var cred = await db.IntegrationCredentials.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.WorkspaceId == null && c.Provider == CredentialProviders.GeminiFree, ct);
+        if (cred is null) return null;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent");
+            req.Headers.TryAddWithoutValidation("x-goog-api-key", protector.Unprotect(cred.CipherText).Trim());
+            var style = isEnglish ? "calm, friendly executive assistant" : "Egyptian Arabic from Cairo, friendly and quick, talking to his boss";
+            req.Content = JsonContent.Create(new
+            {
+                contents = new[] { new { role = "user", parts = new[] { new { text, speech_metadata = new { style } } } } },
+                generationConfig = new { responseModalities = new[] { "AUDIO" }, speechConfig = new { voiceConfig = new { voice = "Charon" } } }
+            });
+            using var resp = await httpClientFactory.CreateClient(Ai.FreeLlmClient.HttpClientName).SendAsync(req, ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Gemini speech failed ({Status})", (int)resp.StatusCode);
+                return null;
+            }
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+            var data = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("inlineData").GetProperty("data").GetBytesFromBase64();
+            return data.Length > 200 ? data : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning("Gemini speech failed: {Message}", ex.Message);
+            return null;
+        }
     }
 
     private async Task<FawzyAudioResult> TryVaultSpeechApiAsync(
@@ -292,53 +362,6 @@ public sealed partial class FawzyVoiceSynthesizer(
         return new FawzyAudioResult(false, [], "audio/mpeg", "vault-speech", "Vault TTS failed");
     }
 
-    private async Task<byte[]?> TryFastGoogleTtsAsync(string text, bool isEnglish, CancellationToken ct)
-    {
-        try
-        {
-            var client = httpClientFactory.CreateClient("VaultTester");
-            var tl = isEnglish ? "en" : "ar";
-            // Google TTS limit is ~200 chars per chunk; concatenate cleanly if slightly longer
-            var parts = SplitShortChunks(text, 180);
-            using var ms = new MemoryStream();
-
-            foreach (var part in parts)
-            {
-                var url = $"https://translate.google.com/translate_tts?ie=UTF-8&q={Uri.EscapeDataString(part)}&tl={tl}&client=tw-ob";
-                using var req = new HttpRequestMessage(HttpMethod.Get, url);
-                req.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0");
-                using var resp = await client.SendAsync(req, ct);
-                if (!resp.IsSuccessStatusCode) return null;
-                var b = await resp.Content.ReadAsByteArrayAsync(ct);
-                await ms.WriteAsync(b, ct);
-            }
-            var merged = ms.ToArray();
-            return merged.Length > 200 ? merged : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private static List<string> SplitShortChunks(string text, int maxLen)
-    {
-        var chunks = new List<string>();
-        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var buf = new StringBuilder();
-        foreach (var w in words)
-        {
-            if (buf.Length + w.Length + 1 > maxLen && buf.Length > 0)
-            {
-                chunks.Add(buf.ToString().Trim());
-                buf.Clear();
-            }
-            buf.Append(w).Append(' ');
-        }
-        if (buf.Length > 0) chunks.Add(buf.ToString().Trim());
-        return chunks;
-    }
-
     private static void StoreInCache(string key, byte[] bytes)
     {
         if (AudioCache.Count > 120) AudioCache.Clear();
@@ -355,6 +378,7 @@ public sealed partial class FawzyVoiceSynthesizer(
             s = Regex.Replace(s, @"\bPHAROSLINE\b", "فاروس لاين", RegexOptions.IgnoreCase);
             s = Regex.Replace(s, @"\bSuperMalaab\b", "سوبر ملعب", RegexOptions.IgnoreCase);
             s = Regex.Replace(s, @"\bDentTag\b", "دنت تاج", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"\bYallaBroker\b", "يلا بروكر", RegexOptions.IgnoreCase);
             s = Regex.Replace(s, @"\bLeads\b", "العملاء", RegexOptions.IgnoreCase);
             s = Regex.Replace(s, @"\bLead\b", "عميل", RegexOptions.IgnoreCase);
             s = Regex.Replace(s, @"\bInbox\b", "صندوق الرسائل", RegexOptions.IgnoreCase);

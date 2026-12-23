@@ -19,6 +19,7 @@ using Pharos.Application.Outreach;
 using Pharos.Application.Pipeline;
 using Pharos.Application.Pitches;
 using Pharos.Application.Workspaces;
+using Pharos.Infrastructure.Ai;
 using Pharos.Infrastructure.Avatar;
 using Pharos.Infrastructure.Content;
 using Pharos.Infrastructure.Integrations;
@@ -111,7 +112,7 @@ public static class DependencyInjection
             services.AddHangfireServer(opt =>
             {
                 opt.WorkerCount = 4;
-                opt.Queues = ["default", "pharosline", "supermalaab", "denttag"];
+                opt.Queues = ["default", "pharosline", "supermalaab", "denttag", "yallabroker"];
             });
         }
 
@@ -121,6 +122,10 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(8);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("PHAROSLINE-Dashboards/2.3");
         });
+
+        // Writing a whole email or plan takes longer than testing a key.
+        services.AddHttpClient(FreeLlmClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(45));
+        services.AddScoped<FreeLlmClient>();
 
         services.AddHttpClient("AuditEngine", client =>
         {

@@ -1,12 +1,8 @@
-using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Pharos.Application.Common;
 using Pharos.Application.Marketing;
-using Pharos.Domain.Integrations;
 using Pharos.Domain.Marketing;
-using Pharos.Infrastructure.Avatar;
+using Pharos.Infrastructure.Ai;
 
 namespace Pharos.Infrastructure.Marketing;
 
@@ -16,44 +12,28 @@ namespace Pharos.Infrastructure.Marketing;
 /// and enforces strict provenance tagging (`YourData` / `Source` / `Assumption`) on every metric.
 /// </summary>
 public sealed class MarketingAiStrategist(
-    IAppDbContext db,
-    ISecretProtector protector,
-    IHttpClientFactory httpClientFactory,
+    FreeLlmClient llm,
     ILogger<MarketingAiStrategist> logger) : IMarketingAiStrategist
 {
     public async Task<MarketingAiPlanOutput> GeneratePlanAsync(MarketingAiPlanInput input, CancellationToken ct)
     {
-        var cred = await db.IntegrationCredentials.AsNoTracking()
-            .Where(c => c.WorkspaceId == null &&
-                        (c.Provider == CredentialProviders.GroqFree ||
-                         c.Provider == CredentialProviders.GeminiFree ||
-                         c.Provider == CredentialProviders.OllamaLocal))
-            .OrderByDescending(c => c.Status == ConnectionStatuses.Connected)
-            .ThenByDescending(c => c.CreatedAt)
-            .FirstOrDefaultAsync(ct);
-
-        if (cred is not null)
+        try
         {
-            try
-            {
-                var llmOut = await TryGenerateWithFreeLlmAsync(cred, input, ct);
-                if (llmOut is not null) return llmOut;
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Free LLM marketing plan generation failed for {Slug}/{PlanType}; using grounded strategy template", input.WorkspaceSlug, input.PlanType);
-            }
+            var llmOut = await TryGenerateWithFreeLlmAsync(input, ct);
+            if (llmOut is not null) return llmOut;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "AI marketing plan for {Slug}/{PlanType} could not be read; using the strategy template", input.WorkspaceSlug, input.PlanType);
         }
 
         return BuildGroundedFallbackPlan(input);
     }
 
     private async Task<MarketingAiPlanOutput?> TryGenerateWithFreeLlmAsync(
-        IntegrationCredential cred,
         MarketingAiPlanInput input,
         CancellationToken ct)
     {
-        var secret = protector.Unprotect(cred.CipherText).Trim();
         var skillsBlock = input.SelectedSkills.Count == 0
             ? "لا توجد مهارات إضافية محددة."
             : string.Join("\n", input.SelectedSkills.Select(s => $"- [{s.Slug}] {s.Name}: {s.Instructions}"));
@@ -65,6 +45,7 @@ public sealed class MarketingAiStrategist(
         var strictNiche = input.WorkspaceSlug switch
         {
             "denttag" => "DentTag هو نظام ERP لمعامل الأسنان في مصر فقط (أصحاب معامل الأسنان وفنيو الزيركون/CAD-CAM) — لا تخاطب المرضى ولا عيادات الأسنان.",
+            "yallabroker" => "يلا بروكر منصة بتربط شركات التطوير العقاري بشركات التسويق في مصر. الجمهور المستهدف دلوقتي مديرو المبيعات في شركات التطوير العقاري بس. المنصة مابتاخدش نسبة من البيع.",
             "supermalaab" => "SuperMalaab هو تطبيق ومنصة حجز ملاعب كرة القدم الخماسية والبادل وبطولات رمضان في مصر — خاطب أصحاب الملاعب واللاعبين فقط.",
             _ => "PHAROSLINE وكالة تحول رقمي وأنظمة ذكاء اصطناعي ومواقع وتطبيقات وERP/CRM للشركات والمتاجر والمطاعم والعيادات في مصر."
         };
@@ -117,69 +98,8 @@ public sealed class MarketingAiStrategist(
             }
             """;
 
-        string? rawJson = null;
-        var modelUsed = $"free-ai:{cred.Provider}";
-
-        if (cred.Provider.Equals(CredentialProviders.GroqFree, StringComparison.OrdinalIgnoreCase))
-        {
-            var client = httpClientFactory.CreateClient("VaultTester");
-            var (chatModel, _) = await GroqWhisperSpeechRecognizer.ResolveActiveGroqModelsAsync(client, secret, ct);
-            var activeModel = string.IsNullOrWhiteSpace(chatModel) ? "llama-3.1-8b-instant" : chatModel;
-            modelUsed = $"groq:{activeModel}";
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
-            req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {secret}");
-            req.Content = JsonContent.Create(new
-            {
-                model = activeModel,
-                temperature = 0.4,
-                response_format = new { type = "json_object" },
-                messages = new[]
-                {
-                    new { role = "system", content = "Return strictly valid JSON matching the exact schema requested." },
-                    new { role = "user", content = prompt }
-                }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            rawJson = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
-        }
-        else if (cred.Provider.Equals(CredentialProviders.GeminiFree, StringComparison.OrdinalIgnoreCase))
-        {
-            var client = httpClientFactory.CreateClient("VaultTester");
-            modelUsed = "gemini:2.0-flash";
-            using var req = new HttpRequestMessage(HttpMethod.Post,
-                $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={Uri.EscapeDataString(secret)}");
-            req.Content = JsonContent.Create(new
-            {
-                contents = new[] { new { parts = new[] { new { text = prompt } } } },
-                generationConfig = new { responseMimeType = "application/json", temperature = 0.4 }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            rawJson = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
-        }
-        else if (cred.Provider.Equals(CredentialProviders.OllamaLocal, StringComparison.OrdinalIgnoreCase))
-        {
-            var baseUrl = string.IsNullOrWhiteSpace(cred.EndpointUrl) ? "http://127.0.0.1:11434" : cred.EndpointUrl.TrimEnd('/');
-            var client = httpClientFactory.CreateClient("VaultTester");
-            modelUsed = "ollama:local";
-            using var resp = await client.PostAsJsonAsync($"{baseUrl}/api/generate", new
-            {
-                model = "qwen2.5:7b",
-                prompt,
-                format = "json",
-                stream = false
-            }, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            rawJson = doc.RootElement.GetProperty("response").GetString();
-        }
-
-        if (string.IsNullOrWhiteSpace(rawJson)) return null;
-        return ParseAiPlanJson(rawJson, modelUsed, input);
+        var reply = await llm.CompleteAsync(new LlmRequest(prompt, "Return strictly valid JSON matching the exact schema requested.", 0.4), ct);
+        return reply is null ? null : ParseAiPlanJson(reply.Text, $"{reply.Provider}:{reply.Model}", input);
     }
 
     private static MarketingAiPlanOutput? ParseAiPlanJson(string rawJson, string modelUsed, MarketingAiPlanInput input)
@@ -314,6 +234,42 @@ public sealed class MarketingAiStrategist(
                         new("الأسبوع 1–2", "التعاقد المبكر مع الملاعب (قبل الموسم بـ 4–6 أسابيع)", ["حملة إعلانية وWhatsApp Outreach لأصحاب الملاعب في القاهرة والجيزة", "إغلاق 5–10 ملاعب لبطولات رمضان وإدراج مواعيدهم على التطبيق"]),
                         new("الأسبوع 3–4", "فتح تسجيل الفرق وحملات اللاعبين", ["إطلاق إعلانات Reels للفرق والشباب في محيط كل ملعب شريك", "نشر عد تنازلي لبداية البطولات وعروض ساعات ما قبل الإفطار"]),
                         new("الأسبوع 5–6", "التغطية الحية والاحتفاظ بالملاعب", ["نشر لقطات وأهداف المباريات لبناء محتوى طبيعي وجلب ملاعب جديدة", "تحويل ملاعب البطولات لشركاء دائمين طوال موسم الصيف"]),
+                    ]),
+                "grounded-marketing-strategist-v1"),
+
+            "yallabroker" => new MarketingAiPlanOutput(
+                $"{planLabelAr} — يلا بروكر (شركات التطوير العقاري)",
+                new StructuredMarketingPlanContent(
+                    ExecutiveSummaryAr: $"خطة لجلب أول شركات تطوير عقاري على يلا بروكر خلال «{seasonLabel}»: عرض حي على مشروع واحد من مشروعات الشركة، وبعده باقة بسعر الإطلاق.",
+                    TargetAudienceAr: "رؤساء قطاعات المبيعات والمديرون التجاريون في شركات التطوير العقاري في القاهرة الجديدة والعاصمة الإدارية والشيخ زايد و6 أكتوبر.",
+                    Metrics:
+                    [
+                        new("شركات تطوير نكلمها", "40 شركة", MetricProvenanceTags.Assumption, "افتراض يتراجع بعد أول أسبوعين"),
+                        new("عروض حية", "8 عروض", MetricProvenanceTags.Assumption, "افتراض إن شركة من كل خمسة توافق على عرض"),
+                        new("شركات تنضم", "2 – 3 شركات", MetricProvenanceTags.Assumption, "افتراض تحفظي لحد ما يبقى عندنا أرقام حقيقية"),
+                    ],
+                    ChannelsAndBudget:
+                    [
+                        new("تواصل مباشر (إيميل ومكالمات ولينكدإن)", p1, 55, "الوصول لصاحب القرار في كل شركة تطوير.", MetricProvenanceTags.Assumption),
+                        new("إعلانات LinkedIn وMeta لمديري المبيعات", p2, 25, "حجز عرض حي على المنصة.", MetricProvenanceTags.Assumption),
+                        new("فيديوهات قصيرة تشرح المشكلة والحل", p3, 20, "محتوى يتبعت مع رسالة التواصل.", MetricProvenanceTags.Assumption),
+                    ],
+                    CreativeIdeas:
+                    [
+                        new("السعر اتغير، والبروكر لسه بيبيع بالقديم", "Reel", "كام بروكر معاه شيت قديم دلوقتي؟", "مشكلة يعرفها كل مدير مبيعات"),
+                        new("يوم مدير المبيعات قبل وبعد", "Carousel", "نفس السؤال 100 مرة على 40 جروب", "مقارنة بسيطة بين الواتساب والمنصة"),
+                        new("مين سجّل العميل الأول؟", "Post", "خلاف العمولة بيبدأ برسالة ضايعة", "تسجيل العميل بوقت ثابت"),
+                    ],
+                    OffersAndDiscounts:
+                    [
+                        new("سعر الإطلاق", "حسب أسعار الكتالوج", "أول 10 شركات تطوير", "لحد ما العدد يكتمل"),
+                        new("عرض حي على مشروع واحد", "من غير تكلفة", "أي شركة تطوير مهتمة", "دائم"),
+                    ],
+                    TimelineWeeks:
+                    [
+                        new("الأسبوع 1–2", "القايمة والتواصل", ["تجهيز قايمة شركات التطوير وصاحب القرار في كل شركة", "إرسال أول رسالة ومتابعة واحدة"]),
+                        new("الأسبوع 3–4", "العروض الحية", ["عرض المنصة على مشروع من مشروعات كل شركة", "تسجيل الأسئلة والاعتراضات المتكررة"]),
+                        new("الأسبوع 5–6", "الانضمام", ["مساعدة أول الشركات في رفع وحداتها", "مراجعة الأرقام الحقيقية وتعديل الخطة"]),
                     ]),
                 "grounded-marketing-strategist-v1"),
 

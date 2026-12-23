@@ -15,7 +15,6 @@ import {
   Linkedin,
   Mail,
   MessageCircle,
-  Palette,
   Phone,
   Presentation,
   RefreshCw,
@@ -27,7 +26,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
-import { DECK_TEMPLATE_OPTIONS, SlideDeckRenderer } from './SlideDeckRenderer';
+import { DeckSlide, DeckStyles } from './DeckSlide';
 import {
   api,
   ApiError,
@@ -52,6 +51,9 @@ function countWords(text: string): number {
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
 }
+
+// "specialist" marks the fixed texts saved before Dec 2026, when a retired model failed silently.
+const WRITTEN_WITHOUT_AI = /^template-|specialist/;
 
 export function PitchesApprovalPage({
   workspaces,
@@ -276,21 +278,6 @@ export function PitchesApprovalPage({
       onDataChanged();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'تعذر أرشفة العرض.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleSwitchTemplate(templateKey: string) {
-    if (!detail || !isLatestVersion) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const updated = await api.updatePitchTemplate(detail.workspaceSlug, detail.pitchId, templateKey);
-      setDetail(updated);
-      setNotice(`تم تغيير قالب العرض والـ PDF العربي إلى «${templateKey}» فوراً.`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'تعذر تغيير قالب العرض.');
     } finally {
       setBusy(false);
     }
@@ -542,6 +529,11 @@ export function PitchesApprovalPage({
             ) : (
               <>
                 <GlassCard strong accentColor={detail.workspaceAccentHex} className="space-y-4 p-5 ps-6">
+                  {WRITTEN_WITHOUT_AI.test(activeVersion.modelUsed) && (
+                    <div role="status" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs font-bold leading-relaxed">
+                      النص ده قالب جاهز لأن الذكاء الاصطناعي ما ردش. راجع مفاتيح الـ AI في «الإعدادات والخزنة»، وبعدها دوس إعادة كتابة.
+                    </div>
+                  )}
                   {/* Top Pitch Title + Action Buttons */}
                   <div className="flex flex-col justify-between gap-3 border-b border-[var(--glass-border)] pb-4 sm:flex-row sm:items-start">
                     <div>
@@ -722,53 +714,11 @@ export function PitchesApprovalPage({
                     </div>
                   )}
 
-                  {/* Tab 2: Interactive Multi-Template 8-Slide Preview Carousel */}
+                  {/* Tab 2: Slide preview */}
                   {editorTab === 'slides' && activeSlides.length > 0 && activeVersion.presentation && (
                     <div className="space-y-3.5">
-                      {/* 3-Template Visual Switcher */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-2.5 text-xs">
-                        <span className="flex items-center gap-1.5 font-extrabold">
-                          <Palette className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
-                          <span>قالب الـ PDF والعرض التفاعلي (3 قوالب احترافية):</span>
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {DECK_TEMPLATE_OPTIONS.map((tpl) => {
-                            const selected = (activeVersion.presentation?.templateKey || 'bento-modern') === tpl.key;
-                            return (
-                              <button
-                                key={tpl.key}
-                                disabled={busy || !isLatestVersion}
-                                onClick={() => handleSwitchTemplate(tpl.key)}
-                                title={tpl.descAr}
-                                className={`rounded-xl px-3 py-1.5 text-[11px] font-extrabold transition ${
-                                  selected
-                                    ? 'bg-[var(--pharos-amber)] text-[#11100E] shadow'
-                                    : 'glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                }`}
-                              >
-                                {tpl.labelAr}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <SlideDeckRenderer
-                        slide={activeSlides[Math.min(slideIdx, activeSlides.length - 1)]}
-                        totalSlides={activeSlides.length}
-                        templateKey={activeVersion.presentation.templateKey}
-                        workspaceSlug={detail.workspaceSlug}
-                        workspaceNameAr={detail.workspaceNameAr}
-                        workspaceNameEn={detail.workspaceSlug === 'denttag' ? 'DentTag' : detail.workspaceSlug === 'supermalaab' ? 'SuperMalaab' : 'PHAROSLINE'}
-                        accentHex={detail.workspaceAccentHex}
-                        targetBusinessName={detail.leadBusinessName}
-                        targetCity={detail.leadCity}
-                        officialWebsite={detail.workspaceSlug === 'denttag' ? 'https://denttag.com' : detail.workspaceSlug === 'supermalaab' ? 'https://supermalaab.com' : 'https://pharosline.com'}
-                        officialEmail="pharosline.agency@gmail.com"
-                        officialPhone="01017300040"
-                        language={activeVersion.language}
-                        compact
-                      />
+                      <DeckStyles deck={activeVersion.presentation.deck} />
+                      <DeckSlide html={activeVersion.presentation.deck.slides[Math.min(slideIdx, activeSlides.length - 1)]} />
 
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <button

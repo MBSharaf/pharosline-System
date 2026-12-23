@@ -20,6 +20,11 @@ const THEMES: Record<string, WorkspaceTheme> = {
     accent: '#0F766E',
     accentText: '#FFFFFF',
   },
+  yallabroker: {
+    slug: 'yallabroker',
+    accent: '#5546C9',
+    accentText: '#FFFFFF',
+  },
 };
 
 export function getWorkspaceTheme(slug: string): WorkspaceTheme {

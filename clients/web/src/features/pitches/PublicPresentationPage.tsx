@@ -8,7 +8,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { api, ApiError, type PublicPresentation } from '../../lib/api';
-import { SlideDeckRenderer } from './SlideDeckRenderer';
+import { DeckSlide, DeckStyles } from './DeckSlide';
 
 interface PublicPresentationPageProps {
   token: string;
@@ -109,16 +109,16 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
   const accent = deck.themeAccentHex || '#DD9933';
   const slide = deck.slides[Math.min(slideIndex, deck.slides.length - 1)];
   const isEn = deck.language === 'en';
-  const isLightDeck = deck.templateKey !== 'liquid-glass-dark';
 
   return (
     <div
       dir={isEn ? 'ltr' : 'rtl'}
-      className={`min-h-screen ${isLightDeck ? 'bg-[#E9ECEF] text-[#111315]' : 'bg-[#0A0908] text-[#F6F1E7]'}`}
+      className={`min-h-screen bg-[#E9ECEF] text-[#111315]`}
     >
+      <DeckStyles deck={deck.deck} />
       <style>{`
         @media print {
-          @page { size: A4 landscape; margin: 0; }
+          @page { size: 1280px 720px; margin: 0; }
           .no-print { display: none !important; }
           .print-all-slides { display: block !important; }
           .print-slide { page-break-after: always; break-after: page; }
@@ -135,18 +135,14 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => window.print()}
-              className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold ${
-                isLightDeck ? 'border-black/15 bg-white text-[#111315] shadow-sm' : 'border-white/20 bg-white/10 text-white'
-              }`}
+              className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold border-black/15 bg-white text-[#111315] shadow-sm`}
             >
               <Printer className="h-3.5 w-3.5" style={{ color: accent }} />
               <span>{isEn ? 'Print / Save PDF' : 'طباعة / حفظ PDF'}</span>
             </button>
             <button
               onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}
-              className={`rounded-xl border p-2 ${
-                isLightDeck ? 'border-black/15 bg-white text-[#111315] shadow-sm' : 'border-white/20 bg-white/10 text-white'
-              }`}
+              className={`rounded-xl border p-2 border-black/15 bg-white text-[#111315] shadow-sm`}
               title="Fullscreen (F)"
             >
               <Maximize2 className="h-4 w-4" />
@@ -164,44 +160,25 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
               exit={{ opacity: 0, y: -12, scale: 0.99 }}
               transition={{ duration: 0.25 }}
             >
-              <SlideDeckRenderer
-                slide={slide}
-                totalSlides={deck.slides.length}
-                templateKey={deck.templateKey}
-                workspaceSlug={deck.workspaceSlug}
-                workspaceNameAr={deck.workspaceNameAr}
-                workspaceNameEn={deck.workspaceNameEn}
-                accentHex={accent}
-                targetBusinessName={deck.targetBusinessName}
-                targetCity={deck.targetCity}
-                brandTaglineAr={deck.brandTaglineAr}
-                officialWebsite={deck.officialWebsite}
-                officialEmail={deck.officialEmail}
-                officialPhone={deck.officialPhone}
-                language={deck.language}
-              />
+              <DeckSlide html={deck.deck.slides[slide.slideNumber - 1]} />
             </motion.div>
           </AnimatePresence>
         </main>
 
         {/* Slide Navigation Bar */}
         <footer
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-3 ${
-            isLightDeck ? 'border-black/10 bg-white shadow-sm' : 'border-white/15 bg-white/5 backdrop-blur-xl'
-          }`}
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-3 border-black/10 bg-white shadow-sm`}
         >
           <button
             onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
             disabled={slideIndex === 0}
-            className={`flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold disabled:opacity-35 ${
-              isLightDeck ? 'border-black/15 bg-neutral-100' : 'border-white/20 bg-white/10'
-            }`}
+            className={`flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold disabled:opacity-35 border-black/15 bg-neutral-100`}
           >
             {isEn ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             <span>{isEn ? 'Previous' : 'السابق'}</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 sm:flex">
             {deck.slides.map((s, idx) => (
               <button
                 key={s.slideNumber}
@@ -209,7 +186,7 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
                 className="h-2.5 rounded-full transition-all"
                 style={{
                   width: idx === slideIndex ? 30 : 10,
-                  backgroundColor: idx === slideIndex ? accent : isLightDeck ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.22)',
+                  backgroundColor: idx === slideIndex ? accent : 'rgba(0,0,0,0.18)',
                 }}
                 aria-label={`Slide ${s.slideNumber}`}
               />
@@ -232,22 +209,7 @@ export function PublicPresentationPage({ token }: PublicPresentationPageProps) {
       <div className="print-all-slides hidden space-y-6 p-4">
         {deck.slides.map((s) => (
           <div key={s.slideNumber} className="print-slide">
-            <SlideDeckRenderer
-              slide={s}
-              totalSlides={deck.slides.length}
-              templateKey={deck.templateKey}
-              workspaceSlug={deck.workspaceSlug}
-              workspaceNameAr={deck.workspaceNameAr}
-              workspaceNameEn={deck.workspaceNameEn}
-              accentHex={accent}
-              targetBusinessName={deck.targetBusinessName}
-              targetCity={deck.targetCity}
-              brandTaglineAr={deck.brandTaglineAr}
-              officialWebsite={deck.officialWebsite}
-              officialEmail={deck.officialEmail}
-              officialPhone={deck.officialPhone}
-              language={deck.language}
-            />
+            <DeckSlide html={deck.deck.slides[s.slideNumber - 1]} />
           </div>
         ))}
       </div>

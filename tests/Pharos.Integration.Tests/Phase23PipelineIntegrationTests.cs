@@ -63,7 +63,8 @@ public sealed class Phase23PipelineIntegrationTests : IClassFixture<PharosApiFac
         {
             ("pharosline", "سلسلة مطاعم الشام (3 فروع)", "مطاعم بفروع", "القاهرة", "01091112233", "info@elsham.eg", "https://facebook.com/elsham", "توسع قبل رمضان", "متجر محلي صغير", "تجارة", "القاهرة"),
             ("supermalaab", "ملاعب أرينا التجمع (4 ملاعب بادل)", "ملاعب بادل وكرة قدم", "القاهرة الجديدة", "01067773301", "booking@arena5.eg", "https://instagram.com/arena5", "تجهيز بطولة رمضان", "ملعب صغير", "ملعب", "القاهرة"),
-            ("denttag", "معمل الصفوة لتركيبات الأسنان CAD/CAM", "معامل أسنان", "مدينة نصر", "01021114401", "info@alsafwa.eg", "https://facebook.com/alsafwa", "14 فني ضغط موسم العيد", "ورشة أسنان", "أسنان", "القاهرة")
+            ("denttag", "معمل الصفوة لتركيبات الأسنان CAD/CAM", "معامل أسنان", "مدينة نصر", "01021114401", "info@alsafwa.eg", "https://facebook.com/alsafwa", "14 فني ضغط موسم العيد", "ورشة أسنان", "أسنان", "القاهرة"),
+            ("yallabroker", "شركة المدار للتطوير العقاري", "شركات تطوير عقاري", "العاصمة الإدارية", "01055512201", "info@almadar-demo.eg", "https://facebook.com/almadar-demo", "مشروع جديد وتوسع في المبيعات", "مكتب صغير", "عقارات", "القاهرة")
         };
 
         foreach (var (slug, richName, richInd, richCity, phone, email, fb, notes, sparseName, sparseInd, sparseCity) in testSeeds)
@@ -83,7 +84,7 @@ public sealed class Phase23PipelineIntegrationTests : IClassFixture<PharosApiFac
         Assert.Equal(HttpStatusCode.Accepted, startResp.StatusCode);
         var batch = await startResp.Content.ReadFromJsonAsync<RunBatchDto>();
         Assert.NotNull(batch);
-        Assert.Equal(3, batch!.Runs.Count);
+        Assert.Equal(4, batch!.Runs.Count);
 
         // Idempotent replay MUST return the exact same BatchId without duplicating runs
         var replayResp = await client.PostAsJsonAsync("/api/runs", new StartRunBatchRequest(null, idemKey, 3));

@@ -21,17 +21,12 @@ public sealed class GroqWhisperSpeechRecognizer(
 {
     private static readonly ConcurrentDictionary<string, (string ChatModel, string WhisperModel, DateTimeOffset ExpiresAt)> ModelCache = new();
 
+    // Best first. Groq retires models often: https://console.groq.com/docs/deprecations
     private static readonly string[] PreferredChatModels =
     [
-        "llama-3.3-70b-versatile",
-        "meta-llama/llama-4-scout-17b-16e-instruct",
-        "meta-llama/llama-4-maverick-17b-128e-instruct",
-        "qwen/qwen3-32b",
-        "qwen-qwq-32b",
         "openai/gpt-oss-120b",
-        "openai/gpt-oss-20b",
-        "llama-3.1-8b-instant",
-        "gemma2-9b-it"
+        "qwen/qwen3.6-27b",
+        "openai/gpt-oss-20b"
     ];
 
     private static readonly string[] PreferredWhisperModels =
@@ -49,7 +44,7 @@ public sealed class GroqWhisperSpeechRecognizer(
         if (ModelCache.TryGetValue(cacheKey, out var cached) && cached.ExpiresAt > DateTimeOffset.UtcNow)
             return (cached.ChatModel, cached.WhisperModel);
 
-        string chosenChat = "llama-3.3-70b-versatile";
+        string chosenChat = PreferredChatModels[0];
         string chosenWhisper = "whisper-large-v3-turbo";
 
         try
@@ -137,12 +132,12 @@ public sealed class GroqWhisperSpeechRecognizer(
             if (isEn)
             {
                 form.Add(new StringContent("en"), "language");
-                form.Add(new StringContent("Hey Fawzy, PHAROSLINE, SuperMalaab, DentTag, leads, deals, morning report."), "prompt");
+                form.Add(new StringContent("Hey Fawzy, PHAROSLINE, SuperMalaab, DentTag, YallaBroker, leads, deals, morning report."), "prompt");
             }
             else
             {
                 form.Add(new StringContent("ar"), "language");
-                form.Add(new StringContent("يا فوزي، فوزي انت سامعني، فاروس لاين، سوبر ملعب، دنت تاج، عملاء، عروض، تقييم، إيميل، واتساب."), "prompt");
+                form.Add(new StringContent("يا فوزي، فوزي انت سامعني، فاروس لاين، سوبر ملعب، دنت تاج، يلا بروكر، عملاء، عروض، تقييم، إيميل، واتساب."), "prompt");
             }
 
             using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/audio/transcriptions");

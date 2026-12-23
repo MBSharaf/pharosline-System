@@ -1,12 +1,8 @@
-using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Pharos.Application.Common;
 using Pharos.Application.Content;
 using Pharos.Domain.Content;
-using Pharos.Domain.Integrations;
-using Pharos.Infrastructure.Avatar;
+using Pharos.Infrastructure.Ai;
 
 namespace Pharos.Infrastructure.Content;
 
@@ -15,46 +11,30 @@ namespace Pharos.Infrastructure.Content;
 /// Strictly grounded in each workspace's real BrandProfile and ServiceOffers — never cross-contaminates brands.
 /// </summary>
 public sealed class ContentAiGenerator(
-    IAppDbContext db,
-    ISecretProtector protector,
-    IHttpClientFactory httpClientFactory,
+    FreeLlmClient llm,
     ILogger<ContentAiGenerator> logger) : IContentAiGenerator
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web) { WriteIndented = false };
 
     public async Task<ContentAiGenerateOutput> GenerateAsync(ContentAiGenerateInput input, CancellationToken ct)
     {
-        var cred = await db.IntegrationCredentials.AsNoTracking()
-            .Where(c => c.WorkspaceId == null &&
-                        (c.Provider == CredentialProviders.GroqFree ||
-                         c.Provider == CredentialProviders.GeminiFree ||
-                         c.Provider == CredentialProviders.OllamaLocal))
-            .OrderByDescending(c => c.Status == ConnectionStatuses.Connected)
-            .ThenByDescending(c => c.CreatedAt)
-            .FirstOrDefaultAsync(ct);
-
-        if (cred is not null)
+        try
         {
-            try
-            {
-                var llmOut = await TryGenerateWithFreeLlmAsync(cred, input, ct);
-                if (llmOut is not null) return llmOut;
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Free LLM content generation failed for {Slug}/{Kind}; using grounded workspace template", input.WorkspaceSlug, input.Kind);
-            }
+            var llmOut = await TryGenerateWithFreeLlmAsync(input, ct);
+            if (llmOut is not null) return llmOut;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "AI content for {Slug}/{Kind} could not be read; using the workspace template", input.WorkspaceSlug, input.Kind);
         }
 
         return BuildGroundedDeterministicDraft(input);
     }
 
     private async Task<ContentAiGenerateOutput?> TryGenerateWithFreeLlmAsync(
-        IntegrationCredential cred,
         ContentAiGenerateInput input,
         CancellationToken ct)
     {
-        var secret = protector.Unprotect(cred.CipherText).Trim();
         var langLabel = input.Language == "en" ? "English" : "العربية المصرية الاحترافية الواضحة";
         var formatRule = input.Kind switch
         {
@@ -67,6 +47,7 @@ public sealed class ContentAiGenerator(
         {
             "denttag" => "قاعدة إلزامية: DentTag نظام ERP مخصص لمعامل الأسنان فقط (تتبع حالات الزيركون والإيماكس والفنيين وحسابات العيادات) — ممنوع مخاطبة المرضى أو التسويق لعيادات الأسنان كعميل مباشر.",
             "supermalaab" => "قاعدة إلزامية: SuperMalaab تطبيق ومنصة حجز ملاعب كرة قدم خماسية وبادل وبطولات رمضان في مصر — ركّز على أصحاب الملاعب واللاعبين فقط.",
+            "yallabroker" => "قاعدة إلزامية: يلا بروكر منصة لشركات التطوير العقاري بتوصلها بشركات التسويق — الكلام موجّه لمديري المبيعات في شركات التطوير بس، وممنوع ذكر عدد عملاء أو مبيعات أو تصميم مواقع.",
             _ => "قاعدة إلزامية: PHAROSLINE وكالة تحول رقمي وأنظمة ذكاء اصطناعي ومواقع وتطبيقات وERP/CRM في مصر."
         };
 
@@ -96,69 +77,8 @@ public sealed class ContentAiGenerator(
             }
             """;
 
-        string? rawJson = null;
-        string modelUsed = $"free-ai:{cred.Provider}";
-
-        if (cred.Provider.Equals(CredentialProviders.GroqFree, StringComparison.OrdinalIgnoreCase))
-        {
-            var client = httpClientFactory.CreateClient("VaultTester");
-            var (chatModel, _) = await GroqWhisperSpeechRecognizer.ResolveActiveGroqModelsAsync(client, secret, ct);
-            var activeModel = string.IsNullOrWhiteSpace(chatModel) ? "llama-3.1-8b-instant" : chatModel;
-            modelUsed = $"groq:{activeModel}";
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
-            req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {secret}");
-            req.Content = JsonContent.Create(new
-            {
-                model = activeModel,
-                temperature = 0.45,
-                response_format = new { type = "json_object" },
-                messages = new[]
-                {
-                    new { role = "system", content = "Return strictly valid JSON matching the requested schema." },
-                    new { role = "user", content = prompt }
-                }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            rawJson = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
-        }
-        else if (cred.Provider.Equals(CredentialProviders.GeminiFree, StringComparison.OrdinalIgnoreCase))
-        {
-            var client = httpClientFactory.CreateClient("VaultTester");
-            modelUsed = "gemini:2.0-flash";
-            using var req = new HttpRequestMessage(HttpMethod.Post,
-                $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={Uri.EscapeDataString(secret)}");
-            req.Content = JsonContent.Create(new
-            {
-                contents = new[] { new { parts = new[] { new { text = prompt } } } },
-                generationConfig = new { responseMimeType = "application/json", temperature = 0.45 }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            rawJson = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
-        }
-        else if (cred.Provider.Equals(CredentialProviders.OllamaLocal, StringComparison.OrdinalIgnoreCase))
-        {
-            var baseUrl = string.IsNullOrWhiteSpace(cred.EndpointUrl) ? "http://127.0.0.1:11434" : cred.EndpointUrl.TrimEnd('/');
-            var client = httpClientFactory.CreateClient("VaultTester");
-            modelUsed = "ollama:local";
-            using var resp = await client.PostAsJsonAsync($"{baseUrl}/api/generate", new
-            {
-                model = "qwen2.5:7b",
-                prompt,
-                format = "json",
-                stream = false
-            }, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            rawJson = doc.RootElement.GetProperty("response").GetString();
-        }
-
-        if (string.IsNullOrWhiteSpace(rawJson)) return null;
-        return ParseAiJson(rawJson, modelUsed, input);
+        var reply = await llm.CompleteAsync(new LlmRequest(prompt, "Return strictly valid JSON matching the requested schema.", 0.45), ct);
+        return reply is null ? null : ParseAiJson(reply.Text, $"{reply.Provider}:{reply.Model}", input);
     }
 
     private static ContentAiGenerateOutput? ParseAiJson(string rawJson, string modelUsed, ContentAiGenerateInput input)
@@ -221,6 +141,16 @@ public sealed class ContentAiGenerator(
                     ("سجّل ملعبك على سوبر ملعب اليوم", "تواصل معنا على 01017300040 لرفع إشغال ملعبك فوراً.", "شعار SuperMalaab مع CTA تسجيل الملعب")),
                 "#SuperMalaab, #سوبر_ملعب, #ملاعب_مصر, #بادل_مصر, #بطولات_رمضان, #كرة_خماسية",
                 "Energetic 9:16 vertical sports reel of Cairo padel and 5-a-side football pitches under stadium lights, sleek emerald #0B6E4F and orange #FF5B14 booking UI overlays"),
+
+            "yallabroker" => (
+                $"غيّرت السعر الصبح، ولسه فيه بروكر بيبيع بالقديم؟ {input.Title}",
+                BuildSlides(input.Kind,
+                    ("الشيت القديم بيبوّظ البيعة", "السعر بيتغير، والبروكر لسه ماسك ملف من أسبوعين على جروب واتساب.", "موبايل عليه جروبات واتساب كتير وشيتات أسعار مختلفة"),
+                    ("تحديث واحد يوصل للكل", "ترفع شيت الإكسل بتاعك، تراجع اللي اتغير، وكل شركات التسويق تشوف السعر الجديد.", "شاشة مقارنة أسعار قبل وبعد التحديث"),
+                    ("مساعد ذكي باسم شركتك", "بيرد على البروكرز في المتاح والمقدم والتقسيط من بيانات مشروعاتك.", "محادثة بين بروكر ومساعد المطور"),
+                    ("شوف المنصة على مشروع من عندك", "ابعت لنا رسالة أو كلمنا على 01017300040 ونوريك في 15 دقيقة.", "شعار يلا بروكر على خلفية سودا ولون نعناعي")),
+                "#يلا_بروكر, #تطوير_عقاري, #عقارات_مصر, #مطورين_عقاريين, #العاصمة_الإدارية, #القاهرة_الجديدة",
+                "Clean real estate platform visuals, near-black #111318 with mint #65FAC3 accents, unit list with live prices, Cairo compound skyline"),
 
             _ => (
                 $"شركتك لسه بتشتغل يدوي في 2026؟ شوف إزاي «{input.Title}» بيوفر ساعات يومياً مع PHAROSLINE!",

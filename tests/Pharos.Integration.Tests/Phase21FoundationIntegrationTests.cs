@@ -101,7 +101,7 @@ public sealed class Phase21FoundationIntegrationTests : IClassFixture<PharosApiF
         // 4. Verify 3 isolated workspaces exist
         var workspaces = await client.GetFromJsonAsync<List<WorkspaceSummaryDto>>("/api/workspaces");
         Assert.NotNull(workspaces);
-        Assert.Equal(3, workspaces!.Count);
+        Assert.Equal(4, workspaces!.Count);
         Assert.Contains(workspaces, w => w.Slug == "pharosline");
         Assert.Contains(workspaces, w => w.Slug == "supermalaab");
         Assert.Contains(workspaces, w => w.Slug == "denttag");

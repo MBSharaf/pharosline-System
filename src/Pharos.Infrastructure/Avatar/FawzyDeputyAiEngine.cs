@@ -1,13 +1,11 @@
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Pharos.Application.Avatar;
 using Pharos.Application.Common;
 using Pharos.Domain.Avatar;
 using Pharos.Domain.Common;
-using Pharos.Domain.Integrations;
+using Pharos.Infrastructure.Ai;
 
 namespace Pharos.Infrastructure.Avatar;
 
@@ -17,176 +15,59 @@ namespace Pharos.Infrastructure.Avatar;
 /// Speaks 100% AUTHENTIC EGYPTIAN COLLOQUIAL (عامية مصرية صميمة — NO stiff MSA!) & fluent English!
 /// </summary>
 public sealed class FawzyDeputyAiEngine(
-    IAppDbContext db,
-    ISecretProtector protector,
-    IHttpClientFactory httpClientFactory,
+    FreeLlmClient llm,
     ILogger<FawzyDeputyAiEngine> logger) : IFawzyAiEngine
 {
+    private const int MaxLeadsInPrompt = 18;
+
     public async Task<FawzyAiReply> GenerateDeputyReplyAsync(FawzyPromptContext ctx, CancellationToken ct)
     {
-        var creds = await db.IntegrationCredentials.AsNoTracking()
-            .Where(c => c.WorkspaceId == null && (
-                c.Provider == CredentialProviders.GroqFree ||
-                c.Provider == CredentialProviders.GeminiFree ||
-                c.Provider == CredentialProviders.OllamaLocal ||
-                c.Provider == CredentialProviders.OpenRouterFree ||
-                c.Provider == CredentialProviders.ClaudeApi))
-            .OrderByDescending(c => c.Status == ConnectionStatuses.Connected)
-            .ThenByDescending(c => c.CreatedAt)
-            .ToListAsync(ct);
-
-        foreach (var cred in creds)
+        try
         {
-            try
-            {
-                var llmReply = await TryCallFreeLlmAsync(cred, ctx, ct);
-                if (llmReply is not null) return llmReply;
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Fawzy LLM provider {Provider} failed; trying next or grounded Egyptian engine", cred.Provider);
-            }
+            var reply = await llm.CompleteAsync(
+                new LlmRequest(BuildGroundedUserPrompt(ctx), BuildStrictEgyptianDeputyPrompt(ctx), 0.35, PreferSpeed: true, MaxTokens: 1500), ct);
+            if (reply is not null && ParseReply(reply, ctx) is { } parsed) return parsed;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Fawzy's AI answer could not be read; using the built-in Egyptian replies");
         }
 
         return BuildGroundedEgyptianReply(ctx);
     }
 
-    private async Task<FawzyAiReply?> TryCallFreeLlmAsync(IntegrationCredential cred, FawzyPromptContext ctx, CancellationToken ct)
+    private static FawzyAiReply? ParseReply(LlmReply reply, FawzyPromptContext ctx)
     {
-        var secret = protector.Unprotect(cred.CipherText).Trim();
-        var systemPrompt = BuildStrictEgyptianDeputyPrompt(ctx);
-        var userPrompt = BuildGroundedUserPrompt(ctx);
-        var client = httpClientFactory.CreateClient("VaultTester");
-        string? raw = null;
-        string modelUsed = cred.Provider;
+        using var parsed = JsonDocument.Parse(reply.Text);
+        var replyText = parsed.RootElement.TryGetProperty("reply", out var rEl) ? rEl.GetString() : null;
+        if (string.IsNullOrWhiteSpace(replyText)) return null;
 
-        if (cred.Provider == CredentialProviders.GroqFree)
+        var learned = new List<FawzyLearnedMemorySuggestion>();
+        if (parsed.RootElement.TryGetProperty("learnedMemories", out var lmArr) && lmArr.ValueKind == JsonValueKind.Array)
         {
-            var (chatModel, _) = await GroqWhisperSpeechRecognizer.ResolveActiveGroqModelsAsync(client, secret, ct);
-            modelUsed = $"groq:{chatModel}";
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
-            req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {secret}");
-            req.Content = JsonContent.Create(new
+            foreach (var item in lmArr.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object))
             {
-                model = chatModel,
-                temperature = 0.35,
-                max_tokens = 450,
-                response_format = new { type = "json_object" },
-                messages = new object[]
-                {
-                    new { role = "system", content = systemPrompt },
-                    new { role = "user", content = userPrompt }
-                }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            var respText = await resp.Content.ReadAsStringAsync(ct);
-            if (!resp.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Groq chat failed ({Status}) with model {Model}: {Body}",
-                    (int)resp.StatusCode, chatModel, respText.Length > 200 ? respText[..200] : respText);
-                return null;
+                var cat = item.TryGetProperty("category", out var c) ? c.GetString() ?? FawzyMemoryCategories.OwnerPreference : FawzyMemoryCategories.OwnerPreference;
+                var key = item.TryGetProperty("key", out var k) ? k.GetString() ?? "" : "";
+                var content = item.TryGetProperty("content", out var ctEl) ? ctEl.GetString() ?? "" : "";
+                var imp = item.TryGetProperty("importance", out var iEl) && iEl.TryGetInt32(out var iv) ? iv : 3;
+                if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(content))
+                    learned.Add(new FawzyLearnedMemorySuggestion(cat, key, content, imp));
             }
-            using var doc = JsonDocument.Parse(respText);
-            raw = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
-        }
-        else if (cred.Provider == CredentialProviders.GeminiFree)
-        {
-            modelUsed = "gemini:2.0-flash";
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent");
-            req.Headers.TryAddWithoutValidation("x-goog-api-key", secret);
-            req.Content = JsonContent.Create(new
-            {
-                contents = new[] { new { parts = new[] { new { text = systemPrompt + "\n\n" + userPrompt } } } }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            raw = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
-        }
-        else if (cred.Provider == CredentialProviders.OllamaLocal)
-        {
-            var endpoint = string.IsNullOrWhiteSpace(cred.EndpointUrl) ? "http://127.0.0.1:11434" : cred.EndpointUrl.TrimEnd('/');
-            var ollamaModel = string.IsNullOrWhiteSpace(secret) || secret.Length > 40 ? "llama3.2" : secret;
-            modelUsed = $"ollama:{ollamaModel}";
-            using var resp = await client.PostAsJsonAsync($"{endpoint}/api/generate", new
-            {
-                model = ollamaModel,
-                prompt = systemPrompt + "\n\n" + userPrompt,
-                stream = false
-            }, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            raw = doc.RootElement.TryGetProperty("response", out var r) ? r.GetString() : null;
-        }
-        else if (cred.Provider == CredentialProviders.OpenRouterFree)
-        {
-            modelUsed = "openrouter:free";
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://openrouter.ai/api/v1/chat/completions");
-            req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {secret}");
-            req.Content = JsonContent.Create(new
-            {
-                model = "meta-llama/llama-3.3-70b-instruct:free",
-                temperature = 0.35,
-                messages = new object[]
-                {
-                    new { role = "system", content = systemPrompt },
-                    new { role = "user", content = userPrompt }
-                }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            raw = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
-        }
-        else if (cred.Provider == CredentialProviders.ClaudeApi)
-        {
-            modelUsed = "claude:sonnet";
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.anthropic.com/v1/messages");
-            req.Headers.TryAddWithoutValidation("x-api-key", secret);
-            req.Headers.TryAddWithoutValidation("anthropic-version", "2023-06-01");
-            req.Content = JsonContent.Create(new
-            {
-                model = "claude-sonnet-4-20250514",
-                max_tokens = 600,
-                system = systemPrompt,
-                messages = new[] { new { role = "user", content = userPrompt } }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-            raw = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString();
         }
 
-        if (string.IsNullOrWhiteSpace(raw)) return null;
+        return new FawzyAiReply(PromptInjectionGuard.SanitizeAiOutput(FillContacts(replyText, ctx)), ctx.DetectedLanguage, $"{reply.Provider}:{reply.Model}", learned, null);
+    }
 
-        try
+    // Emails and phone numbers never leave the server: the model sees a tag and the real value is put back here.
+    private static string FillContacts(string text, FawzyPromptContext ctx)
+    {
+        for (var i = 0; i < Math.Min(ctx.Leads.Count, MaxLeadsInPrompt); i++)
         {
-            var jsonBlock = ExtractJsonObject(raw);
-            using var parsed = JsonDocument.Parse(jsonBlock);
-            var replyText = parsed.RootElement.TryGetProperty("reply", out var rEl) ? rEl.GetString() : null;
-            if (string.IsNullOrWhiteSpace(replyText)) return null;
-
-            var learned = new List<FawzyLearnedMemorySuggestion>();
-            if (parsed.RootElement.TryGetProperty("learnedMemories", out var lmArr) && lmArr.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in lmArr.EnumerateArray())
-                {
-                    var cat = item.TryGetProperty("category", out var c) ? c.GetString() ?? FawzyMemoryCategories.OwnerPreference : FawzyMemoryCategories.OwnerPreference;
-                    var key = item.TryGetProperty("key", out var k) ? k.GetString() ?? "" : "";
-                    var content = item.TryGetProperty("content", out var ctEl) ? ctEl.GetString() ?? "" : "";
-                    var imp = item.TryGetProperty("importance", out var iEl) && iEl.TryGetInt32(out var iv) ? iv : 3;
-                    if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(content))
-                        learned.Add(new FawzyLearnedMemorySuggestion(cat, key, content, imp));
-                }
-            }
-
-            return new FawzyAiReply(PromptInjectionGuard.SanitizeAiOutput(replyText), ctx.DetectedLanguage, modelUsed, learned, null);
+            text = text.Replace($"[EMAIL-{i + 1}]", string.Join("، ", ctx.Leads[i].Emails))
+                       .Replace($"[PHONE-{i + 1}]", string.Join("، ", ctx.Leads[i].WhatsApps.Concat(ctx.Leads[i].Phones).Distinct()));
         }
-        catch
-        {
-            return new FawzyAiReply(PromptInjectionGuard.SanitizeAiOutput(raw), ctx.DetectedLanguage, modelUsed, [], null);
-        }
+        return text;
     }
 
     private static string BuildStrictEgyptianDeputyPrompt(FawzyPromptContext ctx)
@@ -195,7 +76,7 @@ public sealed class FawzyDeputyAiEngine(
         {
             return """
                 You are Fawzy, the loyal Executive Deputy & Chief of Staff for the Founder of PHAROSLINE.
-                You report directly to the Founder and lead all current & future AI Agents and Avatars across PHAROSLINE, SuperMalaab, and DentTag.
+                You report directly to the Founder and lead all current & future AI Agents and Avatars across every PHAROSLINE project.
                 STRICT RULES:
                 1. Use ONLY the internal SQL data, RAG company docs, and Long-Term Memories provided below. NEVER invent leads, emails, phone numbers, or prices.
                 2. Keep spoken replies punchy, natural, and executive (2 to 4 crisp sentences unless asked for a detailed breakdown).
@@ -219,6 +100,7 @@ public sealed class FawzyDeputyAiEngine(
             1. كل كلمة ورقم بتقوله لازم يكون من قاعدة البيانات وملفات الشركة المرفقة تحت بس — ممنوع تخترع أي معلومة أو رقم أو عميل من بره.
             2. لو حاجة مش موجودة في الملفات ولا القاعدة، قول ببساطة: «بصراحة يا ريس المعلومة دي مش متسجلة عندي في الملفات لسه، تحب أحفظها عندي في الذاكرة؟»
             3. لما يسألك على عميل (Lead)، قوله تابع لأي مشروع، تقييمه، إيميله/رقمه/عنوانه، وقوله بصراحة يستاهل نكلمه دلوقتي ولا لأ وليه.
+            (الإيميل والتليفون مكتوبين كرموز زي [EMAIL-1] و[PHONE-1]: اكتب الرمز زي ما هو والسيستم هيحط القيمة الحقيقية).
             4. لو طلب أمر حساس (تشغيل وكلاء / إرسال / زر الطوارئ / اعتماد)، قوله إنك نزّلتله كارت الموافقة على الشاشة يدوس تأكيد بنفسه.
             5. رجّع JSON فقط بالشكل ده:
             {"reply":"رد فوزي بالعامية المصرية الصميمة هنا","learnedMemories":[{"category":"OwnerPreference","key":"short.key","content":"معلومة جديدة اتعلمتها عن المؤسس","importance":4}]}
@@ -247,12 +129,11 @@ public sealed class FawzyDeputyAiEngine(
             sb.AppendLine($"  • {w.NameAr} ({w.Slug}): النهاردة={w.NewLeadsToday} | الإجمالي={w.TotalLeads} | إيميلات={w.EmailsSentToday} | واتساب={w.AssistedTouchesToday} | ردود={w.UnreadReplies}");
 
         sb.AppendLine($"\n=== كل الـ Leads المتسجلة ({ctx.Leads.Count}) ===");
-        foreach (var l in ctx.Leads.Take(18))
+        for (var i = 0; i < Math.Min(ctx.Leads.Count, MaxLeadsInPrompt); i++)
         {
-            var phoneStr = l.WhatsApps.Concat(l.Phones).Distinct().Any()
-                ? string.Join(", ", l.WhatsApps.Concat(l.Phones).Distinct())
-                : "مفيش";
-            var emailStr = l.Emails.Count > 0 ? string.Join(", ", l.Emails) : "مفيش";
+            var l = ctx.Leads[i];
+            var phoneStr = l.WhatsApps.Count + l.Phones.Count > 0 ? $"[PHONE-{i + 1}]" : "مفيش";
+            var emailStr = l.Emails.Count > 0 ? $"[EMAIL-{i + 1}]" : "مفيش";
             sb.AppendLine($"- [{l.WorkspaceNameAr}] {l.BusinessName} | {l.Industry} | {l.City} | تقييم: {l.Score ?? 0}% | مرحلة: {l.Stage} | إيميل: {emailStr} | تليفون/واتساب: {phoneStr} | موقع: {l.WebsiteUrl ?? "مفيش"} | توصية: {l.WorthContactingReasonAr}");
         }
 
@@ -385,13 +266,6 @@ public sealed class FawzyDeputyAiEngine(
 
     private static bool ContainsAny(string haystack, params string[] needles) =>
         needles.Any(n => haystack.Contains(n, StringComparison.OrdinalIgnoreCase));
-
-    private static string ExtractJsonObject(string raw)
-    {
-        var s = raw.IndexOf('{');
-        var e = raw.LastIndexOf('}');
-        return s >= 0 && e > s ? raw[s..(e + 1)] : raw;
-    }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 }

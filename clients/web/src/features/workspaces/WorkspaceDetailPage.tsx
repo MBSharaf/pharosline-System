@@ -29,7 +29,6 @@ import { TactileMetricCard } from '../../components/ui/BentoWidgets';
 import { api, ApiError, type ContentStageUpdatedEvent, type ServiceOffer, type WorkspaceDetail } from '../../lib/api';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
 import { LeadsManagerPanel } from '../crm/LeadsManagerPanel';
-import { DECK_TEMPLATE_OPTIONS } from '../pitches/SlideDeckRenderer';
 
 const tabLoading = (
   <div role="status" className="py-16 text-center text-sm text-[var(--text-secondary)]">
@@ -101,7 +100,6 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
   const [brandTagline, setBrandTagline] = useState('');
   const [brandWhoWeAre, setBrandWhoWeAre] = useState('');
   const [brandWhatWeDo, setBrandWhatWeDo] = useState('');
-  const [brandDefaultTemplate, setBrandDefaultTemplate] = useState('bento-modern');
   const [brandModulesText, setBrandModulesText] = useState('');
   const [brandPortfolioText, setBrandPortfolioText] = useState('');
 
@@ -124,7 +122,6 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
       setBrandTagline(data.brand.taglineAr ?? '');
       setBrandWhoWeAre(data.brand.whoWeAreAr ?? '');
       setBrandWhatWeDo(data.brand.whatWeDoAr ?? '');
-      setBrandDefaultTemplate(data.brand.defaultDeckTemplate || 'bento-modern');
       try {
         const mods = JSON.parse(data.brand.productModulesJson || '[]') as Array<{ title: string; description: string }>;
         setBrandModulesText(mods.map((m) => `${m.title} | ${m.description}`).join('\n'));
@@ -189,7 +186,6 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
         productModulesJson: JSON.stringify(modules),
         portfolioItemsJson: JSON.stringify(portfolio),
         targetPainPointsJson: detail.brand.targetPainPointsJson,
-        defaultDeckTemplate: brandDefaultTemplate,
       });
       setNotice('تم تحديث ملف المشروع وسابقة الأعمال وقالب الـ PDF الافتراضي — ستظهر فوراً في كل إيميل وعرض جديد!');
       await load();
@@ -951,16 +947,6 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
               <div>
                 <label className="mb-1 block font-bold">الشعار التعريفي للمشروع (Tagline)</label>
                 <input value={brandTagline} onChange={(e) => setBrandTagline(e.target.value)} className="pharos-input w-full rounded-xl px-3 py-2.5" />
-              </div>
-              <div>
-                <label className="mb-1 block font-bold">قالب الـ PDF الافتراضي لهذا المشروع</label>
-                <select value={brandDefaultTemplate} onChange={(e) => setBrandDefaultTemplate(e.target.value)} className="pharos-input w-full rounded-xl px-3 py-2.5">
-                  {DECK_TEMPLATE_OPTIONS.map((t) => (
-                    <option key={t.key} value={t.key}>
-                      {t.labelAr} — {t.descAr}
-                    </option>
-                  ))}
-                </select>
               </div>
               <div>
                 <label className="mb-1 block font-bold">من نحن (Who We Are)</label>

@@ -64,11 +64,9 @@ public sealed class PitchService(
             .ThenInclude(v => v.Presentation)
             .FirstOrDefaultAsync(p => p.LeadId == leadId && p.Status != PitchStatuses.Archived, ct);
 
-        var templateKey = DeckTemplates.Normalize(req.TemplateKey ?? brand.DefaultDeckTemplate);
-
         return await CreatePitchVersionInternalAsync(
             actor, ws, brand, settings, lead, auditRow, analysis, offer, catalog,
-            existingPitch, lang, channel, templateKey, null, ct);
+            existingPitch, lang, channel, null, ct);
     }
 
     public async Task<Result<BatchGenerateResultDto>> GenerateBatchForQualifiedLeadsAsync(
@@ -127,7 +125,7 @@ public sealed class PitchService(
 
                 var gen = await CreatePitchVersionInternalAsync(
                     actor, ws, brand, settings, lead, auditRow, analysis, offerRes.Value!, catalog,
-                    null, lang, PitchChannels.Email, DeckTemplates.Normalize(req.TemplateKey ?? brand.DefaultDeckTemplate), null, ct);
+                    null, lang, PitchChannels.Email, null, ct);
 
                 if (gen.IsSuccess)
                     createdIds.Add(gen.Value!.PitchId);
@@ -224,6 +222,7 @@ public sealed class PitchService(
             return Result<PitchDetailDto>.Failure("CROSS_WORKSPACE_DENIED", "غير مصرح بالوصول لعرض مساحة أخرى.");
 
         var ws = await db.Workspaces.AsNoTracking().FirstAsync(w => w.Id == pitch.WorkspaceId, ct);
+        var brand = await db.BrandProfiles.IgnoreQueryFilters().AsNoTracking().FirstAsync(b => b.WorkspaceId == pitch.WorkspaceId, ct);
         var settings = await db.WorkspaceSettings.IgnoreQueryFilters().AsNoTracking().FirstAsync(s => s.WorkspaceId == pitch.WorkspaceId, ct);
         var lead = await db.Leads
             .IgnoreQueryFilters()
@@ -235,7 +234,7 @@ public sealed class PitchService(
 
         var suppressedHashes = (await db.Suppressions.AsNoTracking().Select(s => s.NormalizedHash).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        return Result<PitchDetailDto>.Success(MapDetail(pitch, ws, settings, lead, suppressedHashes));
+        return Result<PitchDetailDto>.Success(MapDetail(pitch, ws, brand, settings, lead, suppressedHashes));
     }
 
     public async Task<Result<PitchDetailDto>> UpdatePitchContentAsync(
@@ -323,36 +322,9 @@ public sealed class PitchService(
             return Result<PitchDetailDto>.Failure(offerRes.Error!.Code, offerRes.Error.Message);
 
         pitch.InvalidateApproval(clock.UtcNow);
-        var templateKey = DeckTemplates.Normalize(req.TemplateKey ?? latest?.Presentation?.TemplateKey ?? brand.DefaultDeckTemplate);
         return await CreatePitchVersionInternalAsync(
             actor, ws, brand, settings, lead, auditRow, analysis, offerRes.Value!, catalog,
-            pitch, lang, latest?.Channel ?? PitchChannels.Email, templateKey, req.OwnerFeedbackNote, ct);
-    }
-
-    public async Task<Result<PitchDetailDto>> UpdatePresentationTemplateAsync(
-        string actor,
-        Guid pitchId,
-        string templateKey,
-        CancellationToken ct)
-    {
-        var pitch = await db.Pitches
-            .Include(p => p.Versions)
-            .ThenInclude(v => v.Presentation)
-            .FirstOrDefaultAsync(p => p.Id == pitchId, ct);
-
-        if (pitch is null)
-            return Result<PitchDetailDto>.Failure("PITCH_NOT_FOUND", "العرض غير موجود في هذه المساحة.");
-
-        var latestPres = pitch.Versions.OrderByDescending(v => v.Version).FirstOrDefault()?.Presentation;
-        if (latestPres is null)
-            return Result<PitchDetailDto>.Failure("PRESENTATION_NOT_FOUND", "لا يوجد عرض تقديمي مرتبط.");
-
-        var normalized = DeckTemplates.Normalize(templateKey);
-        latestPres.SetTemplate(normalized);
-        await db.SaveChangesAsync(ct);
-
-        await audit.RecordAsync(pitch.WorkspaceId, actor, "Presentations.TemplateChanged", "Presentation", latestPres.Id.ToString(), new { TemplateKey = normalized }, ct);
-        return await GetPitchDetailAsync(pitch.Id, ct);
+            pitch, lang, latest?.Channel ?? PitchChannels.Email, req.OwnerFeedbackNote, ct);
     }
 
     public async Task<Result<PitchDetailDto>> ApprovePitchAsync(string actor, Guid pitchId, CancellationToken ct)
@@ -429,8 +401,6 @@ public sealed class PitchService(
             ws.NameAr,
             ws.NameEn,
             pres.ThemeAccentHex,
-            ws.SecondaryAccentHex,
-            pres.TemplateKey,
             brand.TaglineAr,
             version.Language,
             brand.WebsiteUrl,
@@ -438,7 +408,8 @@ public sealed class PitchService(
             brand.OfficialPhone,
             pres.CreatedAt,
             pres.ExpiresAt,
-            slides));
+            slides,
+            pdfRenderer.RenderHtml(DeckInput(pres, slides, lead, ws, brand, version.Language))));
     }
 
     public async Task<Result> RecordPublicTelemetryAsync(
@@ -501,27 +472,15 @@ public sealed class PitchService(
         var brand = await db.BrandProfiles.AsNoTracking().FirstAsync(ct);
 
         var slides = DeserializeSlides(pres.SlidesJson);
-        var output = await pdfRenderer.RenderAsync(new PdfRenderInput(
-            pres.Title,
-            lead.BusinessName,
-            lead.Industry,
-            lead.City,
-            ws.Slug,
-            ws.NameAr,
-            ws.NameEn,
-            pres.ThemeAccentHex,
-            ws.SecondaryAccentHex,
-            pres.TemplateKey,
-            brand.TaglineAr,
-            brand.WebsiteUrl,
-            brand.OfficialEmail,
-            brand.OfficialPhone,
-            version.Language,
-            pres.CreatedAt,
-            slides), ct);
+        var output = await pdfRenderer.RenderAsync(DeckInput(pres, slides, lead, ws, brand, version.Language), ct);
 
         return Result<PdfRenderOutput>.Success(output);
     }
+
+    private static PdfRenderInput DeckInput(
+        Presentation pres, IReadOnlyList<PresentationSlideDto> slides, Lead lead, Workspace ws, BrandProfile brand, string language) => new(
+        pres.Title, lead.BusinessName, lead.Industry, lead.City, ws.Slug, ws.NameAr, ws.NameEn,
+        brand.TaglineAr, brand.WebsiteUrl, brand.OfficialEmail, brand.OfficialPhone, language, pres.CreatedAt, slides);
 
     private async Task<Result<PitchDetailDto>> CreatePitchVersionInternalAsync(
         string actor,
@@ -536,7 +495,6 @@ public sealed class PitchService(
         Pitch? existingPitch,
         string lang,
         string channel,
-        string templateKey,
         string? ownerFeedbackNote,
         CancellationToken ct)
     {
@@ -556,9 +514,7 @@ public sealed class PitchService(
             var slideFacts = PitchGroundingValidator.EnforceValidFactIds(s.CitedFactIds, verifiedFactIds);
             if (s.Kind.Equals("Pricing", StringComparison.OrdinalIgnoreCase))
             {
-                var priceLabel = offer.PriceAmount > 0
-                    ? $"{offer.PriceAmount:N0} {offer.CurrencyCode}"
-                    : (lang == "en" ? "Free / Commission Pilot" : "مجاناً / تجربة مبدئية");
+                var priceLabel = OfferPriceText.For(offer.PriceAmount, offer.CurrencyCode, offer.BillingCycle, lang == "en");
                 return s with
                 {
                     SlideNumber = idx + 1,
@@ -622,8 +578,7 @@ public sealed class PitchService(
             slidesJson,
             tokenHash,
             tokenCipher,
-            now.AddDays(30),
-            templateKey);
+            now.AddDays(30));
 
         db.PitchVersions.Add(version);
         db.Presentations.Add(pres);
@@ -649,6 +604,7 @@ public sealed class PitchService(
     private PitchDetailDto MapDetail(
         Pitch pitch,
         Workspace ws,
+        BrandProfile brand,
         WorkspaceSettings settings,
         Lead lead,
         HashSet<string> suppressedHashes)
@@ -688,17 +644,18 @@ public sealed class PitchService(
                         .Select(vw => new PresentationViewStatDto(vw.Id, vw.MaxSlideReached, vw.DurationSeconds, vw.ViewedAt))
                         .ToList();
 
+                    var slides = DeserializeSlides(v.Presentation.SlidesJson);
                     presDto = new PresentationDetailDto(
                         v.Presentation.Id,
                         v.Presentation.Title,
                         v.Presentation.ThemeAccentHex,
-                        v.Presentation.TemplateKey,
                         sharePath,
                         v.Presentation.ExpiresAt,
                         v.Presentation.ViewCount,
                         views.Count > 0 ? views.Max(x => x.MaxSlideReached) : 0,
-                        DeserializeSlides(v.Presentation.SlidesJson),
-                        views);
+                        slides,
+                        views,
+                        pdfRenderer.RenderHtml(DeckInput(v.Presentation, slides, lead, ws, brand, v.Language)));
                 }
 
                 return new PitchVersionDetailDto(

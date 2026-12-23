@@ -82,7 +82,7 @@ export function SuppressionsPanel({ onChanged }: SuppressionsPanelProps) {
             className="pharos-input w-full rounded-xl px-3 py-2.5"
           />
           <button type="submit" className="w-full rounded-2xl bg-red-500/90 py-3 font-bold text-white">
-            حظر التواصل عالمياً عبر التلات مشاريع
+            حظر التواصل عالمياً عبر كل المشاريع
           </button>
         </form>
       </GlassCard>

@@ -169,7 +169,7 @@ public sealed class Phase29MarketingHubTests(Phase29ApiFactory factory) : IClass
 
         var hub = await hubHttpResp.Content.ReadFromJsonAsync<UnifiedMarketingHubDto>();
         Assert.NotNull(hub);
-        Assert.Equal(3, hub!.Workspaces.Count);
+        Assert.Equal(4, hub!.Workspaces.Count);
         Assert.Equal(22000m, hub.TotalPlannedBudgetAllWorkspacesEgp);
         Assert.Equal(2, hub.TotalActiveOrPlannedCampaigns);
         Assert.True(hub.UpcomingAlertSeasonsCount >= 1);

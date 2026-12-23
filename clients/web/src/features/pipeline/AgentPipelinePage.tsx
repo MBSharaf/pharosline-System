@@ -272,7 +272,7 @@ export function AgentPipelinePage({
               className="flex items-center gap-2 rounded-2xl bg-[var(--solid)] px-5 py-3 text-xs font-extrabold text-[var(--on-solid)] transition hover:opacity-90 disabled:opacity-60"
             >
               {anyRunning || starting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
-              <span>{anyRunning ? 'الوكلاء الثلاثة يعملون الآن...' : 'تشغيل الكل الآن (Run Leads)'}</span>
+              <span>{anyRunning ? 'الوكلاء شغالين دلوقتي...' : 'تشغيل الكل الآن (Run Leads)'}</span>
             </button>
             <button
               onClick={onOpenPendingDecisions}

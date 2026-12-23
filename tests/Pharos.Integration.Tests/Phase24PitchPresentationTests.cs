@@ -90,11 +90,11 @@ public sealed class Phase24PitchPresentationTests : IClassFixture<PharosApiFacto
         Assert.Contains(v1.Presentation.Slides, s => s.Kind == "Pricing" && (s.MetricValue?.Contains("31,000") == true || s.MetricValue?.Contains("31000") == true));
         Assert.StartsWith("/p/", v1.Presentation.PublicSharePath);
 
-        // 3b. Switch PDF presentation template dynamically (Bento Modern / Editorial Proposal / Liquid Glass)
-        var tplResp = await client.PatchAsJsonAsync($"/api/w/pharosline/pitches/{pitch.PitchId}/template", new UpdatePitchTemplateRequest(DeckTemplates.BentoModern));
-        Assert.Equal(HttpStatusCode.OK, tplResp.StatusCode);
-        var tplUpdated = await tplResp.Content.ReadFromJsonAsync<PitchDetailDto>();
-        Assert.Equal(DeckTemplates.BentoModern, tplUpdated!.Versions[0].Presentation!.TemplateKey);
+        // 3b. The web page and the PDF use the same slides, and no AI key means the text is marked as a template
+        Assert.Equal(8, v1.Presentation.Deck.Slides.Count);
+        Assert.Contains("sd-price", v1.Presentation.Deck.Slides[6]);
+        Assert.Contains("31,000 جنيه", v1.Presentation.Deck.Slides[6]);
+        Assert.Equal("template-no-ai", v1.ModelUsed);
 
         // 4. Cross-workspace isolation: DentTag MUST NOT read or edit PHAROSLINE's pitch!
         var crossGet = await client.GetAsync($"/api/w/denttag/pitches/{pitch.PitchId}");

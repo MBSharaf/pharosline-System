@@ -99,7 +99,8 @@ public sealed class OvertureEgyptLeadSource(
             {
                 "denttag" => new[] { "dental lab Cairo Egypt", "معمل أسنان القاهرة", "dental laboratory Giza Egypt", "معمل تركيبات أسنان الإسكندرية" },
                 "supermalaab" => new[] { "padel court New Cairo Egypt", "ملاعب كرة قدم خماسية القاهرة", "padel court Sheikh Zayed Egypt", "football academy Cairo Egypt" },
-                _ => new[] { "interior design company Cairo Egypt", "restaurant New Cairo Egypt", "real estate developer New Cairo", "private medical center Cairo Egypt" }
+                "yallabroker" => new[] { "شركة تطوير عقاري القاهرة الجديدة", "real estate developer New Cairo Egypt", "شركة تطوير عقاري العاصمة الإدارية", "real estate development company Sheikh Zayed Egypt", "شركة تطوير عقاري الشيخ زايد" },
+                _ => new[] { "interior design company Cairo Egypt", "restaurant New Cairo Egypt", "furniture showroom Cairo Egypt", "private medical center Cairo Egypt" }
             };
 
             var idx = QueryRotation.AddOrUpdate($"serper:{slug}", 0, (_, prev) => (prev + 1) % queryPool.Length);
@@ -167,7 +168,8 @@ public sealed class OvertureEgyptLeadSource(
             {
                 "denttag" => new[] { "dental lab Cairo Egypt contact phone", "dental laboratory Egypt zirconia CAD CAM", "معمل اسنان القاهرة تواصل" },
                 "supermalaab" => new[] { "padel courts Cairo Egypt booking contact", "football academy Cairo Egypt contact phone", "padel Sheikh Zayed New Cairo Egypt" },
-                _ => new[] { "interior design company Cairo Egypt contact email", "restaurant Cairo Egypt contact phone website", "real estate developer New Cairo contact email" }
+                "yallabroker" => new[] { "real estate developer Egypt new project contact", "شركة تطوير عقاري مصر مشروعات تواصل معنا", "developments company New Capital Egypt official website" },
+                _ => new[] { "interior design company Cairo Egypt contact email", "restaurant Cairo Egypt contact phone website", "retail store chain Cairo contact email" }
             };
 
             var idx = QueryRotation.AddOrUpdate($"tavily:{slug}", 0, (_, prev) => (prev + 1) % queryPool.Length);
@@ -232,6 +234,7 @@ public sealed class OvertureEgyptLeadSource(
         {
             "denttag" => new[] { "dental lab cairo", "dental laboratory egypt", "معمل اسنان القاهرة" },
             "supermalaab" => new[] { "padel cairo", "football pitch cairo", "sports club new cairo" },
+            "yallabroker" => new[] { "real estate development cairo", "developments new cairo", "تطوير عقاري القاهرة" },
             _ => new[] { "restaurant new cairo", "interior design cairo", "furniture cairo" }
         };
 
@@ -336,7 +339,7 @@ public sealed class OvertureEgyptLeadSource(
         return dict;
     }
 
-    private static bool PassesWorkspaceRelevance(string slug, string title, string snippet, string url)
+    public static bool PassesWorkspaceRelevance(string slug, string title, string snippet, string url)
     {
         var combined = $"{title} {snippet} {url}".ToLowerInvariant();
         var titleLower = title.ToLowerInvariant();
@@ -382,13 +385,33 @@ public sealed class OvertureEgyptLeadSource(
                    combined.Contains("ملعب") || combined.Contains("ملاعب") || combined.Contains("بادل");
         }
 
+        if (slug == "yallabroker")
+        {
+            // Developers only: a brokerage's own page also mentions developers, so its title decides.
+            if (BrokerageMarks.Any(titleLower.Contains)) return false;
+            return DeveloperMarks.Any(combined.Contains);
+        }
+
         return title.Trim().Length >= 3;
     }
+
+    private static readonly string[] BrokerageMarks =
+    [
+        "تسويق عقاري", "للتسويق", "التسويق العقاري", "سمسار", "سمسرة", "وساطة", "وسيط", "إدارة أملاك", "مقاولات", "تشطيب",
+        "broker", "realty", "real estate agency", "real estate agent", "real estate marketing", "property management", "contracting", "finishing", "nawy", "aqarmap", "property finder"
+    ];
+
+    private static readonly string[] DeveloperMarks =
+    [
+        "تطوير عقاري", "التطوير العقاري", "للتطوير العقار", "مطور عقاري", "المطور العقاري", "التنمية العمرانية", "للتنمية العقارية", "للاستثمار العقاري",
+        "real estate developer", "real estate development", "property developer", "property development", "developments"
+    ];
 
     private static string ResolveIndustryLabel(string slug, string? rawCategory) => slug switch
     {
         "denttag" => "معامل أسنان وتركيبات (Dental Lab)",
         "supermalaab" => "ملاعب بادل وكرة قدم وأكاديميات رياضية",
+        "yallabroker" => "شركات تطوير عقاري",
         _ => string.IsNullOrWhiteSpace(rawCategory) ? "شركات وأعمال مصرية" : rawCategory
     };
 

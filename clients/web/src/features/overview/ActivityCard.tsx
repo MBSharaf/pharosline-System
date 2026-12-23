@@ -62,7 +62,7 @@ export function ActivityCard({ pulse, openPipelineValueEgp }: { pulse: AgencyPul
       <div className="mt-5 grid flex-1 gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col justify-end">
           <p className="mb-auto text-xs leading-relaxed text-[var(--text-secondary)] max-md:hidden">
-            العملاء الجداد كل يوم في التلات مشاريع، والمتابعات المستنياك في الأيام الجاية.
+            العملاء الجداد كل يوم في كل المشاريع، والمتابعات المستنياك في الأيام الجاية.
           </p>
           <div className="figure ltr-value w-fit text-5xl tracking-tight">{headline}</div>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">{explanation}</p>

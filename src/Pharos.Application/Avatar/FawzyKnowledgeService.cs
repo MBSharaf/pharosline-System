@@ -329,6 +329,8 @@ public sealed partial class FawzyKnowledgeService(
 
     public static string? DetectWorkspaceSlugHint(string normText)
     {
+        if (normText.Contains("yallabroker") || normText.Contains("yalla broker") || normText.Contains("يلا بروكر") || normText.Contains("بروكر") || normText.Contains("مطور") || normText.Contains("عقار"))
+            return "yallabroker";
         if (normText.Contains("denttag") || normText.Contains("دنت") || normText.Contains("معمل") || normText.Contains("معامل") || normText.Contains("اسنان"))
             return "denttag";
         if (normText.Contains("supermalaab") || normText.Contains("سوبر ملعب") || normText.Contains("ملعب") || normText.Contains("ملاعب") || normText.Contains("بادل") || normText.Contains("padel"))

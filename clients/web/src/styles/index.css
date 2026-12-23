@@ -2,6 +2,10 @@
 @import "@fontsource-variable/cairo";
 @import "@fontsource-variable/familjen-grotesk";
 
+/* Sales deck font: the browser downloads it only when a slide is on screen. */
+@font-face { font-family: 'Alexandria Variable'; font-weight: 100 900; font-display: swap; src: url('/fonts/alexandria-arabic-wght-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: 'Alexandria Variable'; font-weight: 100 900; font-display: swap; src: url('/fonts/alexandria-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+
 :root {
   --font-ar: "Cairo Variable", "Cairo", system-ui, -apple-system, sans-serif;
   --font-en: "Familjen Grotesk Variable", "Familjen Grotesk", system-ui, -apple-system, sans-serif;

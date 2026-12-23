@@ -55,7 +55,7 @@ export function FawzyFreeCompanion({
   // === Viewport & Free Floor Walking State (Laptop & Mobile — Strictly LTR coordinates!) ===
   const [vw, setVw] = useState<number>(() => (typeof window !== 'undefined' ? window.innerWidth : 1280));
   const isMobile = vw < 768;
-  const fawzyHeight = isMobile ? 86 : 118;
+  const fawzyHeight = isMobile ? 96 : 190;
   const fawzyWidth = Math.round(fawzyHeight * (459 / 560));
 
   // Start standing visibly on the bottom-left floor (well inside viewport on BOTH desktop & mobile!)
@@ -965,6 +965,7 @@ export function FawzyFreeCompanion({
                         <option value="pharosline">PHAROSLINE Agency</option>
                         <option value="supermalaab">SuperMalaab</option>
                         <option value="denttag">DentTag</option>
+                        <option value="yallabroker">YallaBroker</option>
                       </select>
                     </div>
                     <input

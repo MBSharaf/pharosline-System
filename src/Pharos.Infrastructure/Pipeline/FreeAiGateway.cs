@@ -1,11 +1,8 @@
-using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Pharos.Application.Common;
 using Pharos.Application.Pipeline;
-using Pharos.Domain.Integrations;
 using Pharos.Domain.Pipeline;
+using Pharos.Infrastructure.Ai;
 
 namespace Pharos.Infrastructure.Pipeline;
 
@@ -15,37 +12,19 @@ namespace Pharos.Infrastructure.Pipeline;
 /// and guarantees a high-precision, zero-hallucination local deterministic analyzer fallback at $0.
 /// </summary>
 public sealed class FreeAiGateway(
-    IAppDbContext db,
-    ISecretProtector protector,
-    IHttpClientFactory httpClientFactory,
+    FreeLlmClient llm,
     ILogger<FreeAiGateway> logger) : IFreeAiGateway
 {
     public async Task<AiLeadEvaluationOutput> EvaluateLeadAsync(AiLeadEvaluationInput input, CancellationToken ct)
     {
-        // Use any configured free AI provider in Vault (Connected prioritized, or newly saved key tried live immediately!)
-        var creds = await db.IntegrationCredentials
-            .AsNoTracking()
-            .Where(c => c.WorkspaceId == null && (
-                c.Provider == CredentialProviders.GroqFree ||
-                c.Provider == CredentialProviders.GeminiFree ||
-                c.Provider == CredentialProviders.OllamaLocal ||
-                c.Provider == CredentialProviders.OpenRouterFree ||
-                c.Provider == CredentialProviders.ClaudeApi))
-            .OrderByDescending(c => c.Status == ConnectionStatuses.Connected)
-            .ThenByDescending(c => c.CreatedAt)
-            .ToListAsync(ct);
-
-        foreach (var cred in creds)
+        try
         {
-            try
-            {
-                var llmOut = await TryEvaluateViaFreeLlmAsync(cred, input, ct);
-                if (llmOut is not null) return llmOut;
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Free LLM provider {Provider} failed; trying next or deterministic fallback", cred.Provider);
-            }
+            var llmOut = await TryEvaluateViaFreeLlmAsync(input, ct);
+            if (llmOut is not null) return llmOut;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "AI lead evaluation could not be read; using the rule-based analyzer");
         }
 
         // Guaranteed $0 zero-hallucination local analyzer tied 100% to real LeadFacts & ServiceOffers!
@@ -53,11 +32,9 @@ public sealed class FreeAiGateway(
     }
 
     private async Task<AiLeadEvaluationOutput?> TryEvaluateViaFreeLlmAsync(
-        IntegrationCredential cred,
         AiLeadEvaluationInput input,
         CancellationToken ct)
     {
-        var secret = protector.Unprotect(cred.CipherText);
         var factLines = string.Join("\n", input.Facts.Select(f => $"- [{f.Id}] ({f.FactType}): {f.Value}"));
         var offerLines = string.Join("\n", input.Catalog.Select(o => $"- [{o.Id}] {o.NameAr} ({o.PriceAmount} {o.CurrencyCode})"));
 
@@ -72,69 +49,8 @@ public sealed class FreeAiGateway(
             {"assessments":[{"criterion":"icpFit","rawScore":4,"factId":"GUID_OR_NULL","reason":"..."},{"criterion":"digitalNeed","rawScore":4,"factId":"GUID_OR_NULL","reason":"..."},{"criterion":"buyingPower","rawScore":3,"factId":"GUID_OR_NULL","reason":"..."},{"criterion":"reachability","rawScore":4,"factId":"GUID_OR_NULL","reason":"..."},{"criterion":"timing","rawScore":3,"factId":"GUID_OR_NULL","reason":"..."}],"weaknesses":["..."],"recommendedOfferName":"...","rationale":"..."}
             """;
 
-        var client = httpClientFactory.CreateClient("VaultTester");
-        string? rawJson = null;
-        string modelUsed = cred.Provider;
-
-        if (cred.Provider == CredentialProviders.GroqFree)
-        {
-            var (resolvedModel, _) = await Avatar.GroqWhisperSpeechRecognizer.ResolveActiveGroqModelsAsync(client, secret, ct);
-            modelUsed = resolvedModel;
-            using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.groq.com/openai/v1/chat/completions");
-            req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {secret}");
-            req.Content = JsonContent.Create(new
-            {
-                model = modelUsed,
-                temperature = 0.2,
-                response_format = new { type = "json_object" },
-                messages = new[] { new { role = "user", content = prompt } }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (resp.IsSuccessStatusCode)
-            {
-                using var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                rawJson = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
-            }
-        }
-        else if (cred.Provider == CredentialProviders.GeminiFree)
-        {
-            modelUsed = "gemini-2.5-flash";
-            using var req = new HttpRequestMessage(HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{modelUsed}:generateContent");
-            req.Headers.TryAddWithoutValidation("x-goog-api-key", secret);
-            req.Content = JsonContent.Create(new
-            {
-                contents = new[] { new { parts = new[] { new { text = prompt } } } },
-                generationConfig = new { responseMimeType = "application/json", temperature = 0.2 }
-            });
-            using var resp = await client.SendAsync(req, ct);
-            if (resp.IsSuccessStatusCode)
-            {
-                using var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                rawJson = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
-            }
-        }
-        else if (cred.Provider == CredentialProviders.OllamaLocal)
-        {
-            modelUsed = "qwen2.5:7b";
-            var baseUri = (cred.EndpointUrl ?? "http://127.0.0.1:11434").Replace("/api/tags", "").TrimEnd('/');
-            using var resp = await client.PostAsJsonAsync($"{baseUri}/api/generate", new
-            {
-                model = modelUsed,
-                prompt,
-                format = "json",
-                stream = false
-            }, ct);
-            if (resp.IsSuccessStatusCode)
-            {
-                using var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                rawJson = doc.RootElement.GetProperty("response").GetString();
-            }
-        }
-
-        if (string.IsNullOrWhiteSpace(rawJson))
-            return null;
-
-        return ParseLlmJsonSafely(rawJson, input, cred.Provider, modelUsed);
+        var reply = await llm.CompleteAsync(new LlmRequest(prompt, Temperature: 0.2), ct);
+        return reply is null ? null : ParseLlmJsonSafely(reply.Text, input, reply.Provider, reply.Model);
     }
 
     private static AiLeadEvaluationOutput? ParseLlmJsonSafely(string rawJson, AiLeadEvaluationInput input, string provider, string model)
@@ -201,6 +117,7 @@ public sealed class FreeAiGateway(
         {
             "denttag" => text.Contains("معمل") || text.Contains("أسنان") || text.Contains("اسنان") || text.Contains("dental") || text.Contains("كاد") ? 5 : 2,
             "supermalaab" => text.Contains("ملعب") || text.Contains("بادل") || text.Contains("أكاديمية") || text.Contains("اكاديمية") || text.Contains("كورة") || text.Contains("رياض") ? 5 : 2,
+            "yallabroker" => text.Contains("تطوير عقاري") || text.Contains("مطور") || text.Contains("developer") || text.Contains("development") ? 5 : 2,
             _ => text.Contains("مطعم") || text.Contains("عيادة") || text.Contains("متجر") || text.Contains("شركة") || text.Contains("تجارة") || text.Contains("فروع") ? 4 : 3
         };
         var icpRaw = isSparseUnverified ? Math.Min(baseIcpRaw, 3) : baseIcpRaw;
@@ -260,6 +177,7 @@ public sealed class FreeAiGateway(
             "supermalaab" => text.Contains("بطولة") || text.Contains("رمضان")
                 ? input.Catalog.FirstOrDefault(o => o.NameAr.Contains("رمضان")) ?? input.Catalog.FirstOrDefault()
                 : input.Catalog.FirstOrDefault(),
+            "yallabroker" => input.Catalog.FirstOrDefault(o => o.NameEn.Contains("Growth", StringComparison.OrdinalIgnoreCase)) ?? input.Catalog.FirstOrDefault(),
             _ => string.IsNullOrWhiteSpace(lead.WebsiteUrl)
                 ? input.Catalog.FirstOrDefault(o => o.NameAr.Contains("تطبيق") || o.NameAr.Contains("موقع")) ?? input.Catalog.FirstOrDefault()
                 : input.Catalog.FirstOrDefault(o => o.NameAr.Contains("أتمتة") || o.NameAr.Contains("ERP")) ?? input.Catalog.FirstOrDefault()

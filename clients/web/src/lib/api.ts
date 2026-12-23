@@ -61,7 +61,6 @@ export interface BrandProfile {
   productModulesJson: string;
   portfolioItemsJson: string;
   targetPainPointsJson: string;
-  defaultDeckTemplate: string;
 }
 
 export interface ServiceOffer {
@@ -566,11 +565,16 @@ export interface PresentationViewStat {
   viewedAt: string;
 }
 
+export interface DeckHtml {
+  css: string;
+  slides: string[];
+}
+
 export interface PresentationDetail {
+  deck: DeckHtml;
   id: string;
   title: string;
   themeAccentHex: string;
-  templateKey: string;
   publicSharePath: string;
   expiresAt: string;
   viewCount: number;
@@ -625,6 +629,7 @@ export interface PitchDetail {
 }
 
 export interface PublicPresentation {
+  deck: DeckHtml;
   title: string;
   targetBusinessName: string;
   targetIndustry: string;
@@ -634,7 +639,6 @@ export interface PublicPresentation {
   workspaceNameEn: string;
   themeAccentHex: string;
   secondaryAccentHex: string;
-  templateKey: string;
   brandTaglineAr: string;
   language: string;
   officialWebsite: string;
@@ -1659,11 +1663,6 @@ export const api = {
     slug: string,
     payload: Omit<BrandProfile, 'primaryColorHex'>
   ) => request<BrandProfile>(`/api/w/${slug}/brand`, { method: 'PUT', body: JSON.stringify(payload) }),
-  updatePitchTemplate: (slug: string, pitchId: string, templateKey: string) =>
-    request<PitchDetail>(`/api/w/${slug}/pitches/${pitchId}/template`, {
-      method: 'PATCH',
-      body: JSON.stringify({ templateKey }),
-    }),
   getPresentationPdfUrl: (slug: string, presentationId: string) =>
     `/api/w/${slug}/presentations/${presentationId}/pdf`,
   getPublicPresentation: (token: string) =>

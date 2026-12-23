@@ -285,8 +285,8 @@ export function useFawzyVoice({ voiceLang, onUtterance, onWakeDetected }: UseFaw
           if (speechActiveRef.current) {
             const silentMs = now - lastVoiceAtRef.current;
             const totalMs = now - speechStartedAtRef.current;
-            // Commit clip cleanly after 0.9s pause or 10s continuous speech
-            if ((silentMs >= 900 && totalMs >= 420) || totalMs >= 10_000) {
+            // Commit clip cleanly after a 0.65s pause or 10s continuous speech
+            if ((silentMs >= 650 && totalMs >= 420) || totalMs >= 10_000) {
               stopRecordingAndTranscribe();
             }
           }

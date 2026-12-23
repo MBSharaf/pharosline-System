@@ -108,7 +108,7 @@ public sealed class BrandProfile : Entity, IWorkspaceScoped
         string productModulesJson = "[]",
         string portfolioItemsJson = "[]",
         string targetPainPointsJson = "[]",
-        string defaultDeckTemplate = "bento-modern")
+        string defaultDeckTemplate = "studio")
     {
         WorkspaceId = workspaceId;
         DisplayName = displayName;
@@ -139,7 +139,7 @@ public sealed class BrandProfile : Entity, IWorkspaceScoped
     public string ProductModulesJson { get; private set; } = "[]";
     public string PortfolioItemsJson { get; private set; } = "[]";
     public string TargetPainPointsJson { get; private set; } = "[]";
-    public string DefaultDeckTemplate { get; private set; } = "bento-modern";
+    public string DefaultDeckTemplate { get; private set; } = "studio";
 
     public void UpdateDossier(
         string displayName,
@@ -152,8 +152,7 @@ public sealed class BrandProfile : Entity, IWorkspaceScoped
         string whatWeDoAr,
         string productModulesJson,
         string portfolioItemsJson,
-        string targetPainPointsJson,
-        string defaultDeckTemplate)
+        string targetPainPointsJson)
     {
         DisplayName = displayName.Trim();
         WebsiteUrl = websiteUrl.Trim();
@@ -166,9 +165,6 @@ public sealed class BrandProfile : Entity, IWorkspaceScoped
         ProductModulesJson = string.IsNullOrWhiteSpace(productModulesJson) ? "[]" : productModulesJson;
         PortfolioItemsJson = string.IsNullOrWhiteSpace(portfolioItemsJson) ? "[]" : portfolioItemsJson;
         TargetPainPointsJson = string.IsNullOrWhiteSpace(targetPainPointsJson) ? "[]" : targetPainPointsJson;
-        DefaultDeckTemplate = defaultDeckTemplate is "editorial-proposal" or "bento-modern" or "liquid-glass-dark"
-            ? defaultDeckTemplate
-            : "bento-modern";
     }
 }
 

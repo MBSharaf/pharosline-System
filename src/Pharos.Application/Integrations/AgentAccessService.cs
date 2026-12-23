@@ -76,7 +76,7 @@ public sealed class AgentAccessService(
     {
         var slug = string.IsNullOrWhiteSpace(workspaceSlug) ? null : workspaceSlug.Trim().ToLowerInvariant();
         if (slug is not null && !await db.Workspaces.AnyAsync(w => w.Slug == slug, ct))
-            return Result.Failure("WORKSPACE_NOT_FOUND", "المساحة غير موجودة: pharosline أو supermalaab أو denttag.");
+            return Result.Failure("WORKSPACE_NOT_FOUND", "المساحة غير موجودة: pharosline أو supermalaab أو denttag أو yallabroker.");
         if (await db.FawzyActionCards.AnyAsync(c => c.Status == FawzyActionStatuses.Pending && c.ActionType == FawzyActionTypes.RunLeads && c.WorkspaceSlug == slug, ct))
             return Result.Failure("ALREADY_PROPOSED", "فيه اقتراح زي ده مستني موافقة المالك بالفعل.");
 

@@ -158,8 +158,8 @@ async function runAudit() {
     await page.keyboard.press('Escape');
     if ((await page.locator('.popover').count()) !== 0) throw new Error('Escape did not close the account menu');
 
-    // 3. Navigate into all 3 isolated workspaces + key tabs including Phase 2.10 ICP Self-Learning
-    for (const wsLabel of ['وكالة PHAROSLINE', 'سوبر ملعب (SuperMalaab)', 'دنت تاج (DentTag)']) {
+    // 3. Navigate into every isolated workspace + key tabs including Phase 2.10 ICP Self-Learning
+    for (const wsLabel of ['وكالة PHAROSLINE', 'يلا بروكر (YallaBroker)', 'سوبر ملعب (SuperMalaab)', 'دنت تاج (DentTag)']) {
       await page.locator('header button[aria-label="المشاريع"]').click();
       await page.locator('.popover button', { hasText: wsLabel }).click();
       await page.waitForTimeout(450);
@@ -330,6 +330,39 @@ async function runAudit() {
 
       report.viewports.push({ ...vp, ...metrics, mobileDrawerTested });
     }
+
+    // 8. The sales deck a customer opens: every slide fits its frame on a phone and on a computer
+    const sharePath = await page.evaluate(async () => {
+      const post = (url, body) =>
+        fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-PHAROS-CSRF': '1' }, body: JSON.stringify(body) }).then((r) => r.json());
+      const lead = await post('/api/w/yallabroker/leads', { businessName: 'شركة أفق للتطوير العقاري', industry: 'شركات تطوير عقاري', city: 'القاهرة الجديدة', preferredChannel: 'Email', permissionBasis: 'None' });
+      const pitch = await post(`/api/w/yallabroker/leads/${lead.id}/pitch`, { language: 'ar' });
+      return pitch.versions[0].presentation.publicSharePath;
+    });
+    for (const [width, height] of [[390, 844], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(BASE_URL + sharePath);
+      await page.locator('.sd-slide').first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      for (let i = 0; i < 8; i++) {
+        if (i > 0) await page.locator('footer button', { hasText: 'التالي' }).click();
+        await page.waitForTimeout(650);
+        const clipped = await page.locator('main .sd-slide').evaluate((slide) => {
+          const box = slide.getBoundingClientRect();
+          const outside = [...slide.querySelectorAll('h2, h3, p, b')].filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && (r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1);
+          });
+          return outside.map((el) => el.textContent.slice(0, 40)).concat(document.documentElement.scrollWidth > innerWidth + 2 ? ['page overflow'] : []);
+        });
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/deck-${width}-${i + 1}.png`, fullPage: true });
+        if (clipped.length > 0) throw new Error(`Deck slide ${i + 1} is cut off at ${width}px: ${clipped.join(' / ')}`);
+      }
+    }
+    report.screensChecked.push('عرض العميل (/p)');
+    await page.goto(BASE_URL);
+    await page.waitForTimeout(900);
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/home-1440.png` });
 
     if (consoleErrors.length > 0 || pageErrors.length > 0 || serverErrors.length > 0) {
       throw new Error(

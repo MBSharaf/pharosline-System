@@ -153,16 +153,8 @@ public sealed class PitchVersion : Entity, IWorkspaceScoped
 
 public static class DeckTemplates
 {
-    public const string BentoModern = "bento-modern";
-    public const string EditorialProposal = "editorial-proposal";
-    public const string LiquidGlassDark = "liquid-glass-dark";
-
-    public static string Normalize(string? key) => key?.Trim().ToLowerInvariant() switch
-    {
-        EditorialProposal => EditorialProposal,
-        LiquidGlassDark => LiquidGlassDark,
-        _ => BentoModern
-    };
+    /// <summary>The only design since Dec 2026. The column stays because older rows hold retired names.</summary>
+    public const string Studio = "studio";
 }
 
 public sealed class Presentation : Entity, IWorkspaceScoped
@@ -177,14 +169,12 @@ public sealed class Presentation : Entity, IWorkspaceScoped
         string slidesJson,
         string publicTokenHash,
         string publicTokenCipherText,
-        DateTimeOffset expiresAt,
-        string templateKey = DeckTemplates.BentoModern)
+        DateTimeOffset expiresAt)
     {
         WorkspaceId = workspaceId;
         PitchVersionId = pitchVersionId;
         Title = title.Trim();
         ThemeAccentHex = themeAccentHex;
-        TemplateKey = DeckTemplates.Normalize(templateKey);
         SlidesJson = slidesJson;
         PublicTokenHash = publicTokenHash;
         PublicTokenCipherText = publicTokenCipherText;
@@ -196,7 +186,7 @@ public sealed class Presentation : Entity, IWorkspaceScoped
     public Guid PitchVersionId { get; private set; }
     public string Title { get; private set; } = default!;
     public string ThemeAccentHex { get; private set; } = "#DD9933";
-    public string TemplateKey { get; private set; } = DeckTemplates.BentoModern;
+    public string TemplateKey { get; private set; } = DeckTemplates.Studio;
     public string SlidesJson { get; private set; } = "[]";
     public string PublicTokenHash { get; private set; } = default!;
     public string PublicTokenCipherText { get; private set; } = default!;
@@ -206,7 +196,6 @@ public sealed class Presentation : Entity, IWorkspaceScoped
     public ICollection<PresentationView> Views { get; private set; } = new List<PresentationView>();
 
     public void UpdateSlides(string slidesJson) => SlidesJson = slidesJson;
-    public void SetTemplate(string templateKey) => TemplateKey = DeckTemplates.Normalize(templateKey);
     public void IncrementViews() => ViewCount++;
 }
 

@@ -59,8 +59,7 @@ public sealed record BrandProfileDto(
     string WhatWeDoAr,
     string ProductModulesJson,
     string PortfolioItemsJson,
-    string TargetPainPointsJson,
-    string DefaultDeckTemplate);
+    string TargetPainPointsJson);
 
 public sealed record UpdateBrandProfileRequest(
     string DisplayName,
@@ -73,8 +72,7 @@ public sealed record UpdateBrandProfileRequest(
     string WhatWeDoAr,
     string ProductModulesJson,
     string PortfolioItemsJson,
-    string TargetPainPointsJson,
-    string DefaultDeckTemplate);
+    string TargetPainPointsJson);
 
 public sealed record ServiceOfferDto(
     Guid Id,
@@ -239,7 +237,7 @@ public sealed class WorkspaceService(
                 brand.DisplayName, brand.WebsiteUrl, brand.OfficialEmail, brand.OfficialPhone,
                 brand.PrimaryColorHex, brand.ToneAr, brand.TaglineAr, brand.WhoWeAreAr,
                 brand.WhatWeDoAr, brand.ProductModulesJson, brand.PortfolioItemsJson,
-                brand.TargetPainPointsJson, brand.DefaultDeckTemplate),
+                brand.TargetPainPointsJson),
             services.Select(s => new ServiceOfferDto(s.Id, s.NameAr, s.NameEn, s.PriceAmount, s.CurrencyCode, s.BillingCycle, s.SummaryAr, s.IsActive)).ToList(),
             activeIcp is null ? null : new IcpVersionDto(activeIcp.Id, activeIcp.Version, activeIcp.CriteriaJson, activeIcp.WeightsJson, activeIcp.PassThreshold, activeIcp.IsActive),
             budgets.Select(b => new BudgetLimitDto(b.Id, b.Period, b.LimitUsd, b.AlertPercent)).ToList(),
@@ -287,7 +285,7 @@ public sealed class WorkspaceService(
         brand.UpdateDossier(
             req.DisplayName, req.WebsiteUrl, req.OfficialEmail, req.OfficialPhone, req.ToneAr,
             req.TaglineAr, req.WhoWeAreAr, req.WhatWeDoAr,
-            req.ProductModulesJson, req.PortfolioItemsJson, req.TargetPainPointsJson, req.DefaultDeckTemplate);
+            req.ProductModulesJson, req.PortfolioItemsJson, req.TargetPainPointsJson);
 
         await db.SaveChangesAsync(ct);
         await audit.RecordAsync(brand.WorkspaceId, actor, "Workspace.BrandDossierUpdated", "BrandProfile", brand.Id.ToString(), new { brand.DisplayName, brand.DefaultDeckTemplate }, ct);
@@ -296,7 +294,7 @@ public sealed class WorkspaceService(
             brand.DisplayName, brand.WebsiteUrl, brand.OfficialEmail, brand.OfficialPhone,
             brand.PrimaryColorHex, brand.ToneAr, brand.TaglineAr, brand.WhoWeAreAr,
             brand.WhatWeDoAr, brand.ProductModulesJson, brand.PortfolioItemsJson,
-            brand.TargetPainPointsJson, brand.DefaultDeckTemplate));
+            brand.TargetPainPointsJson));
     }
 
     public async Task<Result> RecordLegalReviewAsync(string actor, RecordLegalReviewRequest req, CancellationToken ct)

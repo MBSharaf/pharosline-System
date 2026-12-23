@@ -52,6 +52,7 @@ public static class DatabaseSeeder
         if (await db.Workspaces.AnyAsync(ct))
         {
             await EnsureBrandDossiersPopulatedAsync(db, ct);
+            await EnsureYallaBrokerAsync(db, ct);
             await EnsureDefaultOutreachSequencesAsync(db, ct);
             await EnsureFawzyDefaultMemoriesAsync(db, ct);
             await EnsureDefaultMarketingSkillsAndSeasonsAsync(db, ct);
@@ -144,9 +145,46 @@ public static class DatabaseSeeder
         }
 
         await db.SaveChangesAsync(ct);
+        await EnsureYallaBrokerAsync(db, ct);
         await EnsureDefaultOutreachSequencesAsync(db, ct);
         await EnsureFawzyDefaultMemoriesAsync(db, ct);
         await EnsureDefaultMarketingSkillsAndSeasonsAsync(db, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// The fourth project, added Dec 2026 to databases that already exist. It targets real estate developers only.
+    /// Prices are the launch offer in YallaBroker's pricing document; the owner edits them in the catalog.
+    /// </summary>
+    private static async Task EnsureYallaBrokerAsync(PharosDbContext db, CancellationToken ct)
+    {
+        if (await db.Workspaces.AnyAsync(w => w.Slug == "yallabroker", ct)) return;
+
+        var ws = new Workspace(
+            "yallabroker",
+            "يلا بروكر (YallaBroker)",
+            "YallaBroker",
+            "منصة بتجمع شركات التطوير العقاري وشركات التسويق في مكان واحد",
+            "#5546C9",
+            "#65FAC3",
+            4);
+        db.Workspaces.Add(ws);
+        db.WorkspaceSettings.Add(new WorkspaceSettings(ws.Id));
+        db.BrandProfiles.Add(CreateYallaBrokerBrand(ws.Id));
+        db.BudgetLimits.AddRange(new BudgetLimit(ws.Id, "Daily", 0m, 80), new BudgetLimit(ws.Id, "Monthly", 0m, 80));
+        db.ServiceOffers.AddRange(
+            new ServiceOffer(ws.Id, "باقة النمو للمطورين", "Developer Growth", 16500m, "EGP", "Monthly", "لحد 6 مشاريع و30 موظف، ومساعد ذكي لحد 15,000 رسالة في الشهر، والعمولات والتقارير. سعر الإطلاق بدل 22,000 جنيه لأول 10 مطورين."),
+            new ServiceOffer(ws.Id, "باقة البداية للمطورين", "Developer Starter", 8550m, "EGP", "Monthly", "لحد مشروعين و10 موظفين، ومساعد ذكي لحد 5,000 رسالة في الشهر، وتحديث الأسعار من شيت الإكسل. سعر الإطلاق بدل 11,400 جنيه لأول 10 مطورين."),
+            new ServiceOffer(ws.Id, "باقة كبار المطورين", "Developer Enterprise", 36000m, "EGP", "Monthly", "السعر يبدأ من كده: مشاريع وموظفين من غير حد، و40,000 رسالة في الشهر، وربط مع نظام الشركة، ومدير حساب خاص."));
+        db.IcpVersions.Add(new IcpVersion(ws.Id, 1,
+            """{"industries":["شركات تطوير عقاري"],"excluded":["شركات تسويق عقاري","سماسرة","إدارة أملاك"],"cities":["القاهرة الجديدة","العاصمة الإدارية","الشيخ زايد","6 أكتوبر","الساحل الشمالي"],"preferredChannels":["Email","PhoneAssisted","LinkedInAssisted"]}""",
+            """{"icpFit":30,"digitalNeed":25,"buyingPower":20,"reachability":15,"timing":10}""", 50, true));
+        db.LeadSourceConfigs.AddRange(
+            new LeadSourceConfig(ws.Id, "OvertureEgypt", "خرائط ومصادر مصر (مجاني)", true, 30),
+            new LeadSourceConfig(ws.Id, "DigitalAudit", "محرك الفحص الرقمي (مجاني)", true, 30),
+            new LeadSourceConfig(ws.Id, "Sellbird", "Sellbird / Harvey Adapter (ethanplusai/sellbird)", false, 20),
+            new LeadSourceConfig(ws.Id, "ManualCsv", "إدخال يدوي واستيراد CSV", true, 500),
+            new LeadSourceConfig(ws.Id, "WebForm", "فورم الموقع", true, 500));
         await db.SaveChangesAsync(ct);
     }
 
@@ -601,7 +639,7 @@ public static class DatabaseSeeder
                 b.DisplayName, b.WebsiteUrl, b.OfficialEmail, b.OfficialPhone, b.ToneAr,
                 template.TaglineAr, template.WhoWeAreAr, template.WhatWeDoAr,
                 template.ProductModulesJson, template.PortfolioItemsJson,
-                template.TargetPainPointsJson, template.DefaultDeckTemplate);
+                template.TargetPainPointsJson);
         }
     }
 
@@ -618,8 +656,7 @@ public static class DatabaseSeeder
         "نصمّم ونطوّر مواقع وتطبيقات موبايل وويب وديسكتوب، أنظمة ERP وCRM مخصصة، ووكلاء أتمتة بالذكاء الاصطناعي (AI Automation) لرفع المبيعات وتقليل العمل اليدوي.",
         """[{"title":"وكلاء أتمتة بالذكاء الاصطناعي (AI Agents)","description":"أتمتة الرد على العملاء وتأهيل الطلبات والربط مع الواتساب والـ CRM على مدار الساعة.","metric":"24/7 أتمتة"},{"title":"تطوير المواقع وتطبيقات الموبايل والويب","description":"واجهات سريعة متوافقة مع الموبايل، حجز وطلب أونلاين، وتجربة استخدام احترافية.","metric":"Web & Mobile"},{"title":"أنظمة ERP & CRM مخصصة بالكامل","description":"إدارة الفروع، المخازن، الفواتير، المبيعات، وتقارير الأداء اللحظية من لوحة واحدة.","metric":"ERP / CRM"},{"title":"تطبيقات ديسكتوب وتكامل الأنظمة","description":"ربط قواعد البيانات وبوابات الدفع وأنظمة المحاسبة بأمان كامل وأداء عالٍ.","metric":"Integrations"}]""",
         """[{"name":"نظام DentTag ERP لمعامل الأسنان","category":"نظام ERP طبي متخصص","summary":"منصة متكاملة لإدارة معامل الأسنان في مصر: تتبع الحالات بالباركود، مراحل الفنيين، المخزون، وكشوف حساب العيادات.","outcome":"منتج فعلي من تطوير PHAROSLINE"},{"name":"منصة وتطبيق SuperMalaab","category":"تطبيق حجز ملاعب وبطولات","summary":"تطبيق ومنصة لحجز ملاعب كرة القدم والبادل وإدارة البطولات الموسمية وزيادة إشغال الملاعب في مصر.","outcome":"منتج فعلي من تطوير PHAROSLINE"},{"name":"منظومة PHAROSLINE AI Operating System","category":"أتمتة مبيعات ووكلاء ذكاء اصطناعي","summary":"نظام تشغيل ذكي يجمع جلب العملاء، الفحص الرقمي التلقائي، بناء العروض، وإدارة الصفقات.","outcome":"تقنية داخلية معتمدة في PHAROSLINE"}]""",
-        """["بطء الموقع أو عدم تهيئته للموبايل مما يُضيع جزءاً كبيراً من العملاء المحتملين","الاعتماد على الرد اليدوي والواتساب بدون نظام حجز أو CRM يتتبع الصفقات","تشتّت بيانات المبيعات والمخزون والفواتير بين شيتات إكسل متفرقة","غياب أتمتة الذكاء الاصطناعي للرد الفوري والمتابعة المستمرة للعملاء"]""",
-        "editorial-proposal");
+        """["بطء الموقع أو عدم تهيئته للموبايل مما يُضيع جزءاً كبيراً من العملاء المحتملين","الاعتماد على الرد اليدوي والواتساب بدون نظام حجز أو CRM يتتبع الصفقات","تشتّت بيانات المبيعات والمخزون والفواتير بين شيتات إكسل متفرقة","غياب أتمتة الذكاء الاصطناعي للرد الفوري والمتابعة المستمرة للعملاء"]""");
 
     private static BrandProfile CreateSuperMalaabBrand(Guid workspaceId) => new(
         workspaceId,
@@ -634,8 +671,7 @@ public static class DatabaseSeeder
         "نوفّر لملعبك نظام حجز رقمي فوري بدون تضارب مواعيد، تسويق مستمر لملء الساعات الفارغة، وتنظيم واحترافية كاملة لبطولات رمضان والدورات الموسمية.",
         """[{"title":"تطبيق حجز فوري للاعبين 24/7","description":"يستعرض اللاعب المواعيد المتاحة في ملعبك ويحجز بضغطة واحدة بدون مكالمات متكررة.","metric":"حجز مباشر"},{"title":"لوحة إدارة مواعيد الملعب ومنع التضارب","description":"جدول لحظي لكل ملعب (كرة قدم أو بادل) ينظم الحجوزات الثابتة واليومية بدقة.","metric":"صفر تضارب"},{"title":"تسويق الساعات الفارغة (Off-Peak)","description":"عروض ذكية وتنبيهات للاعبين القريبين من منطقتك لرفع نسبة الإشغال اليومي.","metric":"رفع الإشغال"},{"title":"محرك تنظيم بطولات رمضان والمواسم","description":"تسجيل الفرق، جداول المباريات، النتائج، والترويج للبطولة باسم ملعبك.","metric":"بطولات احترافية"}]""",
         """[{"name":"تطبيق SuperMalaab للاعبين","category":"تطبيق حجز رياضي","summary":"واجهة سريعة للبحث عن أقرب ملعب بادل أو كرة قدم ومعرفة الساعات المتاحة والحجز الفوري.","outcome":"تجربة حجز رقمية سلسة"},{"name":"لوحة تحكم أصحاب الملاعب (Venue OS)","category":"إدارة تشغيل الملعب","summary":"إدارة جدول الساعات، تقارير الإيرادات اليومية، ومتابعة الحجوزات المتكررة والفرق.","outcome":"تحكم كامل من الموبايل"},{"name":"نظام الدورات والبطولات الرمضانية","category":"تنظيم بطولات رياضية","summary":"تجهيز جداول المجموعات والأدوار الإقصائية والتسويق للفرق المشاركة.","outcome":"موسم ذروة منظم ومربح"}]""",
-        """["ساعات فارغة يومياً (خاصة فترات الظهيرة أو منتصف الأسبوع) بدون وسيلة تسويق مستمرة","فوضى الحجز بالواتساب والتليفون وتضارب المواعيد أو إلغاء الحجوزات في آخر لحظة","ضياع وقت الإدارة في متابعة الحسابات اليومية وتنظيم الدورات والبطولات يدوياً","عدم وجود تطبيق أو رابط حجز مباشر يسهّل على اللاعبين الجدد اكتشاف الملعب"]""",
-        "bento-modern");
+        """["ساعات فارغة يومياً (خاصة فترات الظهيرة أو منتصف الأسبوع) بدون وسيلة تسويق مستمرة","فوضى الحجز بالواتساب والتليفون وتضارب المواعيد أو إلغاء الحجوزات في آخر لحظة","ضياع وقت الإدارة في متابعة الحسابات اليومية وتنظيم الدورات والبطولات يدوياً","عدم وجود تطبيق أو رابط حجز مباشر يسهّل على اللاعبين الجدد اكتشاف الملعب"]""");
 
     private static BrandProfile CreateDentTagBrand(Guid workspaceId) => new(
         workspaceId,
@@ -650,8 +686,22 @@ public static class DatabaseSeeder
         "نساعد صاحب معمل الأسنان على تتبع كل حالة من لحظة استلامها من العيادة وحتى التسليم، قياس إنتاجية كل فني، وضبط كشوف حساب الأطباء ومخزون الخامات بدقة 100%.",
         """[{"title":"تتبع الحالات والتركيبات بالباركود (Case Tracking)","description":"تسجيل بيانات الحالة (زيركون، إيماكس، بورسلين، زراعة)، اللون، العيادة، وموعد التسليم بدقة.","metric":"تتبع لحظي"},{"title":"إدارة خط سير الفنيين ومراحل التنفيذ","description":"معرفة كل حالة عند أي فني وفي أي مرحلة (Design / Milling / Finishing) مع تنبيهات التأخير.","metric":"ضبط التسليم"},{"title":"كشف حساب تلقائي لكل دكتور وعيادة","description":"إصدار فواتير فورية، متابعة المديونيات والتحصيلات الشهرية بدون أخطاء حسابية.","metric":"حسابات دقيقة"},{"title":"مخزون بلوكات الزيركون والخامات والتقارير","description":"متابعة استهلاك البلوكات والخامات، وحساب صافي ربح المعمل وتكلفة كل حالة.","metric":"رقابة المخزون"}]""",
         """[{"name":"بوابة إدارة حالات معامل الأسنان (DentTag Core)","category":"نظام ERP لمعامل الأسنان","summary":"دورة عمل كاملة للحالة من استلام الروشتة أو ملف STL وحتى التسليم النهائي للعيادة.","outcome":"منع ضياع وتأخير الحالات"},{"name":"لوحة إنتاجية الفنيين والـ CAD/CAM","category":"إدارة التشغيل الداخلي","summary":"حساب عدد الوحدات المنجزة لكل فني وتنبيهات الحالات العاجلة قبل موعد التسليم.","outcome":"التزام بمواعيد الدكاترة"},{"name":"النظام المالي وكشوف حساب العيادات","category":"محاسبة معامل الأسنان","summary":"تسعير مرن لكل دكتور/عيادة، فواتير شهرية جاهزة بضغطة زر، ومتابعة التحصيل.","outcome":"صفر تسريب مالي"}]""",
-        """["ضياع تفاصيل الحالات والألوان (Shade) ومواعيد التسليم بين رسائل الواتساب والدفاتر الورقية","صعوبة معرفة مكان كل حالة داخل المعمل وأي فني يعمل عليها حالياً","إرهاق وأخطاء شهرية في إعداد كشوف حساب الأطباء والعيادات ومتابعة المتأخرات","غياب رؤية واضحة لاستهلاك بلوكات الزيركون والخامات مقارنة بالأرباح الفعلية"]""",
-        "bento-modern");
+        """["ضياع تفاصيل الحالات والألوان (Shade) ومواعيد التسليم بين رسائل الواتساب والدفاتر الورقية","صعوبة معرفة مكان كل حالة داخل المعمل وأي فني يعمل عليها حالياً","إرهاق وأخطاء شهرية في إعداد كشوف حساب الأطباء والعيادات ومتابعة المتأخرات","غياب رؤية واضحة لاستهلاك بلوكات الزيركون والخامات مقارنة بالأرباح الفعلية"]""");
+
+    private static BrandProfile CreateYallaBrokerBrand(Guid workspaceId) => new(
+        workspaceId,
+        "YallaBroker",
+        "https://mbsharaf.github.io/yallaBroker/",
+        "pharosline.agency@gmail.com",
+        "01017300040",
+        "#5546C9",
+        "تجاري هادي وواثق، بيكلم مدير مبيعات عارف السوق كويس، من غير مبالغة.",
+        "كل شركات التسويق تشوف وحداتك وأسعارك بعد آخر تحديث",
+        "يلا بروكر منصة مصرية (موقع وتطبيق موبايل) بتربط شركات التطوير العقاري بشركات التسويق. المنصة محايدة: مابتاخدش نسبة من أي بيعة ومابتتدخلش في السعر أو العمولة.",
+        "المطور بينزّل مشروعاته ووحداته وأسعاره مرة واحدة، وشركات التسويق المعتمدة تشوف المتاح وتسأل مساعد ذكي باسم المطور وتسجل عملاءها، والمطور يراجع الصفقات والعمولات من مكان واحد.",
+        """[{"title":"تحديث الأسعار من الإكسل","description":"ترفع شيت الشركة زي ما هو، وتراجع كل سعر اتغير قبل ما يتنشر."},{"title":"مساعد ذكي للبروكرز","description":"بيرد على أسئلة المتاح والأسعار والتقسيط من بيانات مشروعاتك، وموظفك يقدر يدخل في أي محادثة."},{"title":"تسجيل العملاء بوقت ثابت","description":"كل عميل بيتسجل باسم شركة التسويق والساعة، فمايحصلش خلاف على العمولة."},{"title":"إنت بتقرر مين يشوف إيه","description":"تعرض وحداتك للكل، أو ملخص بس، أو لشركائك المختارين."}]""",
+        """[{"name":"موقع وتطبيق يلا بروكر","category":"منصة عقارية","summary":"تجربة كاملة ببيانات نموذجية تقدر تفتحها وتلف فيها قبل ما تسجل.","outcome":"من تطوير PHAROSLINE"},{"name":"بيانات كل شركة معزولة","category":"أمان","summary":"العزل على مستوى قاعدة البيانات، فمفيش شركة تشوف عملاء أو صفقات شركة تانية.","outcome":"خصوصية"},{"name":"صلاحيات لكل موظف","category":"إدارة الفريق","summary":"تحدد لكل موظف يشوف إيه ويعدّل إيه، ولو ساب الشركة حسابه يتقفل وشغله يفضل محفوظ.","outcome":"تحكم كامل"}]""",
+        """["البروكرز بيبيعوا بأسعار قديمة لأن الشيت بيتبعت على جروبات واتساب","فريق المبيعات بيرد على نفس الأسئلة لكل شركة تسويق لوحدها","خلافات على مين سجّل العميل الأول","صعوبة معرفة أنهي شركة تسويق بتبيع فعلاً"]""");
 
     private static async Task EnsureSqliteIsolationTriggersAndCleanupAsync(PharosDbContext db, CancellationToken ct)
     {

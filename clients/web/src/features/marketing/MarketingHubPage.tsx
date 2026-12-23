@@ -151,7 +151,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[var(--amber-ink)]">
               <Compass className="h-4 w-4" />
-              <span>Marketing Hub الموحد — رؤية استراتيجية للمشاريع الثلاثة (المرحلة 2.9)</span>
+              <span>Marketing Hub الموحد — رؤية استراتيجية لكل المشاريع (المرحلة 2.9)</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] text-emerald-300">
                 <ShieldCheck className="h-3 w-3" /> معزول 100% عن بيانات الـ Leads (Zero-PII)
               </span>
@@ -193,7 +193,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
         <TactileMetricCard
           title="إجمالي الميزانيات المخططة (EGP)"
           value={hub.totalPlannedBudgetAllWorkspacesEgp.toLocaleString()}
-          subtitle="عبر المشاريع الثلاثة معاً"
+          subtitle="عبر كل المشاريع"
           accentColor="#DD9933"
           icon={<TrendingUp className="h-4 w-4" />}
         />
@@ -352,7 +352,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
         <GlassCard className="space-y-3 p-5 text-xs xl:col-span-6">
           <h3 className="flex items-center gap-2 text-sm font-extrabold">
             <Sparkles className="h-4 w-4 text-[var(--ai-ink)]" />
-            <span>خريطة الحملات الموحدة عبر الـ 3 مشاريع ({hub.unifiedCampaigns.length})</span>
+            <span>خريطة الحملات الموحدة عبر كل المشاريع ({hub.unifiedCampaigns.length})</span>
           </h3>
           {hub.unifiedCampaigns.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-8 text-center text-[var(--text-muted)]">
@@ -396,7 +396,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
               <span>سجل مهارات التسويق الموثّق (`MarketingSkills` — {hub.skills.length})</span>
             </h3>
             <p className="text-[11px] text-[var(--text-secondary)]">
-              كل مهارة مسجّلة هنا بنسختها ومصدرها ورخصتها تُحقن تلقائياً داخل وكيل التسويق للمشاريع الثلاثة.
+              كل مهارة مسجّلة هنا بنسختها ومصدرها ورخصتها تُحقن تلقائياً داخل وكيل التسويق لكل المشاريع.
             </p>
           </div>
           <button
