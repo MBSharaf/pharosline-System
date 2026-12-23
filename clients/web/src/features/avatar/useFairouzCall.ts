@@ -33,6 +33,8 @@ interface UseFairouzCallOptions {
 /** Nobody has spoken for this long: the call ends, so a forgotten phone does not keep the microphone open. */
 const SILENCE_LIMIT_MS = 3 * 60_000;
 const VOICE_RATE = 24_000;
+const CARD_REMINDER =
+  '(تنبيه من السيستم: مفيش كارت نزل على الشاشة في الطلب ده. لو صاحب الشركة طلب تنفيذ حاجة، نادي request_action دلوقتي وبعدها قوليله باختصار إن الكارت نزل. لو ماطلبش، قوليله إن مفيش كارت مستني.)';
 
 function toBase64(buffer: ArrayBuffer): string {
   return btoa(String.fromCharCode(...new Uint8Array(buffer)));
@@ -70,6 +72,7 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
   const retriesRef = useRef(0);
   const lastVoiceRef = useRef(0);
   const turnRef = useRef({ owner: '', reply: '' });
+  const cardMadeRef = useRef(false);
 
   const send = useCallback((message: object) => {
     const socket = socketRef.current;
@@ -152,6 +155,7 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
               return { id, name, response: { result: { opened: true } } };
             }
             const answer = await api.runCallTool(name, args);
+            if (name === 'request_action') cardMadeRef.current = true;
             if (answer.actionCard) optionsRef.current.onActionCard(answer.actionCard);
             return { id, name, response: { result: answer.result } };
           } catch {
@@ -210,7 +214,13 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
         setCaption(turnRef.current.reply);
       }
       // A turn that only looked something up has no reply yet: its answer comes in the next one
-      if (content.turnComplete && turnRef.current.reply) saveTurn();
+      if (content.turnComplete && turnRef.current.reply) {
+        // The model once said a card was on the screen without making one. Words must not stand in for the real thing.
+        const promisedOnly = /كارت/.test(turnRef.current.reply) && !cardMadeRef.current;
+        cardMadeRef.current = promisedOnly; // one reminder is enough
+        saveTurn();
+        if (promisedOnly) send({ realtimeInput: { text: CARD_REMINDER } });
+      }
     };
 
     socket.onclose = () => {

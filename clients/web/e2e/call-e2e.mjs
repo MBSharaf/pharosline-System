@@ -134,6 +134,12 @@ try {
     check(true, 'she stops at once when interrupted');
 
     heard.length = 0;
+    tell({ serverContent: { outputTranscription: { text: 'نزّلتلك الكارت يا ريس' } } });
+    tell({ serverContent: { turnComplete: true } });
+    await until('reminder', () => heard.find((m) => m.realtimeInput?.text?.includes('request_action')));
+    check(true, 'a card she only talked about is caught and she is told to make it');
+
+    heard.length = 0;
     tell({ toolCall: { functionCalls: [{ id: 'b', name: 'request_action', args: { action: 'run_leads', project: 'denttag' } }] } });
     const card = await until('card answered', () => heard.find((m) => m.toolResponse));
     check(card.toolResponse.functionResponses[0].response.result.created === true, 'an order becomes an approval card');

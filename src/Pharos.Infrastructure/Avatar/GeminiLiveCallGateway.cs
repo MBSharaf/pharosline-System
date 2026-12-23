@@ -88,7 +88,12 @@ public sealed class GeminiLiveCallGateway(
             },
             ["systemInstruction"] = new JsonObject { ["parts"] = new JsonArray(new JsonObject { ["text"] = setup.Instructions }) },
             ["tools"] = new JsonArray(new JsonObject { ["functionDeclarations"] = tools }),
-            ["inputAudioTranscription"] = new JsonObject(),
+            ["inputAudioTranscription"] = new JsonObject
+            {
+                // Left to guess, it sometimes writes Egyptian Arabic down as Spanish
+                ["languageCodes"] = new JsonArray("ar-EG", "en-US"),
+                ["customVocabulary"] = new JsonArray([.. LiveCallSetup.Vocabulary.Select(v => (JsonNode)v)])
+            },
             ["outputAudioTranscription"] = new JsonObject(),
             // Without a sliding window an audio call is cut after about 15 minutes
             ["contextWindowCompression"] = new JsonObject { ["slidingWindow"] = new JsonObject() },
