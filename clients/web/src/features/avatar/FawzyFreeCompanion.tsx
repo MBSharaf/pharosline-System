@@ -864,8 +864,9 @@ export function FawzyFreeCompanion({
               {/* TAB 1: DUET CHAT + ACTION APPROVAL CARDS */}
               {tab === 'chat' && (
                 <>
-                  <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
-                    {/* Pending Claude Duet Action Approval Cards */}
+                  {/* Approval cards stay in view above the chat, which scrolls to its end */}
+                  {actionCards.length > 0 && (
+                    <div className="max-h-[45%] shrink-0 space-y-3 overflow-y-auto border-b border-[var(--glass-border)] p-4 text-xs">
                     {actionCards.map((card) => (
                       <div
                         key={card.id}
@@ -895,7 +896,9 @@ export function FawzyFreeCompanion({
                         </div>
                       </div>
                     ))}
-
+                    </div>
+                  )}
+                  <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
                     {/* Persistent Conversation History */}
                     {messages.map((m) => {
                       const isOwner = m.role === 'Owner';

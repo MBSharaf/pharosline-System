@@ -144,6 +144,10 @@ try {
     const card = await until('card answered', () => heard.find((m) => m.toolResponse));
     check(card.toolResponse.functionResponses[0].response.result.created === true, 'an order becomes an approval card');
     await page.getByRole('button', { name: 'تأكيد التنفيذ' }).waitFor();
+    await page.waitForTimeout(700); // the chat has scrolled to its end
+    const confirm = await page.getByRole('button', { name: 'تأكيد التنفيذ' }).boundingBox();
+    check(confirm.y > 0 && confirm.y + confirm.height < 700, 'and the card is in view, not scrolled away');
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/call-card.png` });
     check((await page.getByText('عندنا كام عميل؟').count()) > 0, 'the transcript is in the chat');
 
     heard.length = 0;
