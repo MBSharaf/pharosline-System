@@ -283,9 +283,10 @@ public sealed class FawzyDeputyAiEngine(
         if (ctx.RagChunks.Count > 0)
         {
             var top = ctx.RagChunks[0];
+            // Nobody read the question against this paragraph, so it is never offered as the answer to it
             var txt = isEn
-                ? $"From our company file ({top.FileName} — {top.Heading}): {Truncate(top.Content, 360)}"
-                : $"بص يا ريس، ده اللي متسجل عندي في ملف الشركة ({top.Title}):\n{Truncate(top.Content, 340)}\nتحب نعمل خطوة تنفيذية على ده دلوقتي؟";
+                ? $"I can't be sure of an answer right now, boss. The closest thing in our files ({top.FileName} — {top.Heading}) is: {Truncate(top.Content, 360)}"
+                : $"بصراحة يا ريس مش لاقية إجابة مؤكدة لسؤالك دلوقتي. أقرب حاجة في ملف الشركة ({top.Title}):\n{Truncate(top.Content, 340)}\nلو مش ده قصدك، اسألني تاني بعد دقيقة.";
             return new FawzyAiReply(txt, ctx.DetectedLanguage, "fawzy-egyptian-rag", [], null);
         }
 
