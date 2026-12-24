@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import { SCREENS, WORKSPACE_TABS, type NavView, type ShellProps } from './navigation';
+import { SCREENS, workspaceTabs, type NavView, type ShellProps } from './navigation';
 
 const MAX_RESULTS = 7;
 
@@ -25,7 +25,7 @@ export function ScreenSearch({ lang, overview, onNavigate }: Pick<ShellProps, 'l
     view: { kind: s.kind },
   }));
   const sections: Destination[] = (overview?.workspaces ?? []).flatMap((ws) =>
-    WORKSPACE_TABS.map((tab) => ({
+    workspaceTabs(ws.slug).map((tab) => ({
       key: `${ws.slug}-${tab.key}`,
       name: `${lang === 'ar' ? ws.nameAr : ws.nameEn} · ${tab.label[lang]}`,
       haystack: `${ws.nameAr} ${ws.nameEn} ${ws.slug} ${tab.label.ar} ${tab.label.en}`.toLowerCase(),

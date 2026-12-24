@@ -65,6 +65,14 @@
   - `FairouzExamService.cs` holds the 20 fixed questions. The answers part uses made-up data in memory only. Add a question there for every mistake the owner reports, and run the exam on the live site after a change to her prompt, tools or models.
   - Phrases passed to `ContainsAny` in `FawzyAssistantService` are normalised like the owner's words. Before this, "زر الطوارئ" never matched, so a paused system could not be resumed by asking her.
   - Test totals: 39 Domain + 75 Integration (SQLite and Postgres) + Playwright E2E.
+- **Email campaign since 24 Dec 2026** (YallaBroker only, tab «حملة الإيميلات», asked for by the owner):
+  - It writes to the decision makers in the team's Google sheet. Domain rules: `CampaignRules` (5 a day, 10 after 7 sending days, one follow-up after 4 days, Sunday to Thursday 10:00 to 17:00 Cairo). Engine: `EmailCampaignService`. Jobs: `EmailCampaignJobs`.
+  - **It is created stopped and only the owner starts it, on the page. Never start it, never mark a row as reviewed, and never record the legal review for the owner.** `BlockersAsync` lists what is missing; sending also passes `SendingGate` with the basis `ReviewedDecisionMaker`, which needs the recorded legal review.
+  - A message goes out only when its row says exactly «تمت المراجعة» and its text and address are unchanged since that review (`ApprovedHash`).
+  - `GoogleSheetReader` reads the sheet every 5 minutes with a read-only robot key (vault provider `GoogleSheet`). Without the key it shows `campaign-yallabroker.json` from the data folder, and the campaign cannot start. Columns are found by name, so renaming a header stops the sync.
+  - `GmailImapMailbox` (MailKit, MIT) reads replies and bounces with the same app password that sends. If it cannot read for an hour, sending stops: a follow-up must never reach someone who answered.
+  - Replies of these people never go to a language model (`RulesOnly`). Fairouz sees only the numbers and company names of the report.
+  - Test totals: 39 Domain + 91 Integration (SQLite and Postgres) + Playwright E2E.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 

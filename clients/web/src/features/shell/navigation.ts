@@ -9,6 +9,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Link2,
+  Mail,
   Megaphone,
   Package,
   Presentation,
@@ -49,6 +50,7 @@ export const SCREENS: Screen[] = [
 
 export const WORKSPACE_TABS: Array<{ key: WsTab; label: Record<Lang, string>; icon: typeof Users }> = [
   { key: 'leads', label: { ar: 'الـ Leads', en: 'Leads' }, icon: Users },
+  { key: 'emails', label: { ar: 'حملة الإيميلات', en: 'Email Campaign' }, icon: Mail },
   { key: 'pitches', label: { ar: 'العروض التقديمية', en: 'Pitches' }, icon: Presentation },
   { key: 'deals', label: { ar: 'الصفقات', en: 'Deals' }, icon: Briefcase },
   { key: 'content', label: { ar: 'استوديو المحتوى', en: 'Content Studio' }, icon: Film },
@@ -58,6 +60,9 @@ export const WORKSPACE_TABS: Array<{ key: WsTab; label: Record<Lang, string>; ic
   { key: 'overview', label: { ar: 'ICP والمصادر', en: 'ICP' }, icon: Sparkles },
   { key: 'settings', label: { ar: 'الإعدادات', en: 'Settings' }, icon: SlidersHorizontal },
 ];
+
+/** The email campaign belongs to YallaBroker only. */
+export const workspaceTabs = (slug: string) => WORKSPACE_TABS.filter((tab) => tab.key !== 'emails' || slug === 'yallabroker');
 
 export function screenBadge(kind: ScreenKind, overview: ExecutiveOverview | null) {
   if (kind === 'inbox') return overview?.unreadInboxCount ?? 0;

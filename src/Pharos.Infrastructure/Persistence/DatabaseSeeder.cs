@@ -998,6 +998,66 @@ public static class DatabaseSeeder
             );
             CREATE UNIQUE INDEX IF NOT EXISTS "IX_SendingQuotas_WorkspaceId_AccountId_DateCairo" ON "SendingQuotas" ("WorkspaceId", "AccountId", "DateCairo");
 
+            CREATE TABLE IF NOT EXISTS "EmailCampaignStates" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_EmailCampaignStates" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "IsRunning" INTEGER NOT NULL,
+                "FailuresInARow" INTEGER NOT NULL,
+                "StartedAt" INTEGER NULL,
+                "LastSyncAt" INTEGER NULL,
+                "LastChangeAt" INTEGER NULL,
+                "LastMailboxCheckAt" INTEGER NULL,
+                "StopReason" TEXT NULL,
+                "SheetSource" TEXT NULL,
+                "LastSyncError" TEXT NULL,
+                "LastChangeSummary" TEXT NULL,
+                "LastMailboxError" TEXT NULL,
+                "LastSentCode" TEXT NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_EmailCampaignStates_Workspaces_WorkspaceId" FOREIGN KEY ("WorkspaceId") REFERENCES "Workspaces" ("Id") ON DELETE RESTRICT
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_EmailCampaignStates_WorkspaceId" ON "EmailCampaignStates" ("WorkspaceId");
+
+            CREATE TABLE IF NOT EXISTS "EmailCampaignLeads" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_EmailCampaignLeads" PRIMARY KEY,
+                "WorkspaceId" TEXT NOT NULL,
+                "LeadId" TEXT NULL,
+                "Position" INTEGER NOT NULL,
+                "InSheet" INTEGER NOT NULL,
+                "Code" TEXT NOT NULL,
+                "Country" TEXT NOT NULL,
+                "Company" TEXT NOT NULL,
+                "PersonName" TEXT NOT NULL,
+                "JobTitle" TEXT NOT NULL,
+                "Department" TEXT NOT NULL,
+                "Email" TEXT NOT NULL,
+                "EmailStatus" TEXT NOT NULL,
+                "Phone" TEXT NOT NULL,
+                "LinkedIn" TEXT NOT NULL,
+                "Website" TEXT NOT NULL,
+                "Subject" TEXT NOT NULL,
+                "Body" TEXT NOT NULL,
+                "FollowUp" TEXT NOT NULL,
+                "Review" TEXT NOT NULL,
+                "ContentHash" TEXT NOT NULL,
+                "Status" TEXT NOT NULL,
+                "ApprovedHash" TEXT NULL,
+                "MessageId" TEXT NULL,
+                "FollowUpMessageId" TEXT NULL,
+                "UnsubscribeTokenHash" TEXT NULL,
+                "FollowUpTokenHash" TEXT NULL,
+                "LastError" TEXT NULL,
+                "SentAt" INTEGER NULL,
+                "FollowUpSentAt" INTEGER NULL,
+                "RepliedAt" INTEGER NULL,
+                "BouncedAt" INTEGER NULL,
+                "CreatedAt" INTEGER NOT NULL,
+                CONSTRAINT "FK_EmailCampaignLeads_Leads_WorkspaceId_LeadId" FOREIGN KEY ("WorkspaceId", "LeadId") REFERENCES "Leads" ("WorkspaceId", "Id") ON DELETE RESTRICT
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_EmailCampaignLeads_WorkspaceId_Code" ON "EmailCampaignLeads" ("WorkspaceId", "Code");
+            CREATE INDEX IF NOT EXISTS "IX_EmailCampaignLeads_UnsubscribeTokenHash" ON "EmailCampaignLeads" ("UnsubscribeTokenHash");
+            CREATE INDEX IF NOT EXISTS "IX_EmailCampaignLeads_FollowUpTokenHash" ON "EmailCampaignLeads" ("FollowUpTokenHash");
+
             CREATE TABLE IF NOT EXISTS "Conversations" (
                 "Id" TEXT NOT NULL CONSTRAINT "PK_Conversations" PRIMARY KEY,
                 "WorkspaceId" TEXT NOT NULL,

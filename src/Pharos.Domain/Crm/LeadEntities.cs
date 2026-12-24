@@ -29,6 +29,9 @@ public static class PermissionBases
     public const string InboundInitiated = "InboundInitiated";
     public const string ExistingRelationship = "ExistingRelationship";
     public const string CorporateChannel = "CorporateChannel";
+    /// <summary>A named decision maker whose exact message the team reviewed. Needs the recorded legal review.
+    /// Only the email campaign uses it, so it is not offered for contacts (not in <see cref="All"/>).</summary>
+    public const string ReviewedDecisionMaker = "ReviewedDecisionMaker";
     public const string None = "None";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

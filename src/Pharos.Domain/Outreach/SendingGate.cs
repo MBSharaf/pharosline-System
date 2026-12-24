@@ -83,6 +83,9 @@ public static class SendingGate
                 return SendingGateDecision.Block("LEGAL_REVIEW_REQUIRED", "التواصل مع إيميلات الشركات العامة مقفول لحين توثيق رأي المحامي (قانون 151/2020) في إعدادات المساحة.");
         }
 
+        if (basis == PermissionBases.ReviewedDecisionMaker && !input.WorkspaceCorporateOutreachEnabled)
+            return SendingGateDecision.Block("LEGAL_REVIEW_REQUIRED", "مراسلة أصحاب القرار مقفولة لحين تسجيل رأي المحامي في إعدادات المشروع (قانون 151/2020).");
+
         if (basis == PermissionBases.InboundInitiated && input.IsAutomatedSequence && !input.IsReplyToInbound)
             return SendingGateDecision.Block("INBOUND_REPLY_ONLY", "أساس InboundInitiated يسمح بالرد في نفس الموضوع فقط.");
 

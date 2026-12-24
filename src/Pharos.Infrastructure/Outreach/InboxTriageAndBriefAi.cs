@@ -26,6 +26,10 @@ public sealed class InboxTriageAndBriefAi(
             return new InboxTriageResult(quickIntent, BuildDeterministicDraftReply(quickIntent, input), "deterministic-pdpl-guard");
         }
 
+        // Replies from named decision makers stay on our server
+        if (input.RulesOnly)
+            return new InboxTriageResult(quickIntent, BuildDeterministicDraftReply(quickIntent, input), "deterministic-private");
+
         // Strict Prompt Injection Defense: NEVER pass suspected injection payloads to any LLM!
         if (PromptInjectionGuard.DetectInjectionAttempt(input.InboundBodyText) ||
             PromptInjectionGuard.DetectInjectionAttempt(input.Subject))
@@ -121,6 +125,9 @@ public sealed class InboxTriageAndBriefAi(
     {
         var t = (text ?? string.Empty).ToLowerInvariant();
         if (ContainsAny(t, "unsubscribe", "stop emailing", "remove me", "opt out", "إلغاء الاشتراك", "الغاء الاشتراك", "لا تراسلني", "امسح ايميلي", "توقف عن ارسال"))
+            return ReplyIntents.Unsubscribe;
+        // Our emails say: answer with the word "stop"
+        if (t.Trim().Length <= 40 && ContainsAny(t, "إيقاف", "ايقاف", "stop"))
             return ReplyIntents.Unsubscribe;
         if (ContainsAny(t, "out of office", "automatic reply", "auto-reply", "vacation responder", "رد تلقائي", "خارج المكتب"))
             return ReplyIntents.AutoReply;

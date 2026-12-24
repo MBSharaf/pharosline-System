@@ -106,7 +106,7 @@ public sealed class FairouzCallService(
     // Built per call: a JsonObject can only sit in one document
     private static IReadOnlyList<LiveCallTool> Tools =>
     [
-        new("get_numbers", "أرقام النهاردة الحقيقية لكل مشروع: عملاء جداد، رسايل، عروض، صفقات، وقرارات مستنية.", null),
+        new("get_numbers", "أرقام النهاردة الحقيقية لكل مشروع: عملاء جداد، رسايل، عروض، صفقات، وقرارات مستنية، وحملة إيميلات يلا بروكر.", null),
         new("find_leads", "يدوّر في العملاء المحتملين. من غير فلاتر يرجّع الأعلى تقييم.", Args([],
             ("name", Text("اسم الشركة أو جزء منه")), ("project", Text("المشروع", Slugs)))),
         new("get_inbox", "آخر الرسايل اللي وصلت في صندوق الرسائل.", null),
@@ -136,7 +136,8 @@ public sealed class FairouzCallService(
                     unread_messages = m.UnreadInboxTotal, hot_replies = m.HotRepliesTotal, decisions_waiting = m.PendingOwnerDecisionsTotal,
                     approved_pitches = m.ApprovedPitchesTotal, open_deals = m.OpenDealsTotal,
                     sending_paused = await workspaces.IsGlobalKillSwitchActiveAsync(ct),
-                    projects = m.ByWorkspace.Select(w => new { name = w.NameAr, new_today = w.NewLeadsToday, total_leads = w.TotalLeads, unread = w.UnreadReplies })
+                    projects = m.ByWorkspace.Select(w => new { name = w.NameAr, new_today = w.NewLeadsToday, total_leads = w.TotalLeads, unread = w.UnreadReplies }),
+                    email_campaign = await assistant.BuildCampaignReportAsync(ct)
                 });
             }
             case "find_leads":

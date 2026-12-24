@@ -192,6 +192,7 @@ function OwnerAppShell() {
       const target = new URLSearchParams(search).get('open');
       if (target === 'inbox') setView({ kind: 'inbox' });
       else if (target === 'fawzy') setFawzyOpenSignal((s) => s + 1);
+      else if (target === 'campaign') setView({ kind: 'workspace', slug: 'yallabroker', tab: 'emails' });
       else if (target === 'brief') setView({ kind: 'overview' });
     };
     if (window.location.search.includes('open=')) {

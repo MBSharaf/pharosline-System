@@ -7,6 +7,7 @@ using Pharos.Api.Mcp;
 using Pharos.Api.Middleware;
 using Pharos.Infrastructure;
 using Pharos.Infrastructure.Ops;
+using Pharos.Infrastructure.EmailCampaign;
 using Pharos.Infrastructure.Outreach;
 using Pharos.Infrastructure.Persistence;
 using Pharos.Infrastructure.Pipeline;
@@ -164,6 +165,12 @@ if (!string.Equals(builder.Configuration["Hangfire:DisableServer"], "true", Stri
         j => j.ProcessScheduledContentPublishJobsAsync(),
         "*/2 * * * *");
 
+    // Email campaign. The last job sends at most one message and does nothing until the owner starts the campaign.
+    recurringJobs.AddOrUpdate<EmailCampaignJobs>("campaign-sheet", j => j.SyncSheetAsync(), "*/5 * * * *");
+    recurringJobs.AddOrUpdate<EmailCampaignJobs>("campaign-mailbox", j => j.CheckMailboxAsync(), "3-59/10 * * * *");
+    recurringJobs.AddOrUpdate<EmailCampaignJobs>("campaign-send", j => j.SendNextAsync(), "7-59/10 * * * *");
+    recurringJobs.AddOrUpdate<EmailCampaignJobs>("campaign-report", j => j.MorningReportAsync(), "5 8 * * *", cairo);
+
     // Phase 2.9: Daily 08:15 Cairo — Egypt Seasonal Calendar 60-day alerts
     recurringJobs.AddOrUpdate<HangfireOutreachJobs>(
         "egypt-seasonal-alerts",
@@ -210,6 +217,7 @@ app.MapCrmEndpoints();
 app.MapPipelineEndpoints();
 app.MapPitchEndpoints();
 app.MapOutreachAndInboxEndpoints();
+app.MapEmailCampaignEndpoints();
 app.MapSocialEndpoints();
 app.MapContentAndBridgeEndpoints();
 app.MapMarketingEndpoints();

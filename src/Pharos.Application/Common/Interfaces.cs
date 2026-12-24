@@ -3,6 +3,7 @@ using Pharos.Domain.Auth;
 using Pharos.Domain.Avatar;
 using Pharos.Domain.Content;
 using Pharos.Domain.Crm;
+using Pharos.Domain.EmailCampaign;
 using Pharos.Domain.Integrations;
 using Pharos.Domain.Learning;
 using Pharos.Domain.Marketing;
@@ -161,6 +162,8 @@ public interface IAppDbContext
     DbSet<OutreachSequenceStep> OutreachSequenceSteps { get; }
     DbSet<OutreachMessage> OutreachMessages { get; }
     DbSet<SendingQuota> SendingQuotas { get; }
+    DbSet<EmailCampaignState> EmailCampaignStates { get; }
+    DbSet<EmailCampaignLead> EmailCampaignLeads { get; }
     DbSet<Conversation> Conversations { get; }
     DbSet<Message> Messages { get; }
     DbSet<DailyBrief> DailyBriefs { get; }

@@ -124,7 +124,8 @@ public sealed class InboxService(
             platform,
             conv.Subject,
             input.BodyText,
-            prevPitchSummary), ct);
+            prevPitchSummary,
+            input.RulesOnly), ct);
 
         // 4. Persist inbound message & update conversation state
         db.Messages.Add(new Message(

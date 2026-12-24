@@ -35,13 +35,14 @@ const tabLoading = (
     جاري التحميل...
   </div>
 );
+const EmailCampaignPage = lazy(async () => ({ default: (await import('../campaign/EmailCampaignPage')).EmailCampaignPage }));
 const DealsKanbanPanel = lazy(async () => ({ default: (await import('../crm/DealsKanbanPanel')).DealsKanbanPanel }));
 const PitchesApprovalPage = lazy(async () => ({ default: (await import('../pitches/PitchesApprovalPage')).PitchesApprovalPage }));
 const ContentStudioPage = lazy(async () => ({ default: (await import('../content/ContentStudioPage')).ContentStudioPage }));
 const WorkspaceMarketingPage = lazy(async () => ({ default: (await import('../marketing/WorkspaceMarketingPage')).WorkspaceMarketingPage }));
 const IcpLearningPanel = lazy(async () => ({ default: (await import('../learning/IcpLearningPanel')).IcpLearningPanel }));
 
-export type WsTab = 'leads' | 'pitches' | 'deals' | 'content' | 'marketing' | 'connections' | 'overview' | 'catalog' | 'settings';
+export type WsTab = 'leads' | 'emails' | 'pitches' | 'deals' | 'content' | 'marketing' | 'connections' | 'overview' | 'catalog' | 'settings';
 
 interface WorkspaceDetailPageProps {
   slug: string;
@@ -504,6 +505,8 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
       )}
 
       <Suspense fallback={tabLoading}>
+      {activeTab === 'emails' && <EmailCampaignPage slug={slug} />}
+
       {activeTab === 'pitches' && (
         <PitchesApprovalPage
           workspaces={[]}

@@ -25,6 +25,8 @@ using Pharos.Infrastructure.Content;
 using Pharos.Infrastructure.Integrations;
 using Pharos.Infrastructure.Marketing;
 using Pharos.Infrastructure.Notifications;
+using Pharos.Application.EmailCampaign;
+using Pharos.Infrastructure.EmailCampaign;
 using Pharos.Infrastructure.Ops;
 using Pharos.Infrastructure.Outreach;
 using Pharos.Infrastructure.Persistence;
@@ -216,6 +218,14 @@ public static class DependencyInjection
         services.AddScoped<IOwnerNotifier, HangfireOwnerNotifier>();
         services.AddScoped<WebPushSender>();
         services.AddScoped<OwnerDeviceService>();
+
+        // Email campaign: the team's Google sheet, the company mailbox, and the sender
+        services.AddHttpClient(nameof(GoogleSheetReader), client => client.Timeout = TimeSpan.FromSeconds(25));
+        services.AddScoped<GoogleSheetReader>();
+        services.AddScoped<ITeamSheetReader>(sp => sp.GetRequiredService<GoogleSheetReader>());
+        services.AddScoped<ICampaignMailbox, GmailImapMailbox>();
+        services.AddScoped<EmailCampaignService>();
+        services.AddScoped<EmailCampaignJobs>();
         services.AddScoped<AgentAccessService>();
 
         // Application Services

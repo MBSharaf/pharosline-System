@@ -574,6 +574,17 @@ public sealed class OutreachService(
             .AsNoTracking()
             .FirstOrDefaultAsync(m => m.UnsubscribeTokenHash == tokenHash, ct);
 
+        if (matchedMsg is null && await db.EmailCampaignLeads.IgnoreQueryFilters().FirstOrDefaultAsync(l => l.UnsubscribeTokenHash == tokenHash || l.FollowUpTokenHash == tokenHash, ct) is { } person)
+        {
+            person.MarkStopped();
+            var personHash = ContactNormalizer.ComputeHash("Email", person.Email);
+            if (!await db.Suppressions.AnyAsync(s => s.Channel == "Email" && s.NormalizedHash == personHash, ct))
+                db.Suppressions.Add(new Suppression("Email", person.Email, "RFC 8058 One-Click Unsubscribe", person.WorkspaceId));
+            await db.SaveChangesAsync(ct);
+            await auditService.RecordAsync(person.WorkspaceId, "public:unsubscribe", "campaign.stopped_by_recipient", "EmailCampaignLead", person.Code, null, ct);
+            return Result<PublicUnsubscribeResultDto>.Success(new PublicUnsubscribeResultDto(true, "تم إيقاف رسائلنا إليك نهائياً.", 0));
+        }
+
         if (matchedMsg is null)
             return Result<PublicUnsubscribeResultDto>.Failure("UNSUBSCRIBE_TOKEN_NOT_FOUND", "رابط إلغاء الاشتراك غير موجود أو تم استخدامه مسبقاً.");
 

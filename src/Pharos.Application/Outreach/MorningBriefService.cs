@@ -125,6 +125,12 @@ public sealed class MorningBriefService(
             .Select(m => new { m.WorkspaceId, m.DeliveryMode, m.Channel })
             .ToListAsync(ct);
 
+        // The email campaign keeps its own record of what it sent
+        var campaignToday = await db.EmailCampaignLeads.IgnoreQueryFilters().AsNoTracking()
+            .Where(l => (l.SentAt >= startUtc && l.SentAt < endUtc) || (l.FollowUpSentAt >= startUtc && l.FollowUpSentAt < endUtc))
+            .Select(l => new { l.WorkspaceId, l.SentAt, l.FollowUpSentAt })
+            .ToListAsync(ct);
+
         var conversations = await db.Conversations.IgnoreQueryFilters().AsNoTracking()
             .Select(c => new { c.WorkspaceId, c.UnreadCount, c.Intent, c.Status })
             .ToListAsync(ct);
@@ -138,13 +144,15 @@ public sealed class MorningBriefService(
         var openDealsCount = await db.Deals.IgnoreQueryFilters().AsNoTracking()
             .CountAsync(d => d.Stage != DealStages.ClosedWon && d.Stage != DealStages.ClosedLost, ct);
 
+        bool InDay(DateTimeOffset? moment) => moment >= startUtc && moment < endUtc;
         var byWs = new List<WorkspaceMorningMetric>();
         foreach (var ws in workspaces)
         {
             var wsLeads = allLeads.Where(l => l.WorkspaceId == ws.Id).ToList();
             var wsNewToday = wsLeads.Count(l => l.CreatedAt >= startUtc && l.CreatedAt < endUtc);
             var wsPending = wsLeads.Count(l => l.Stage == LeadStages.PendingOwner);
-            var wsEmailsToday = todayOutreach.Count(m => m.WorkspaceId == ws.Id && m.DeliveryMode == OutreachDeliveryModes.Automated);
+            var wsEmailsToday = todayOutreach.Count(m => m.WorkspaceId == ws.Id && m.DeliveryMode == OutreachDeliveryModes.Automated)
+                + campaignToday.Where(l => l.WorkspaceId == ws.Id).Sum(l => (InDay(l.SentAt) ? 1 : 0) + (InDay(l.FollowUpSentAt) ? 1 : 0));
             var wsAssistedToday = todayOutreach.Count(m => m.WorkspaceId == ws.Id && m.DeliveryMode == OutreachDeliveryModes.Assisted);
             var wsUnread = conversations.Where(c => c.WorkspaceId == ws.Id).Sum(c => c.UnreadCount);
 

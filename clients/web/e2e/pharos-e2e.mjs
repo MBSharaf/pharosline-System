@@ -180,6 +180,33 @@ async function runAudit() {
       report.screensChecked.push(`Workspace:${wsLabel}`);
     }
 
+    // The email campaign: people from the sheet copy, sending locked, one message open, no overflow
+    await page.locator('header button[aria-label="المشاريع"]').click();
+    await page.locator('.popover button', { hasText: 'يلا بروكر (YallaBroker)' }).click();
+    await page.locator('header nav[aria-label="أقسام المشروع"] button', { hasText: 'حملة الإيميلات' }).click();
+    await page.getByRole('button', { name: 'اقرا الشيت دلوقتي' }).click();
+    await page.getByRole('heading', { name: /شخص في/ }).waitFor({ timeout: 20000 });
+    await page.getByText('EG-001', { exact: true }).first().waitFor({ timeout: 20000 });
+    if (!(await page.getByRole('button', { name: 'شغّل الإرسال' }).isDisabled())) throw new Error('The campaign can be started before anything is connected');
+    const everyone = await page.locator('main details').count();
+    await page.getByRole('button', { name: /^السعودية/ }).click();
+    const saudis = await page.locator('main details').count();
+    if (saudis === 0 || saudis >= everyone) throw new Error('The country filter of the campaign does not work');
+    await page.locator('main details summary').first().click();
+    await page.getByText('المتابعة بعد 4 أيام').first().waitFor();
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(300);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (overflow > 0) throw new Error(`Email campaign overflows by ${overflow}px at ${width}`);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/campaign-${width}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    report.screensChecked.push('حملة الإيميلات');
+    await page.locator('header button[aria-label="المشاريع"]').click();
+    await page.locator('.popover button', { hasText: 'دنت تاج (DentTag)' }).click();
+    if ((await page.locator('header nav[aria-label="أقسام المشروع"] button', { hasText: 'حملة الإيميلات' }).count()) !== 0) throw new Error('The campaign shows up in another project');
+
     // Inside DentTag, inspect Content Studio, Smart Marketing, Social & Accounts, Catalog, and ICP & Self-Learning
     const wsTabs = ['استوديو المحتوى', 'التسويق الذكي', 'السوشيال والحسابات', 'الخدمات', 'ICP والمصادر'];
     for (const tabLabel of wsTabs) {

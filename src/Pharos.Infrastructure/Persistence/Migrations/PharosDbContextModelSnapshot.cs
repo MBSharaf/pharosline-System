@@ -16,7 +16,7 @@ partial class PharosDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224062106_FairouzMonitor";
+    public override string LastMigrationId => "20261224110916_EmailCampaign";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1223,6 +1223,195 @@ partial class PharosDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Suppressions", "pharos");
+            });
+
+        modelBuilder.Entity("Pharos.Domain.EmailCampaign.EmailCampaignLead", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ApprovedHash")
+                    .HasColumnType("text");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("BouncedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Company")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("ContentHash")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Country")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Department")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("EmailStatus")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("FollowUp")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("FollowUpMessageId")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("FollowUpSentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FollowUpTokenHash")
+                    .HasColumnType("text");
+
+                b.Property<bool>("InSheet")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("JobTitle")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("LastError")
+                    .HasColumnType("text");
+
+                b.Property<Guid?>("LeadId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("LinkedIn")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("MessageId")
+                    .HasColumnType("text");
+
+                b.Property<string>("PersonName")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Phone")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("Position")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("RepliedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Review")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Subject")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("UnsubscribeTokenHash")
+                    .HasColumnType("text");
+
+                b.Property<string>("Website")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FollowUpTokenHash");
+
+                b.HasIndex("UnsubscribeTokenHash");
+
+                b.HasIndex("WorkspaceId", "Code")
+                    .IsUnique();
+
+                b.HasIndex("WorkspaceId", "LeadId");
+
+                b.ToTable("EmailCampaignLeads", "pharos");
+            });
+
+        modelBuilder.Entity("Pharos.Domain.EmailCampaign.EmailCampaignState", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("FailuresInARow")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("IsRunning")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset?>("LastChangeAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastChangeSummary")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastMailboxCheckAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastMailboxError")
+                    .HasColumnType("text");
+
+                b.Property<string>("LastSentCode")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("LastSyncAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("LastSyncError")
+                    .HasColumnType("text");
+
+                b.Property<string>("SheetSource")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("StopReason")
+                    .HasColumnType("text");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("WorkspaceId")
+                    .IsUnique();
+
+                b.ToTable("EmailCampaignStates", "pharos");
             });
 
         modelBuilder.Entity("Pharos.Domain.Integrations.ConnectedAccount", b =>
@@ -3402,6 +3591,24 @@ partial class PharosDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Links")
                     .HasForeignKey("WorkspaceId", "LeadId")
                     .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Pharos.Domain.EmailCampaign.EmailCampaignLead", b =>
+            {
+                b.HasOne("Pharos.Domain.Crm.Lead", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId", "LeadId")
+                    .HasPrincipalKey("WorkspaceId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("Pharos.Domain.EmailCampaign.EmailCampaignState", b =>
+            {
+                b.HasOne("Pharos.Domain.Workspaces.Workspace", null)
+                    .WithMany()
+                    .HasForeignKey("WorkspaceId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

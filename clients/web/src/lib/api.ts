@@ -1221,6 +1221,59 @@ export interface MorningBriefMetrics {
   byWorkspace: WorkspaceMorningMetric[];
 }
 
+export interface CampaignLead {
+  id: string;
+  code: string;
+  country: string;
+  company: string;
+  personName: string;
+  jobTitle: string;
+  department: string;
+  email: string;
+  emailStatus: string;
+  phone: string;
+  linkedIn: string;
+  website: string;
+  subject: string;
+  body: string;
+  followUp: string;
+  review: string;
+  isApproved: boolean;
+  changedAfterApproval: boolean;
+  status: 'Waiting' | 'Sending' | 'Sent' | 'FollowedUp' | 'Replied' | 'Bounced' | 'Stopped' | 'Failed';
+  sentAt: string | null;
+  followUpDueAt: string | null;
+  followUpSentAt: string | null;
+  repliedAt: string | null;
+  lastError: string | null;
+}
+
+export interface EmailCampaign {
+  isRunning: boolean;
+  stopReason: string | null;
+  blockers: { code: string; textAr: string }[];
+  sheetSource: 'google' | 'file' | null;
+  lastSyncAt: string | null;
+  lastSyncError: string | null;
+  lastChangeAt: string | null;
+  lastChangeSummary: string | null;
+  lastSentCode: string | null;
+  next: { code: string; company: string; isFollowUp: boolean }[];
+  numbers: {
+    total: number;
+    companies: number;
+    readyToSend: number;
+    notReviewed: number;
+    sent: number;
+    followUpsSent: number;
+    replied: number;
+    sentToday: number;
+    dailyLimit: number;
+  };
+  reportAr: string;
+  leads: CampaignLead[];
+}
+
 export interface DailyBriefItem {
   id: string;
   dateCairo: string;
@@ -1867,6 +1920,11 @@ export const api = {
     request<{ result: unknown; actionCard: FawzyActionCardItem | null }>('/api/fawzy/call/tool', { method: 'POST', body: JSON.stringify({ name, args }) }),
   saveCallTurn: (turn: { ownerText: string; replyText: string; firstSoundMs: number | null; tools: CallTurnTool[] }) =>
     request<FawzyMessageItem[]>('/api/fawzy/call/turn', { method: 'POST', body: JSON.stringify(turn), keepalive: true }),
+  getEmailCampaign: (slug: string) => request<EmailCampaign>(`/api/w/${slug}/email-campaign`),
+  syncEmailCampaign: (slug: string) => request<EmailCampaign>(`/api/w/${slug}/email-campaign/sync`, { method: 'POST' }),
+  startEmailCampaign: (slug: string) => request<EmailCampaign>(`/api/w/${slug}/email-campaign/start`, { method: 'POST' }),
+  stopEmailCampaign: (slug: string) => request<EmailCampaign>(`/api/w/${slug}/email-campaign/stop`, { method: 'POST' }),
+  retryCampaignLead: (slug: string, id: string) => request<EmailCampaign>(`/api/w/${slug}/email-campaign/people/${id}/retry`, { method: 'POST' }),
   getFairouzMonitor: () => request<FairouzMonitor>('/api/fawzy/monitor'),
   startFairouzExam: () => request<{ runId: string; cases: ExamCase[] }>('/api/fawzy/exam/runs', { method: 'POST' }),
   runFairouzExamCase: (runId: string, caseId: string) =>

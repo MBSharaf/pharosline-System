@@ -136,6 +136,9 @@ public sealed class FawzyDeputyAiEngine(
         foreach (var w in mtr.ByWorkspace)
             sb.AppendLine($"  • {w.NameAr} ({w.Slug}): النهاردة={w.NewLeadsToday} | الإجمالي={w.TotalLeads} | إيميلات={w.EmailsSentToday} | واتساب={w.AssistedTouchesToday} | ردود={w.UnreadReplies}");
 
+        if (ctx.EmailCampaignReport is not null)
+            sb.AppendLine($"\n=== حملة إيميلات يلا بروكر ===\n{ctx.EmailCampaignReport}");
+
         sb.AppendLine($"\n=== كل الـ Leads المتسجلة ({ctx.Leads.Count}) ===");
         for (var i = 0; i < Math.Min(ctx.Leads.Count, MaxLeadsInPrompt); i++)
         {
@@ -188,6 +191,9 @@ public sealed class FawzyDeputyAiEngine(
                 : "أيوة يا ريس، سامعاك زي الفل ومية مية! أنا فيروز نائبتك وصاحية معاك على طول، قولّي عايزنا نبدأ بإيه؟";
             return new FawzyAiReply(txt, ctx.DetectedLanguage, "fawzy-egyptian-local", [], null);
         }
+
+        if (!isEn && ctx.EmailCampaignReport is not null && ContainsAny(norm, "الحمله", "حمله الايميلات", "بعتنا كام ايميل", "تقرير الايميلات"))
+            return new FawzyAiReply(ctx.EmailCampaignReport, ctx.DetectedLanguage, "fawzy-egyptian-local", [], null);
 
         // 2. Role / Identity
         if (ContainsAny(norm, "انت مين", "مين انت", "اسمك ايه", "دورك ايه", "who are you", "your role"))

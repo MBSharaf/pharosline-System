@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { ChevronDown, Menu, ShieldAlert } from 'lucide-react';
 import { FoldPanel } from '../../components/ui/FoldPanel';
 import { cn } from '../../components/ui/GlassPrimitives';
-import { SCREENS, WORKSPACE_TABS, type ShellProps } from './navigation';
+import { SCREENS, WORKSPACE_TABS, workspaceTabs, type ShellProps } from './navigation';
 import { LiveDot, MicButton } from './ShellParts';
 
 const ROUND = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--panel)] transition active:scale-95';
@@ -64,7 +64,7 @@ export function MobileHeader(props: ShellProps & { onOpenMenu: () => void }) {
       {view.kind === 'workspace' && (
         <FoldPanel id="mobile-workspace-tabs" open={tabsOpen}>
           <div className="grid grid-cols-3 gap-2 pt-3 pb-1">
-            {WORKSPACE_TABS.map(({ key, label, icon: Icon }, index) => (
+            {workspaceTabs(view.slug).map(({ key, label, icon: Icon }, index) => (
               <button
                 key={key}
                 type="button"

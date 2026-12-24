@@ -95,6 +95,12 @@ async function main() {
   const dbPath = path.join(tempRoot, 'e2e.db');
   const keysPath = path.join(tempRoot, 'keys');
   fs.mkdirSync(keysPath, { recursive: true });
+  // What the team's sheet looks like to the server before Google is connected
+  const person = (code, country) => [code, 'لم تتم المراجعة', country, `Person ${code}`, `Company ${code}`, `${code.toLowerCase()}@client.example`, `عنوان ${code}`, 'نص الرسالة\nسطر تاني', 'نص المتابعة', 'الإدارة العليا', 'مؤكد'];
+  fs.writeFileSync(path.join(tempRoot, 'campaign-yallabroker.json'), process.env.E2E_CAMPAIGN_COPY ? fs.readFileSync(process.env.E2E_CAMPAIGN_COPY) : JSON.stringify({
+    messages: [['الكود', 'حالة المراجعة', 'الدولة', 'اسم الشخص', 'اسم الشركة', 'البريد', 'عنوان الرسالة', 'نص الرسالة', 'رسالة المتابعة', 'الإدارة', 'حالة البريد'], person('EG-001', 'مصر'), person('EG-002', 'مصر'), person('SA-001', 'السعودية')],
+    people: [['الكود', 'المسمى الوظيفي', 'هاتف الشركة', 'LinkedIn', 'الموقع'], ['EG-001', 'CEO', '19000', 'https://www.linkedin.com/in/example', 'https://client.example']],
+  }));
 
   const apiProc = spawn(
     'dotnet',

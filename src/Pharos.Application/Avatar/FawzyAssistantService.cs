@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Pharos.Application.Common;
+using Pharos.Application.EmailCampaign;
 using Pharos.Application.Outreach;
 using Pharos.Application.Pipeline;
 using Pharos.Application.Pitches;
@@ -26,6 +27,7 @@ public sealed class FawzyAssistantService(
     PipelineOrchestratorService pipelineService,
     PitchService pitchService,
     WorkspaceService workspaceService,
+    EmailCampaignService emailCampaign,
     IFawzyAiEngine aiEngine,
     IAuditService auditService,
     AiTrace trace,
@@ -165,7 +167,8 @@ public sealed class FawzyAssistantService(
             Leads: leadDossiers,
             InboxHighlights: inboxHighlights,
             PendingPitches: pendingPitches,
-            GlobalKillSwitchPaused: globalPaused);
+            GlobalKillSwitchPaused: globalPaused,
+            EmailCampaignReport: await BuildCampaignReportAsync(ct));
 
         // 3. Deterministic Memory Learning & Action Card Detection (Never executes sensitive commands without Owner click!)
         var directLearned = TryExtractDirectOwnerMemory(rawText);
@@ -458,7 +461,7 @@ public sealed class FawzyAssistantService(
         var leads = await db.Leads.IgnoreQueryFilters().AsNoTracking()
             .Include(l => l.Contacts).ThenInclude(c => c.Permissions)
             .Include(l => l.Links)
-            .OrderByDescending(l => l.CurrentScore)
+            .OrderByDescending(l => l.CurrentScore ?? -1) // Postgres puts missing scores first otherwise
             .ThenByDescending(l => l.UpdatedAt)
             .Take(60)
             .ToListAsync(ct);
@@ -536,6 +539,13 @@ public sealed class FawzyAssistantService(
             .ThenByDescending(d => d.Score ?? 0)
             .Take(25)
             .ToList();
+    }
+
+    /// <summary>Numbers and company names only: no person and no address.</summary>
+    internal async Task<string?> BuildCampaignReportAsync(CancellationToken ct)
+    {
+        var project = await db.Workspaces.AsNoTracking().Where(w => w.Slug == EmailCampaignService.WorkspaceSlug).Select(w => (Guid?)w.Id).FirstOrDefaultAsync(ct);
+        return project is null ? null : await emailCampaign.MorningReportAsync(project.Value, ct);
     }
 
     internal async Task<List<FawzyInboxItemSnapshot>> BuildInboxHighlightsAsync(CancellationToken ct)

@@ -75,7 +75,8 @@ public sealed record InboxTriageInput(
     string Platform,
     string Subject,
     string InboundBodyText,
-    string? PreviousPitchSummary);
+    string? PreviousPitchSummary,
+    bool RulesOnly = false);
 
 public sealed record InboxTriageResult(
     string Intent,
@@ -203,7 +204,8 @@ public sealed record InboundReplyInput(
     string BodyText,
     string? ExternalMessageId = null,
     Guid? LeadId = null,
-    Guid? AccountId = null);
+    Guid? AccountId = null,
+    bool RulesOnly = false);
 
 public sealed record ConversationListItemDto(
     Guid Id,

@@ -87,7 +87,8 @@ public sealed record FawzyPromptContext(
     IReadOnlyList<FawzyLeadFullDossier> Leads,
     IReadOnlyList<FawzyInboxItemSnapshot> InboxHighlights,
     IReadOnlyList<FawzyPitchSnapshot> PendingPitches,
-    bool GlobalKillSwitchPaused);
+    bool GlobalKillSwitchPaused,
+    string? EmailCampaignReport = null);
 
 public sealed record FawzyAiReply(
     string ReplyText,

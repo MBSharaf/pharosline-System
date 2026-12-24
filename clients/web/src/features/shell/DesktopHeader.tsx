@@ -3,7 +3,7 @@ import { cn } from '../../components/ui/GlassPrimitives';
 import { Popover } from '../../components/ui/Popover';
 import type { LiveOpsAlert, OwnerProfile } from '../../lib/api';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
-import { SCREENS, WORKSPACE_TABS, screenBadge, type ShellProps } from './navigation';
+import { SCREENS, screenBadge, workspaceTabs, type ShellProps } from './navigation';
 import { ScreenSearch } from './ScreenSearch';
 import { LiveDot, MicButton, PreferenceSwitches } from './ShellParts';
 
@@ -219,7 +219,7 @@ function WorkspaceTabs({ slug, tab, lang, overview, onNavigate }: ShellProps & {
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: theme.accent }} />
         {lang === 'ar' ? ws?.nameAr : ws?.nameEn}
       </span>
-      {WORKSPACE_TABS.map(({ key, label, icon: Icon }) => (
+      {workspaceTabs(slug).map(({ key, label, icon: Icon }) => (
         <button
           key={key}
           type="button"

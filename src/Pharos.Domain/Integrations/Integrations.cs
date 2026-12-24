@@ -19,6 +19,8 @@ public static class CredentialProviders
     // Workspace-Isolated Integrations
     public const string Composio = "Composio";
     public const string GmailSmtp = "GmailSmtp";
+    /// <summary>Read-only key of a Google robot account the owner shared the sheet with.</summary>
+    public const string GoogleSheet = "GoogleSheet";
     public const string Sellbird = "Sellbird";
     public const string Scriber = "Scriber";
     public const string SpeechFree = "SpeechFree";
@@ -27,12 +29,12 @@ public static class CredentialProviders
     {
         OllamaLocal, GeminiFree, GroqFree, OpenRouterFree, GitHubModelsFree, ClaudeApi,
         SerperFree, TavilyFree,
-        Composio, GmailSmtp, Sellbird, Scriber, SpeechFree
+        Composio, GmailSmtp, GoogleSheet, Sellbird, Scriber, SpeechFree
     };
 
     public static readonly IReadOnlySet<string> WorkspaceRequiredProviders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        Composio, GmailSmtp
+        Composio, GmailSmtp, GoogleSheet
     };
 }
 

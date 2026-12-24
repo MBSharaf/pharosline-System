@@ -21,6 +21,7 @@ const PROVIDERS = [
   { key: 'GitHubModelsFree', label: 'GitHub Models Free ($0)', requiresWorkspace: false, placeholder: '' },
   { key: 'Composio', label: 'Composio Hobby ($0 — مفتاح مستقل لكل مشروع)', requiresWorkspace: true, placeholder: '' },
   { key: 'GmailSmtp', label: 'Gmail App Password / SMTP ($0 — لكل مشروع)', requiresWorkspace: true, placeholder: 'pharosline.agency@gmail.com' },
+  { key: 'GoogleSheet', label: 'شيت Google للتيم (قراءة بس — $0)', requiresWorkspace: true, placeholder: '' },
   { key: 'Sellbird', label: 'Sellbird / Harvey Adapter (ethanplusai/sellbird — $0)', requiresWorkspace: false, placeholder: 'مسار تشغيل sellbird المحلي أو الرابط' },
   { key: 'Scriber', label: 'Scriber Adapter ($0)', requiresWorkspace: false, placeholder: 'مسار أو رابط الأداة' },
   { key: 'SpeechFree', label: 'صوت فيروز السريع (Hamsa مصري <200ms / ElevenLabs Free / Azure F0 — $0)', requiresWorkspace: false, placeholder: 'https://api.tryhamsa.com/v1/realtime/tts أو elevenlabs أو eastus' },

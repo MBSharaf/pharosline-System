@@ -7,6 +7,7 @@ using Pharos.Domain.Auth;
 using Pharos.Domain.Avatar;
 using Pharos.Domain.Content;
 using Pharos.Domain.Crm;
+using Pharos.Domain.EmailCampaign;
 using Pharos.Domain.Integrations;
 using Pharos.Domain.Learning;
 using Pharos.Domain.Marketing;
@@ -97,6 +98,8 @@ public sealed class PharosDbContext(
     public DbSet<OutreachSequenceStep> OutreachSequenceSteps => Set<OutreachSequenceStep>();
     public DbSet<OutreachMessage> OutreachMessages => Set<OutreachMessage>();
     public DbSet<SendingQuota> SendingQuotas => Set<SendingQuota>();
+    public DbSet<EmailCampaignState> EmailCampaignStates => Set<EmailCampaignState>();
+    public DbSet<EmailCampaignLead> EmailCampaignLeads => Set<EmailCampaignLead>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<DailyBrief> DailyBriefs => Set<DailyBrief>();
@@ -631,6 +634,31 @@ public sealed class PharosDbContext(
                 .WithMany()
                 .HasPrincipalKey(a => new { a.WorkspaceId, a.Id })
                 .HasForeignKey(q => new { q.WorkspaceId, q.AccountId })
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<EmailCampaignState>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.WorkspaceId).IsUnique();
+            e.HasOne<Workspace>().WithMany().HasForeignKey(x => x.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
+        });
+
+        modelBuilder.Entity<EmailCampaignLead>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.WorkspaceId, x.Code }).IsUnique();
+            e.HasIndex(x => x.UnsubscribeTokenHash);
+            e.HasIndex(x => x.FollowUpTokenHash);
+            e.Property(x => x.Code).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(260);
+            e.HasOne<Lead>()
+                .WithMany()
+                .HasPrincipalKey(l => new { l.WorkspaceId, l.Id })
+                .HasForeignKey(x => new { x.WorkspaceId, x.LeadId })
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => CurrentWorkspaceId == null || x.WorkspaceId == CurrentWorkspaceId);
         });

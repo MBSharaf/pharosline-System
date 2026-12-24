@@ -3,7 +3,9 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Pharos.Application.Common;
+using Pharos.Application.EmailCampaign;
 using Pharos.Domain.Integrations;
+using Pharos.Infrastructure.EmailCampaign;
 
 namespace Pharos.Infrastructure.Security;
 
@@ -41,7 +43,7 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
     }
 }
 
-public sealed class LiveConnectionTester(IHttpClientFactory httpClientFactory) : IConnectionTester
+public sealed class LiveConnectionTester(IHttpClientFactory httpClientFactory, GoogleSheetReader sheets) : IConnectionTester
 {
     public async Task<ConnectionTestResult> TestAsync(
         string provider,
@@ -66,6 +68,7 @@ public sealed class LiveConnectionTester(IHttpClientFactory httpClientFactory) :
                 CredentialProviders.GeminiFree => await ProbeGeminiAsync(decryptedSecret, ct),
                 CredentialProviders.GitHubModelsFree => await ProbeBearerAsync("https://models.inference.ai.azure.com/models", decryptedSecret, "GitHub Models Free", ct),
                 CredentialProviders.ClaudeApi => await ProbeClaudeAsync(decryptedSecret, ct),
+                CredentialProviders.GoogleSheet => await TestSheetAsync(decryptedSecret, endpointUrl, ct),
                 CredentialProviders.GmailSmtp => ValidateSmtpFormat(decryptedSecret, endpointUrl),
                 _ => new ConnectionTestResult(ConnectionStatuses.Error, "مزود غير معروف.")
             };
@@ -185,6 +188,19 @@ public sealed class LiveConnectionTester(IHttpClientFactory httpClientFactory) :
         return resp.IsSuccessStatusCode
             ? new ConnectionTestResult(ConnectionStatuses.Connected, "تم التحقق من مفتاح Claude API بنجاح.")
             : new ConnectionTestResult(ConnectionStatuses.Expired, $"رفض Anthropic المفتاح ({(int)resp.StatusCode}).");
+    }
+
+    private async Task<ConnectionTestResult> TestSheetAsync(string key, string? sheetUrl, CancellationToken ct)
+    {
+        try
+        {
+            var rows = TeamSheetParser.Parse(await sheets.ReadGoogleAsync(key, sheetUrl, ct));
+            return new ConnectionTestResult(ConnectionStatuses.Connected, $"الشيت اتقرا: {rows.Count} شخص.");
+        }
+        catch (SheetUnavailableException ex)
+        {
+            return new ConnectionTestResult(ConnectionStatuses.Error, ex.Message);
+        }
     }
 
     private static ConnectionTestResult ValidateSmtpFormat(string appPassword, string? email)
