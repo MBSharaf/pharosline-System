@@ -465,7 +465,7 @@ public sealed class EmailCampaignTests : IDisposable
     {
         using var rsa = RSA.Create(2048);
         var key = JsonSerializer.Serialize(new { client_email = "robot@p.iam.gserviceaccount.com", private_key = rsa.ExportPkcs8PrivateKeyPem(), token_uri = "https://evil.example/token" });
-        const string url = "https://docs.google.com/spreadsheets/d/1xot9U-r1it8rihOkxeZQPMC-5IqC4KlFMKGlLNLDVtI/edit?gid=0#gid=0";
+        const string url = "https://docs.google.com/spreadsheets/d/1ExampleSheetIdForTestsOnly0000000000000000/edit?gid=0#gid=0";
         var google = new FakeGoogle();
         var reader = new GoogleSheetReader(null!, null!, new OneClient(google), null!, _factory.Clock);
 
