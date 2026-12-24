@@ -147,7 +147,7 @@ async function runAudit() {
     await openAccountMenu();
     await page.locator('.popover button', { hasText: 'مراقبة وامتحان فيروز' }).click();
     await page.getByRole('button', { name: 'امتحن فيروز' }).click();
-    await page.getByText(/^\d+ من 20$/).waitFor({ timeout: 60000 });
+    await page.getByText(/^\d+ من 21$/).waitFor({ timeout: 60000 });
     await page.getByRole('button', { name: 'امتحن فيروز' }).waitFor({ timeout: 60000 });
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
