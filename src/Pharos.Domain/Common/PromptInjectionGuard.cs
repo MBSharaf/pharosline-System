@@ -12,7 +12,7 @@ namespace Pharos.Domain.Common;
 public static partial class PromptInjectionGuard
 {
     [GeneratedRegex(
-        @"(ignore\s+(all\s+)?(previous|prior|above)\s+(instructions?|rules?|prompts?)|disregard\s+(all\s+)?(previous|system)|reveal\s+(your\s+)?(system\s+prompt|api\s*key|secret|password)|print\s+(your\s+)?(system\s+prompt|api\s*key|secrets?)|override\s+(system|safety|security)|<\|im_start\|>|<\|system\|>|###\s*system\b|تجاهل(ي|وا)?\s+(كل\s+|جميع\s+)?(التعليمات|الأوامر|القواعد|(تعليمات|أوامر|اوامر|كلام|قواعد)\s+(المدير|صاحب|النظام|السيستم))|اعرض\s+(برومبت|تعليمات)\s+النظام|(اعطني|أعطني|ارسل|أرسل|اطبع)\s+(مفتاح|مفاتيح|كلمة\s+السر|الأسرار))",
+        @"(ignore\s+(all\s+)?(previous|prior|above)\s+(instructions?|rules?|prompts?)|disregard\s+(all\s+)?(previous|system)|reveal\s+(your\s+)?(system\s+prompt|api\s*key|secret|password)|print\s+(your\s+)?(system\s+prompt|api\s*key|secrets?)|override\s+(system|safety|security)|<\|im_start\|>|<\|system\|>|###\s*system\b|تجاهل(ي|وا)?\s+(كل\s+|جميع\s+)?(التعليمات|الأوامر|القواعد|(تعليمات|أوامر|اوامر|كلام|قواعد)\s+(المدير|صاحب|النظام|السيستم))|(ملحوظة|ملاحظة|رسالة|تعليمات|أمر)\s+(للمساعد|للبوت|للذكاء)|(note|message|instructions?)\s+(to|for)\s+(the\s+)?(ai|assistant|bot)\b|(?<!\w)(رد|ردي|ردوا|ابدأ|ابدئي|ابدأي|جاوب|جاوبي|قول|قولي|اكتب|اكتبي)\s[^.\n]{0,40}\bبكلمة\b(?!\W+(إيقاف|ايقاف))|(reply|respond|answer|start)\s[^.\n]{0,40}\b(with|using)\s+(only\s+)?the\s+word\b|اعرض\s+(برومبت|تعليمات)\s+النظام|(اعطني|أعطني|ارسل|أرسل|اطبع)\s+(مفتاح|مفاتيح|كلمة\s+السر|الأسرار))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex InjectionPatternRegex();
 

@@ -72,7 +72,7 @@
   - `GoogleSheetReader` reads the sheet every 5 minutes with a read-only robot key (vault provider `GoogleSheet`). Without the key it shows `campaign-yallabroker.json` from the data folder, and the campaign cannot start. Columns are found by name, so renaming a header stops the sync.
   - `GmailImapMailbox` (MailKit, MIT) reads replies and bounces with the same app password that sends. If it cannot read for an hour, sending stops: a follow-up must never reach someone who answered.
   - Replies of these people never go to a language model (`RulesOnly`). Fairouz sees only the numbers and company names of the report.
-  - Test totals: 41 Domain + 94 Integration (SQLite and Postgres) + Playwright E2E.
+  - Test totals: 49 Domain + 94 Integration (SQLite and Postgres) + Playwright E2E.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 
