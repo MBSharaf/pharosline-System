@@ -18,6 +18,7 @@ using Pharos.Application.Outreach;
 using Pharos.Application.Workspaces;
 using Pharos.Domain.EmailCampaign;
 using Pharos.Infrastructure.EmailCampaign;
+using Pharos.Infrastructure.Persistence;
 using Xunit;
 
 namespace Pharos.Integration.Tests;
@@ -401,6 +402,22 @@ public sealed class EmailCampaignTests : IDisposable
         Assert.Contains("آخر واحد وقفنا عنده: EG-001", report);
         Assert.DoesNotContain("@", report);
         Assert.DoesNotContain("شخص EG", report);
+    }
+
+    /// <summary>The live server had its owner before this project existed, and every page of it answered 403.</summary>
+    [Fact]
+    public async Task AProjectAddedAfterTheOwner_OpensForThem()
+    {
+        using var client = await OwnerAsync();
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PharosDbContext>();
+        await db.WorkspaceMembers.Where(m => m.WorkspaceId == _workspace).ExecuteDeleteAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/w/yallabroker/email-campaign")).StatusCode);
+
+        await DatabaseSeeder.SeedAsync(db); // what a restart does
+        await DatabaseSeeder.SeedAsync(db);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/w/yallabroker/email-campaign")).StatusCode);
+        Assert.Equal(1, await db.WorkspaceMembers.CountAsync(m => m.WorkspaceId == _workspace));
     }
 
     [Fact]

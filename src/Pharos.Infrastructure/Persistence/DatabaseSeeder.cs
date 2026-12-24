@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Pharos.Domain.Auth;
 using Pharos.Domain.Avatar;
 using Pharos.Domain.Integrations;
 using Pharos.Domain.Marketing;
@@ -53,6 +54,7 @@ public static class DatabaseSeeder
         {
             await EnsureBrandDossiersPopulatedAsync(db, ct);
             await EnsureYallaBrokerAsync(db, ct);
+            await EnsureOwnerOpensEveryProjectAsync(db, ct);
             await EnsureDefaultOutreachSequencesAsync(db, ct);
             await EnsureFawzyDefaultMemoriesAsync(db, ct);
             await EnsureDefaultMarketingSkillsAndSeasonsAsync(db, ct);
@@ -156,6 +158,17 @@ public static class DatabaseSeeder
     /// The fourth project, added Dec 2026 to databases that already exist. It targets real estate developers only.
     /// Prices are the launch offer in YallaBroker's pricing document; the owner edits them in the catalog.
     /// </summary>
+    /// <summary>Setup gives the owner every project that exists then. A project added later has to be given to them here.</summary>
+    private static async Task EnsureOwnerOpensEveryProjectAsync(PharosDbContext db, CancellationToken ct)
+    {
+        var members = await db.WorkspaceMembers.AsNoTracking().ToListAsync(ct);
+        var projects = await db.Workspaces.AsNoTracking().Select(w => w.Id).ToListAsync(ct);
+        foreach (var owner in members.Where(m => m.Role == "Owner").GroupBy(m => m.UserId))
+            foreach (var project in projects.Where(p => members.All(m => m.UserId != owner.Key || m.WorkspaceId != p)))
+                db.WorkspaceMembers.Add(new WorkspaceMember(project, owner.Key, "Owner"));
+        await db.SaveChangesAsync(ct);
+    }
+
     private static async Task EnsureYallaBrokerAsync(PharosDbContext db, CancellationToken ct)
     {
         if (await db.Workspaces.AnyAsync(w => w.Slug == "yallabroker", ct)) return;
