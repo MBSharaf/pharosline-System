@@ -29,7 +29,9 @@ public interface ILiveCallGateway
 public sealed record StartCallRequest(string? ResumeHandle = null);
 public sealed record CallToolRequest(string Name, JsonElement Args);
 public sealed record CallToolResponse(JsonNode Result, FawzyActionCardDto? ActionCard);
-public sealed record CallTurnRequest(string? OwnerText, string? ReplyText);
+/// <param name="FirstSoundMs">From the owner's last word to her first sound, as the browser measured it.</param>
+public sealed record CallTurnRequest(string? OwnerText, string? ReplyText, int? FirstSoundMs = null, IReadOnlyList<CallTurnTool>? Tools = null);
+public sealed record CallTurnTool(string Name, int Ms, bool Ok);
 
 /// <summary>
 /// The live phone-like call with Fairouz. The browser talks to the voice model directly; this service decides what she
@@ -115,6 +117,9 @@ public sealed class FairouzCallService(
         new("remember", "يحفظ ملاحظة قالها صاحب الشركة وطلب تتحفظ.", Args(["note"], ("note", Text("الملاحظة"))))
     ];
 
+    /// <summary>What a call may report. "missing_card" means she spoke of a card that was never made.</summary>
+    private static readonly HashSet<string> TraceNames = [.. Tools.Select(t => t.Name), "missing_card"];
+
     public async Task<Result<CallToolResponse>> RunToolAsync(string actor, CallToolRequest req, CancellationToken ct)
     {
         string? Arg(string name) =>
@@ -199,6 +204,12 @@ public sealed class FairouzCallService(
         if (saved.Count == 0) return [];
         db.FawzyMessages.AddRange(saved);
         conv.Touch(clock.UtcNow, saved.Count);
+        // Her opening greeting answers no question, so it is not a trace
+        if (saved.FirstOrDefault(m => m.Role == "Owner") is { } asked)
+        {
+            var steps = (turn.Tools ?? []).Where(t => TraceNames.Contains(t.Name)).Take(12).Select(t => new AiTraceStep(t.Name, Math.Clamp(t.Ms, 0, 600_000), t.Ok)).ToList();
+            await assistant.AddTraceAsync("Call", asked.Content, saved.FirstOrDefault(m => m.Role != "Owner")?.Content ?? "", "gemini-live", turn.FirstSoundMs ?? 0, steps, ct);
+        }
         await db.SaveChangesAsync(ct);
         return saved.Select(FawzyAssistantService.MapMessage).ToList();
     }

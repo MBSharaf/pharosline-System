@@ -106,6 +106,8 @@ public sealed class PharosDbContext(
     public DbSet<FawzyConversation> FawzyConversations => Set<FawzyConversation>();
     public DbSet<FawzyMessage> FawzyMessages => Set<FawzyMessage>();
     public DbSet<FawzyActionCard> FawzyActionCards => Set<FawzyActionCard>();
+    public DbSet<FawzyTrace> FawzyTraces => Set<FawzyTrace>();
+    public DbSet<FawzyExamRun> FawzyExamRuns => Set<FawzyExamRun>();
     public DbSet<ContentItem> ContentItems => Set<ContentItem>();
     public DbSet<ContentStageRecord> ContentStageRecords => Set<ContentStageRecord>();
     public DbSet<ContentVersion> ContentVersions => Set<ContentVersion>();
@@ -736,6 +738,20 @@ public sealed class PharosDbContext(
             e.Property(x => x.WorkspaceSlug).HasMaxLength(60);
             e.Property(x => x.Status).HasMaxLength(24).IsRequired();
             e.HasOne<FawzyConversation>().WithMany(c => c.ActionCards).HasForeignKey(a => a.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<FawzyTrace>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.CreatedAt);
+            e.Property(x => x.Channel).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Model).HasMaxLength(120).IsRequired();
+        });
+
+        modelBuilder.Entity<FawzyExamRun>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.CreatedAt);
         });
 
         // === Phase 2.8 Content Studio (Posts / Carousels / Reels), 7-Stage Pipeline, Composio Publishing & Pharos.Bridge ===

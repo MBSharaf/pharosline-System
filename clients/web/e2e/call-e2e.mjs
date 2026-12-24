@@ -169,6 +169,14 @@ try {
     heard.length = 0;
     await page.waitForTimeout(500);
     check(heard.length === 0, 'after hanging up nothing more is sent');
+
+    await page.locator('button[aria-label="Open Navigation"]').click();
+    await page.locator('aside button', { hasText: 'مراقبة وامتحان فيروز' }).click();
+    const row = page.locator('main details', { hasText: 'عندنا كام عميل؟' }).first();
+    await row.locator('summary').click();
+    const text = await row.innerText();
+    check(text.includes('مكالمة') && text.includes('قرت أرقام النهاردة') && text.includes('عندنا عملاء جداد يا ريس'), 'the monitor shows the question, where she looked and her answer');
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/monitor-call.png`, fullPage: true });
   }
   if (problems.length) throw new Error(`Page errors: ${problems.join(' | ')}`);
   console.log('CALL_E2E passed');

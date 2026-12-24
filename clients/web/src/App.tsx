@@ -28,6 +28,7 @@ const screens = {
   PitchesApprovalPage: () => import('./features/pitches/PitchesApprovalPage'),
   UnifiedInboxPage: () => import('./features/inbox/UnifiedInboxPage'),
   MarketingHubPage: () => import('./features/marketing/MarketingHubPage'),
+  FairouzMonitorPage: () => import('./features/avatar/FairouzMonitorPage'),
   FawzyFreeCompanion: () => import('./features/avatar/FawzyFreeCompanion'),
 };
 
@@ -42,6 +43,7 @@ const PublicPresentationPage = lazy(async () => ({ default: (await import('./fea
 const UnifiedInboxPage = lazy(async () => ({ default: (await screens.UnifiedInboxPage()).UnifiedInboxPage }));
 const PublicUnsubscribePage = lazy(async () => ({ default: (await import('./features/outreach/PublicUnsubscribePage')).PublicUnsubscribePage }));
 const MarketingHubPage = lazy(async () => ({ default: (await screens.MarketingHubPage()).MarketingHubPage }));
+const FairouzMonitorPage = lazy(async () => ({ default: (await screens.FairouzMonitorPage()).FairouzMonitorPage }));
 const FawzyFreeCompanion = lazy(async () => ({ default: (await screens.FawzyFreeCompanion()).FawzyFreeCompanion }));
 
 const WARM_UP_DELAY_MS = 2500;
@@ -336,6 +338,8 @@ function OwnerAppShell() {
                 onChanged={loadOverview}
               />
             )}
+
+            {view.kind === 'fairouz' && <FairouzMonitorPage />}
 
             {view.kind === 'suppressions' && <SuppressionsPanel onChanged={loadOverview} />}
 

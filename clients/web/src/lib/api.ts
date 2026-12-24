@@ -1300,6 +1300,61 @@ export interface FawzyBootstrap {
   hasUrgentAlert: boolean;
 }
 
+export interface CallTurnTool {
+  name: string;
+  ms: number;
+  ok: boolean;
+}
+
+export interface FairouzTrace {
+  id: string;
+  createdAt: string;
+  channel: 'Text' | 'Voice' | 'Call';
+  question: string;
+  answer: string;
+  model: string;
+  usedAi: boolean;
+  totalMs: number;
+  steps: { name: string; ms: number; ok: boolean; detail: string | null }[];
+}
+
+export interface ExamCase {
+  id: string;
+  group: 'Answers' | 'Orders' | 'Files';
+  question: string;
+  expects: string;
+}
+
+export interface ExamResult {
+  caseId: string;
+  passed: boolean;
+  reason: string;
+  answer: string;
+  model: string;
+  usedAi: boolean;
+  ms: number;
+}
+
+export interface ExamRun {
+  id: string;
+  createdAt: string;
+  total: number;
+  answered: number;
+  passed: number;
+  results: ExamResult[];
+}
+
+export interface FairouzMonitor {
+  questions: number;
+  withoutAi: number;
+  withFailedStep: number;
+  medianChatMs: number | null;
+  medianCallMs: number | null;
+  traces: FairouzTrace[];
+  examRuns: ExamRun[];
+  examCases: ExamCase[];
+}
+
 export interface FawzyChatResponse {
   conversationId: string;
   ownerMessage: FawzyMessageItem;
@@ -1810,8 +1865,12 @@ export const api = {
     request<{ url: string; model: string; expiresAt: string }>('/api/fawzy/call/start', { method: 'POST', body: JSON.stringify({ resumeHandle }) }),
   runCallTool: (name: string, args: Record<string, unknown>) =>
     request<{ result: unknown; actionCard: FawzyActionCardItem | null }>('/api/fawzy/call/tool', { method: 'POST', body: JSON.stringify({ name, args }) }),
-  saveCallTurn: (ownerText: string, replyText: string) =>
-    request<FawzyMessageItem[]>('/api/fawzy/call/turn', { method: 'POST', body: JSON.stringify({ ownerText, replyText }), keepalive: true }),
+  saveCallTurn: (turn: { ownerText: string; replyText: string; firstSoundMs: number | null; tools: CallTurnTool[] }) =>
+    request<FawzyMessageItem[]>('/api/fawzy/call/turn', { method: 'POST', body: JSON.stringify(turn), keepalive: true }),
+  getFairouzMonitor: () => request<FairouzMonitor>('/api/fawzy/monitor'),
+  startFairouzExam: () => request<{ runId: string; cases: ExamCase[] }>('/api/fawzy/exam/runs', { method: 'POST' }),
+  runFairouzExamCase: (runId: string, caseId: string) =>
+    request<ExamResult>(`/api/fawzy/exam/runs/${runId}/cases/${caseId}`, { method: 'POST' }),
   synthesizeFawzySpeech: async (text: string, language: string): Promise<Blob | null> => {
     try {
       const resp = await fetch('/api/fawzy/tts', {

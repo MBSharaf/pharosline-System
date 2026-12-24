@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Pharos.Application.Avatar;
 using Pharos.Application.Common;
 using Pharos.Domain.Integrations;
 using Pharos.Infrastructure.Avatar;
@@ -23,6 +25,7 @@ public sealed class FreeLlmClient(
     IAppDbContext db,
     ISecretProtector protector,
     IHttpClientFactory httpClientFactory,
+    AiTrace trace,
     ILogger<FreeLlmClient> logger)
 {
     public const string HttpClientName = "FreeLlm";
@@ -39,6 +42,7 @@ public sealed class FreeLlmClient(
 
         foreach (var cred in saved.OrderByDescending(c => c.Status == ConnectionStatuses.Connected).ThenBy(c => Array.IndexOf(order, c.Provider)))
         {
+            var sw = Stopwatch.StartNew();
             try
             {
                 var secret = protector.Unprotect(cred.CipherText).Trim();
@@ -51,6 +55,7 @@ public sealed class FreeLlmClient(
                     CredentialProviders.OpenRouterFree => await OpenRouterAsync(client, secret, request, ct),
                     _ => await OllamaAsync(client, cred.EndpointUrl, secret, request, ct)
                 };
+                trace.Add("model", sw.ElapsedMilliseconds, !string.IsNullOrWhiteSpace(text), $"{cred.Provider} · {model}");
                 if (!string.IsNullOrWhiteSpace(text))
                     return new LlmReply(request.Json ? ExtractJsonObject(text) : text.Trim(), cred.Provider, model);
                 logger.LogWarning("AI provider {Provider} ({Model}) returned an empty answer", cred.Provider, model);
@@ -58,6 +63,7 @@ public sealed class FreeLlmClient(
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning("AI provider {Provider} failed: {Message}", cred.Provider, ex.Message);
+                trace.Add("model", sw.ElapsedMilliseconds, false, $"{cred.Provider} · {ex.Message}");
             }
         }
 

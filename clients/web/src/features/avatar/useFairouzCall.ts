@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError, type FawzyActionCardItem, type FawzyMessageItem } from '../../lib/api';
+import { api, ApiError, type CallTurnTool, type FawzyActionCardItem, type FawzyMessageItem } from '../../lib/api';
 
 type CallStatus = 'idle' | 'connecting' | 'live' | 'reconnecting';
 
@@ -36,6 +36,9 @@ const VOICE_RATE = 24_000;
 const CARD_REMINDER =
   '(تنبيه من السيستم: مفيش كارت نزل على الشاشة في الطلب ده. لو صاحب الشركة طلب تنفيذ حاجة، نادي request_action دلوقتي وبعدها قوليله باختصار إن الكارت نزل. لو ماطلبش، قوليله إن مفيش كارت مستني.)';
 
+/** One question and its answer, with what the monitor page shows about them. */
+const newTurn = () => ({ owner: '', reply: '', heardAt: 0, soundAt: 0, tools: [] as CallTurnTool[] });
+
 function toBase64(buffer: ArrayBuffer): string {
   return btoa(String.fromCharCode(...new Uint8Array(buffer)));
 }
@@ -71,7 +74,7 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
   const handleRef = useRef<string | null>(null);
   const retriesRef = useRef(0);
   const lastVoiceRef = useRef(0);
-  const turnRef = useRef({ owner: '', reply: '' });
+  const turnRef = useRef(newTurn());
   const cardMadeRef = useRef(false);
 
   const send = useCallback((message: object) => {
@@ -80,11 +83,16 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
   }, []);
 
   const saveTurn = useCallback(() => {
-    const { owner, reply } = turnRef.current;
-    turnRef.current = { owner: '', reply: '' };
+    const { owner, reply, heardAt, soundAt, tools } = turnRef.current;
+    turnRef.current = newTurn();
     if (!owner.trim() && !reply.trim()) return;
     api
-      .saveCallTurn(owner.trim(), reply.trim())
+      .saveCallTurn({
+        ownerText: owner.trim(),
+        replyText: reply.trim(),
+        firstSoundMs: heardAt && soundAt > heardAt ? soundAt - heardAt : null,
+        tools,
+      })
       .then((saved) => optionsRef.current.onTurnSaved(saved))
       .catch(() => {}); // the call matters more than its transcript
   }, []);
@@ -149,16 +157,22 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
       setThinking(true);
       const functionResponses = await Promise.all(
         calls.map(async ({ id, name, args = {} }) => {
+          const began = Date.now();
+          const { tools } = turnRef.current;
+          const note = (ok: boolean) => tools.push({ name, ms: Date.now() - began, ok });
           try {
             if (name === 'open_screen') {
               optionsRef.current.onNavigate(String(args.screen ?? ''));
+              note(true);
               return { id, name, response: { result: { opened: true } } };
             }
             const answer = await api.runCallTool(name, args);
+            note(true);
             if (name === 'request_action') cardMadeRef.current = true;
             if (answer.actionCard) optionsRef.current.onActionCard(answer.actionCard);
             return { id, name, response: { result: answer.result } };
           } catch {
+            note(false);
             return { id, name, response: { error: 'السيستم مش بيرد دلوقتي' } };
           }
         }),
@@ -204,10 +218,13 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
       if (content.inputTranscription?.text) {
         turnRef.current.owner += content.inputTranscription.text;
         lastVoiceRef.current = Date.now();
+        if (!turnRef.current.soundAt) turnRef.current.heardAt = Date.now();
         setCaption(turnRef.current.owner);
       }
       for (const part of content.modelTurn?.parts ?? []) {
-        if (part.inlineData) play(part.inlineData.data);
+        if (!part.inlineData) continue;
+        turnRef.current.soundAt ||= Date.now();
+        play(part.inlineData.data);
       }
       if (content.outputTranscription?.text) {
         turnRef.current.reply += content.outputTranscription.text;
@@ -218,6 +235,7 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
         // The model once said a card was on the screen without making one. Words must not stand in for the real thing.
         const promisedOnly = /كارت/.test(turnRef.current.reply) && !cardMadeRef.current;
         cardMadeRef.current = promisedOnly; // one reminder is enough
+        if (promisedOnly) turnRef.current.tools.push({ name: 'missing_card', ms: 0, ok: false });
         saveTurn();
         if (promisedOnly) send({ realtimeInput: { text: CARD_REMINDER } });
       }
@@ -248,7 +266,7 @@ export function useFairouzCall(options: UseFairouzCallOptions) {
     wantedRef.current = true;
     retriesRef.current = 0;
     handleRef.current = null;
-    turnRef.current = { owner: '', reply: '' };
+    turnRef.current = newTurn();
     setError(null);
     setCaption('');
     setStatus('connecting');

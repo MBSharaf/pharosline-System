@@ -145,6 +145,20 @@ async function runAudit() {
     await page.waitForTimeout(350);
     report.screensChecked.push('الإعدادات والخزنة');
     await openAccountMenu();
+    await page.locator('.popover button', { hasText: 'مراقبة وامتحان فيروز' }).click();
+    await page.getByRole('button', { name: 'امتحن فيروز' }).click();
+    await page.getByText(/^\d+ من 20$/).waitFor({ timeout: 60000 });
+    await page.getByRole('button', { name: 'امتحن فيروز' }).waitFor({ timeout: 60000 });
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(300);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (overflow > 0) throw new Error(`Fairouz monitor overflows by ${overflow}px at ${width}`);
+      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/monitor-${width}.png` });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    report.screensChecked.push('مراقبة فيروز');
+    await openAccountMenu();
     await page.locator('.popover button', { hasText: 'قائمة المنع (PDPL)' }).click();
     await page.waitForTimeout(350);
     report.screensChecked.push('قائمة المنع (PDPL)');

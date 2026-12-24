@@ -44,6 +44,16 @@ public static class FawzyEndpoints
         group.MapPost("/call/turn", async (CallTurnRequest req, FairouzCallService svc, CancellationToken ct) =>
             Results.Ok(await svc.SaveTurnAsync(req, ct)));
 
+        // Monitor: how each question was answered, and her fixed exam. The page runs the exam one question per request
+        group.MapGet("/monitor", async (FairouzExamService svc, CancellationToken ct) => Results.Ok(await svc.GetMonitorAsync(ct)));
+        group.MapPost("/exam/runs", async (ClaimsPrincipal user, FairouzExamService svc, CancellationToken ct) =>
+            Results.Ok(await svc.StartAsync(user.Identity?.Name ?? "owner", ct)));
+        group.MapPost("/exam/runs/{runId:guid}/cases/{caseId}", async (Guid runId, string caseId, FairouzExamService svc, CancellationToken ct) =>
+        {
+            var res = await svc.RunCaseAsync(runId, caseId, ct);
+            return res.IsSuccess ? Results.Ok(res.Value) : Results.NotFound(res.Error);
+        });
+
         // Long-Term Memories
         group.MapGet("/memories", async (FawzyAssistantService svc, CancellationToken ct) =>
             Results.Ok(await svc.ListMemoriesAsync(ct)));

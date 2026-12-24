@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, LogOut, Settings, ShieldAlert, Ban } from 'lucide-react';
+import { Activity, Bell, ChevronDown, LogOut, Settings, ShieldAlert, Ban } from 'lucide-react';
 import { cn } from '../../components/ui/GlassPrimitives';
 import { Popover } from '../../components/ui/Popover';
 import type { LiveOpsAlert, OwnerProfile } from '../../lib/api';
@@ -170,6 +170,16 @@ function AccountMenu(props: DesktopHeaderProps) {
           </div>
           <PreferenceSwitches {...props} />
           <div className="mt-2 space-y-0.5 border-t border-[var(--glass-border)] pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate({ kind: 'fairouz' });
+                close();
+              }}
+              className={MENU_ITEM}
+            >
+              <Activity className="h-4 w-4" /> {ar ? 'مراقبة وامتحان فيروز' : 'Fairouz Monitor'}
+            </button>
             <button
               type="button"
               onClick={() => {

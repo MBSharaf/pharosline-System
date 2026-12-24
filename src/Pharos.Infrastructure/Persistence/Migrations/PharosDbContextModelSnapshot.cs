@@ -16,7 +16,7 @@ partial class PharosDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217205823_OwnerDevices";
+    public override string LastMigrationId => "20261224062106_FairouzMonitor";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -196,6 +196,35 @@ partial class PharosDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("FawzyConversations", "pharos");
             });
 
+        modelBuilder.Entity("Pharos.Domain.Avatar.FawzyExamRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Answered")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Passed")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ResultsJson")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("Total")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.ToTable("FawzyExamRuns", "pharos");
+            });
+
         modelBuilder.Entity("Pharos.Domain.Avatar.FawzyKnowledgeChunk", b =>
             {
                 b.Property<Guid>("Id")
@@ -362,6 +391,48 @@ partial class PharosDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ConversationId", "CreatedAt");
 
                 b.ToTable("FawzyMessages", "pharos");
+            });
+
+        modelBuilder.Entity("Pharos.Domain.Avatar.FawzyTrace", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Answer")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Channel")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Question")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("StepsJson")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("TotalMs")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("UsedAi")
+                    .HasColumnType("boolean");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.ToTable("FawzyTraces", "pharos");
             });
 
         modelBuilder.Entity("Pharos.Domain.Content.BridgeJob", b =>

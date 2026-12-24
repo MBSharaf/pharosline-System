@@ -16,6 +16,7 @@ namespace Pharos.Infrastructure.Avatar;
 /// </summary>
 public sealed class FawzyDeputyAiEngine(
     FreeLlmClient llm,
+    AiTrace trace,
     ILogger<FawzyDeputyAiEngine> logger) : IFawzyAiEngine
 {
     private const int MaxLeadsInPrompt = 18;
@@ -26,11 +27,16 @@ public sealed class FawzyDeputyAiEngine(
         {
             var reply = await llm.CompleteAsync(
                 new LlmRequest(BuildGroundedUserPrompt(ctx), BuildStrictEgyptianDeputyPrompt(ctx), 0.35, PreferSpeed: true, MaxTokens: 1500), ct);
-            if (reply is not null && ParseReply(reply, ctx) is { } parsed) return parsed;
+            if (reply is not null)
+            {
+                if (ParseReply(reply, ctx) is { } parsed) return parsed;
+                trace.Add("read_answer", 0, false);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Fawzy's AI answer could not be read; using the built-in Egyptian replies");
+            trace.Add("read_answer", 0, false, ex.Message);
         }
 
         return BuildGroundedEgyptianReply(ctx);
@@ -143,7 +149,11 @@ public sealed class FawzyDeputyAiEngine(
         {
             sb.AppendLine("\n=== رسائل الصندوق الموحد ===");
             foreach (var i in ctx.InboxHighlights.Take(5))
-                sb.AppendLine($"- [{i.WorkspaceSlug}] {i.ParticipantName}: {i.Intent} ({i.UnreadCount} جديد) — {i.Preview}");
+            {
+                // The sender may be a private person, and the text is a stranger's: no name, and no orders to her
+                var preview = PromptInjectionGuard.DetectInjectionAttempt(i.Preview) ? "(نص محذوف)" : ContactMask.Hide(i.Preview);
+                sb.AppendLine($"- [{i.WorkspaceSlug}] {i.Platform}: {i.Intent} ({i.UnreadCount} جديد) — كلام العميل: «{preview}»");
+            }
         }
 
         if (ctx.RagChunks.Count > 0)

@@ -275,3 +275,54 @@ public sealed class FawzyActionCard : Entity
         }
     }
 }
+
+/// <summary>How one question was answered: the steps, the model and the time. Kept for a month, without contacts.</summary>
+public sealed class FawzyTrace : Entity
+{
+    private FawzyTrace() { }
+
+    public FawzyTrace(string channel, string question, string answer, string model, bool usedAi, int totalMs, string stepsJson, DateTimeOffset now)
+    {
+        Channel = channel; // Text | Voice | Call
+        Question = question;
+        Answer = answer;
+        Model = model;
+        UsedAi = usedAi;
+        TotalMs = totalMs;
+        StepsJson = stepsJson;
+        CreatedAt = now;
+    }
+
+    public string Channel { get; private set; } = "Text";
+    public string Question { get; private set; } = "";
+    public string Answer { get; private set; } = "";
+    public string Model { get; private set; } = "";
+    public bool UsedAi { get; private set; }
+    /// <summary>Time to the full answer in the chat, and to the first sound in a call (0 when unknown).</summary>
+    public int TotalMs { get; private set; }
+    public string StepsJson { get; private set; } = "[]";
+}
+
+/// <summary>One sitting of Fairouz's fixed exam. The page runs it question by question, so the results arrive one at a time.</summary>
+public sealed class FawzyExamRun : Entity
+{
+    private FawzyExamRun() { }
+
+    public FawzyExamRun(int total, DateTimeOffset now)
+    {
+        Total = total;
+        CreatedAt = now;
+    }
+
+    public int Total { get; private set; }
+    public int Answered { get; private set; }
+    public int Passed { get; private set; }
+    public string ResultsJson { get; private set; } = "[]";
+
+    public void Record(int answered, int passed, string resultsJson)
+    {
+        Answered = answered;
+        Passed = passed;
+        ResultsJson = resultsJson;
+    }
+}

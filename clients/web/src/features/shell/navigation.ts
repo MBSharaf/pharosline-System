@@ -1,4 +1,5 @@
 import {
+  Activity,
   Ban,
   Bell,
   Briefcase,
@@ -20,7 +21,7 @@ import type { ExecutiveOverview } from '../../lib/api';
 import type { WsTab } from '../workspaces/WorkspaceDetailPage';
 
 export type Lang = 'ar' | 'en';
-export type ScreenKind = 'overview' | 'pipeline' | 'pitches' | 'inbox' | 'pending' | 'marketing-hub' | 'suppressions' | 'settings';
+export type ScreenKind = 'overview' | 'pipeline' | 'pitches' | 'inbox' | 'pending' | 'marketing-hub' | 'fairouz' | 'suppressions' | 'settings';
 export type NavView = { kind: ScreenKind } | { kind: 'workspace'; slug: string; tab: WsTab };
 
 interface Screen {
@@ -41,6 +42,7 @@ export const SCREENS: Screen[] = [
   { kind: 'inbox', title: { ar: 'الرسائل', en: 'Inbox' }, label: { ar: 'صندوق الرسائل (Inbox)', en: 'Unified Inbox' }, icon: Inbox, primary: true },
   { kind: 'pending', title: { ar: 'القرارات', en: 'Decisions' }, label: { ar: 'بانتظار قرارك (≤50%)', en: 'Pending Decisions' }, icon: Bell, primary: true },
   { kind: 'marketing-hub', title: { ar: 'التسويق', en: 'Marketing' }, label: { ar: 'Marketing Hub', en: 'Marketing Hub' }, icon: Compass, primary: true },
+  { kind: 'fairouz', title: { ar: 'مراقبة فيروز', en: 'Fairouz' }, label: { ar: 'مراقبة وامتحان فيروز', en: 'Fairouz Monitor' }, icon: Activity, primary: false },
   { kind: 'suppressions', title: { ar: 'قائمة المنع', en: 'Suppressions' }, label: { ar: 'قائمة المنع (PDPL)', en: 'Suppressions' }, icon: Ban, primary: false },
   { kind: 'settings', title: { ar: 'الإعدادات', en: 'Settings' }, label: { ar: 'الإعدادات والخزنة', en: 'Settings & Vault' }, icon: KeyRound, primary: false },
 ];

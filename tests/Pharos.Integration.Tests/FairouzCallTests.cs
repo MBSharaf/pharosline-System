@@ -116,6 +116,11 @@ public sealed class FairouzCallTests(PharosApiFactory factory) : IClassFixture<P
         Assert.Equal(pause.ActionCard.Id, (await ToolAsync(client, "request_action", new { action = "pause_sending" })).ActionCard!.Id); // asked twice, one card
         Assert.Null((await ToolAsync(client, "request_action", new { action = "resume_sending" })).ActionCard); // sending is already on
         Assert.Null((await ToolAsync(client, "request_action", new { action = "delete_everything" })).ActionCard);
+        await client.PostAsync($"/api/fawzy/actions/{pause.ActionCard.Id}/confirm", null);
+        var resume = await ToolAsync(client, "request_action", new { action = "resume_sending" });
+        Assert.Contains("false", resume.ActionCard!.PayloadJson); // this card was never made before Dec 2026: "الطوارئ" was not matched
+        await client.PostAsync($"/api/fawzy/actions/{resume.ActionCard.Id}/confirm", null);
+        Assert.False((await client.GetFromJsonAsync<ExecutiveOverviewDto>("/api/overview"))!.GlobalSendingPaused);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/fawzy/call/tool", new { name = "send_email", args = new { } })).StatusCode);
     }
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Pharos.Application.Common;
@@ -27,6 +28,7 @@ public sealed class FawzyAssistantService(
     WorkspaceService workspaceService,
     IFawzyAiEngine aiEngine,
     IAuditService auditService,
+    AiTrace trace,
     IClock clock)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
@@ -128,12 +130,14 @@ public sealed class FawzyAssistantService(
         }
 
         // 2. Gather 100% Live Grounded Context directly from SQL (~3ms — ZERO redundant LLM call!)
-        var liveMetrics = await morningBriefService.ComputeLiveMetricsOnlyAsync(ct);
-        var leadDossiers = await BuildAllLeadDossiersAsync(rawText, ct);
-        var inboxHighlights = await BuildInboxHighlightsAsync(ct);
+        var total = Stopwatch.StartNew();
+        var liveMetrics = await trace.TimeAsync("numbers", () => morningBriefService.ComputeLiveMetricsOnlyAsync(ct));
+        var leadDossiers = await trace.TimeAsync("leads", () => BuildAllLeadDossiersAsync(rawText, ct), l => l.Count.ToString());
+        var inboxHighlights = await trace.TimeAsync("inbox", () => BuildInboxHighlightsAsync(ct), i => i.Count.ToString());
         var pendingPitches = await BuildPendingPitchesAsync(ct);
         var globalPaused = await workspaceService.IsGlobalKillSwitchActiveAsync(ct);
-        var ragChunks = await knowledgeService.RetrieveRelevantChunksAsync(rawText, maxChunks: 6, ct);
+        var ragChunks = await trace.TimeAsync("files", () => knowledgeService.RetrieveRelevantChunksAsync(rawText, maxChunks: 6, ct),
+            r => string.Join("، ", r.Select(c => c.Title).Distinct().Take(4)));
 
         var memories = await db.FawzyMemoryEntries.AsNoTracking()
             .OrderByDescending(m => m.IsPinned)
@@ -173,6 +177,7 @@ public sealed class FawzyAssistantService(
 
         // Prefer deterministic safety action card if detected, otherwise accept AI-suggested action card
         var chosenAction = deterministicAction ?? aiReply.SuggestedAction;
+        if (chosenAction is not null) trace.Add("card", 0, true, chosenAction.TitleAr);
         FawzyActionCard? createdCard = null;
         if (chosenAction is not null)
         {
@@ -235,6 +240,7 @@ public sealed class FawzyAssistantService(
                 : Truncate($"{conv.RollingSummary}\n{summaryClip}", 1400), now);
         }
 
+        await AddTraceAsync(inputMode, rawText, aiReply.ReplyText, aiReply.ModelUsed, total.ElapsedMilliseconds, trace.Steps, ct);
         await db.SaveChangesAsync(ct);
 
         await auditService.RecordAsync(null, actor, "fawzy.chat", "FawzyConversation", conv.Id.ToString(),
@@ -254,6 +260,16 @@ public sealed class FawzyAssistantService(
             newlySavedMemories,
             navTarget,
             mood));
+    }
+
+    /// <summary>Adds the record behind the monitor page. The caller saves it. Contacts are hidden and a month is kept.</summary>
+    internal async Task AddTraceAsync(string channel, string question, string answer, string model, long totalMs, IReadOnlyList<AiTraceStep> steps, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
+        var oldest = now.AddDays(-30);
+        await db.FawzyTraces.Where(t => t.CreatedAt < oldest).ExecuteDeleteAsync(ct);
+        db.FawzyTraces.Add(new FawzyTrace(channel, AiTrace.Clip(ContactMask.Hide(question), 300), AiTrace.Clip(ContactMask.Hide(answer), 800),
+            AiTrace.Clip(model, 100), FairouzExamService.IsAi(model), (int)Math.Clamp(totalMs, 0, 600_000), JsonSerializer.Serialize(steps, FairouzExamService.Json), now));
     }
 
     /// <summary>Puts an approval card on the screen for a request made in a call. Nothing runs until the owner confirms it.</summary>
@@ -631,7 +647,7 @@ public sealed class FawzyAssistantService(
         return new FawzyLearnedMemorySuggestion(FawzyMemoryCategories.OwnerPreference, key, text.Trim(), 5);
     }
 
-    private static FawzySuggestedAction? DetectDeterministicActionCard(
+    internal static FawzySuggestedAction? DetectDeterministicActionCard(
         string text,
         IReadOnlyList<FawzyPitchSnapshot> pendingPitches,
         bool globalPaused)
@@ -658,7 +674,7 @@ public sealed class FawzyAssistantService(
                 "{}");
         }
 
-        if (ContainsAny(norm, "وقف الارسال", "زر الطوارئ", "ايقاف الطوارئ", "kill switch", "pause sending"))
+        if (ContainsAny(norm, "وقف الارسال", "شغل الارسال", "زر الطوارئ", "ايقاف الطوارئ", "kill switch", "pause sending"))
         {
             var nextPause = !ContainsAny(norm, "الغ", "شغل الارسال", "استئناف", "resume");
             if (nextPause != globalPaused)
@@ -706,8 +722,9 @@ public sealed class FawzyAssistantService(
         return null;
     }
 
+    // Commands are normalised before matching ("الطوارئ" becomes "الطواري"), so the phrases must be too
     private static bool ContainsAny(string haystack, params string[] needles) =>
-        needles.Any(n => haystack.Contains(n, StringComparison.OrdinalIgnoreCase));
+        needles.Any(n => haystack.Contains(FawzyKnowledgeService.NormalizeText(n), StringComparison.OrdinalIgnoreCase));
 
     private static List<string> SafeDeserializeStringList(string json)
     {

@@ -1155,6 +1155,29 @@ public static class DatabaseSeeder
                 CONSTRAINT "FK_FawzyActionCards_FawzyConversations_ConversationId" FOREIGN KEY ("ConversationId") REFERENCES "FawzyConversations" ("Id") ON DELETE CASCADE
             );
             CREATE INDEX IF NOT EXISTS "IX_FawzyActionCards_Status_CreatedAt" ON "FawzyActionCards" ("Status", "CreatedAt");
+
+            CREATE TABLE IF NOT EXISTS "FawzyTraces" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_FawzyTraces" PRIMARY KEY,
+                "Channel" TEXT NOT NULL,
+                "Question" TEXT NOT NULL,
+                "Answer" TEXT NOT NULL,
+                "Model" TEXT NOT NULL,
+                "UsedAi" INTEGER NOT NULL,
+                "TotalMs" INTEGER NOT NULL,
+                "StepsJson" TEXT NOT NULL,
+                "CreatedAt" INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "IX_FawzyTraces_CreatedAt" ON "FawzyTraces" ("CreatedAt");
+
+            CREATE TABLE IF NOT EXISTS "FawzyExamRuns" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_FawzyExamRuns" PRIMARY KEY,
+                "Total" INTEGER NOT NULL,
+                "Answered" INTEGER NOT NULL,
+                "Passed" INTEGER NOT NULL,
+                "ResultsJson" TEXT NOT NULL,
+                "CreatedAt" INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "IX_FawzyExamRuns_CreatedAt" ON "FawzyExamRuns" ("CreatedAt");
             """;
         await db.Database.ExecuteSqlRawAsync(ddl, ct);
     }

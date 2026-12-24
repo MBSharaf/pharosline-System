@@ -60,7 +60,11 @@
   - **Live call** (`useFairouzCall.ts` + `FairouzCallService.cs` + `GeminiLiveCallGateway.cs`): the browser talks to `gemini-3.8-live` with a one-use token that is locked to our instructions, voice and tools; the key never leaves the server. Her tools read or create a pending approval card, never execute. Everything sent passes `ContactMask`. Without a key or quota she falls back to push-to-talk.
   - `npm run e2e` also runs `e2e/call-e2e.mjs`, where a stand-in plays Google. The same file can hold a real call with a recorded question (see `docs/09-production.md`). The model sees `[EMAIL-1]` / `[PHONE-1]` tags, never real contacts.
   - Adding a project touches: `DatabaseSeeder`, `PitchPlaybook`, `StudioDeck`, `LeadSources`, the Hangfire queue list, `workspaceTheme.ts`, and the per-project `switch`es (search for `"yallabroker"`).
-  - Test totals: 39 Domain + 61 Integration (SQLite and Postgres) + Playwright E2E.
+- **Fairouz's monitor and exam since 24 Dec 2026** (step 1 of 4 agreed with the owner; next: search by meaning, more tools, answer cache):
+  - The page is `FairouzMonitorPage.tsx` (account menu). `AiTrace` collects the steps of one question; `FawzyTraces` keeps them for 30 days, without contacts.
+  - `FairouzExamService.cs` holds the 20 fixed questions. The answers part uses made-up data in memory only. Add a question there for every mistake the owner reports, and run the exam on the live site after a change to her prompt, tools or models.
+  - Phrases passed to `ContainsAny` in `FawzyAssistantService` are normalised like the owner's words. Before this, "زر الطوارئ" never matched, so a paused system could not be resumed by asking her.
+  - Test totals: 39 Domain + 75 Integration (SQLite and Postgres) + Playwright E2E.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 

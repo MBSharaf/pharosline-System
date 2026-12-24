@@ -126,6 +126,7 @@ public static class DependencyInjection
         // Writing a whole email or plan takes longer than testing a key.
         services.AddHttpClient(FreeLlmClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(45));
         services.AddScoped<FreeLlmClient>();
+        services.AddScoped<AiTrace>();
 
         services.AddHttpClient("AuditEngine", client =>
         {
@@ -189,6 +190,7 @@ public static class DependencyInjection
         services.AddScoped<FawzyAssistantService>();
         services.AddScoped<ILiveCallGateway, GeminiLiveCallGateway>();
         services.AddScoped<FairouzCallService>();
+        services.AddScoped<FairouzExamService>();
 
         // Phase 2.7 Social Media Connections (Composio Workspace-Isolated OAuth, Health/Expiry & Meta 24h Inbox)
         services.AddScoped<IComposioSocialClient, ComposioSocialClient>();

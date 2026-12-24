@@ -170,6 +170,8 @@ public interface IAppDbContext
     DbSet<FawzyConversation> FawzyConversations { get; }
     DbSet<FawzyMessage> FawzyMessages { get; }
     DbSet<FawzyActionCard> FawzyActionCards { get; }
+    DbSet<FawzyTrace> FawzyTraces { get; }
+    DbSet<FawzyExamRun> FawzyExamRuns { get; }
     DbSet<ContentItem> ContentItems { get; }
     DbSet<ContentStageRecord> ContentStageRecords { get; }
     DbSet<ContentVersion> ContentVersions { get; }
