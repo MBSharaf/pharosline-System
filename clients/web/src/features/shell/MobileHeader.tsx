@@ -1,16 +1,16 @@
-import { useState, type CSSProperties } from 'react';
-import { ChevronDown, Menu, ShieldAlert } from 'lucide-react';
-import { FoldPanel } from '../../components/ui/FoldPanel';
+import { Menu, ShieldAlert } from 'lucide-react';
 import { cn } from '../../components/ui/GlassPrimitives';
 import { SCREENS, WORKSPACE_TABS, workspaceTabs, type ShellProps } from './navigation';
 import { LiveDot, MicButton } from './ShellParts';
 
+/** The row scrolls sideways; the open section must not be left off screen. */
+const showActive = (chip: HTMLButtonElement | null) => chip?.scrollIntoView({ block: 'nearest', inline: 'center' });
+
 const ROUND = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--panel)] transition active:scale-95';
 
-/** Phones and tablets: menu, title, mic. In a project the title also opens the list of its sections. */
+/** Phones and tablets: menu, title, mic. In a project its sections sit underneath, always in sight. */
 export function MobileHeader(props: ShellProps & { onOpenMenu: () => void }) {
   const { view, lang, overview, onNavigate } = props;
-  const [tabsOpen, setTabsOpen] = useState(false);
   const tab = view.kind === 'workspace' ? WORKSPACE_TABS.find((item) => item.key === view.tab) : undefined;
   const workspace = view.kind === 'workspace' ? overview?.workspaces.find((ws) => ws.slug === view.slug) : undefined;
   const screen = SCREENS.find((item) => item.kind === view.kind);
@@ -23,22 +23,13 @@ export function MobileHeader(props: ShellProps & { onOpenMenu: () => void }) {
         </button>
 
         {tab ? (
-          <button
-            type="button"
-            onClick={() => setTabsOpen((open) => !open)}
-            aria-expanded={tabsOpen}
-            aria-controls="mobile-workspace-tabs"
-            className="flex h-11 min-w-0 items-center gap-2 px-3 transition active:scale-95"
-          >
-            <span className="min-w-0 text-center">
-              <span className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--text-muted)]">
-                <LiveDot connected={props.connected} />
-                <span className="truncate">{lang === 'ar' ? workspace?.nameAr : workspace?.nameEn}</span>
-              </span>
-              <span className="block truncate text-sm font-bold">{tab.label[lang]}</span>
+          <span className="min-w-0 text-center">
+            <span className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+              <LiveDot connected={props.connected} />
+              <span className="truncate">{lang === 'ar' ? workspace?.nameAr : workspace?.nameEn}</span>
             </span>
-            <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-300', tabsOpen && 'rotate-180')} />
-          </button>
+            <span className="block truncate text-sm font-bold">{tab.label[lang]}</span>
+          </span>
         ) : (
           <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
             <LiveDot connected={props.connected} />
@@ -62,29 +53,24 @@ export function MobileHeader(props: ShellProps & { onOpenMenu: () => void }) {
       </div>
 
       {view.kind === 'workspace' && (
-        <FoldPanel id="mobile-workspace-tabs" open={tabsOpen}>
-          <div className="grid grid-cols-3 gap-2 pt-3 pb-1">
-            {workspaceTabs(view.slug).map(({ key, label, icon: Icon }, index) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  onNavigate({ kind: 'workspace', slug: view.slug, tab: key });
-                  setTabsOpen(false);
-                }}
-                aria-current={view.tab === key ? 'page' : undefined}
-                className={cn(
-                  'fold-item flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-[11px] leading-tight font-bold transition active:scale-95',
-                  view.tab === key ? 'bg-[var(--solid)] text-[var(--on-solid)]' : 'bg-[var(--panel)] text-[var(--text-secondary)]',
-                )}
-                style={{ '--i': index } as CSSProperties}
-              >
-                <Icon className="h-5 w-5" />
-                {label[lang]}
-              </button>
-            ))}
-          </div>
-        </FoldPanel>
+        <nav aria-label={lang === 'ar' ? 'أقسام المشروع على الموبايل' : 'Project sections'} className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-3">
+          {workspaceTabs(view.slug).map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              ref={view.tab === key ? showActive : undefined}
+              onClick={() => onNavigate({ kind: 'workspace', slug: view.slug, tab: key })}
+              aria-current={view.tab === key ? 'page' : undefined}
+              className={cn(
+                'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-bold whitespace-nowrap transition active:scale-95',
+                view.tab === key ? 'bg-[var(--solid)] text-[var(--on-solid)]' : 'bg-[var(--panel)] text-[var(--text-secondary)]',
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              {label[lang]}
+            </button>
+          ))}
+        </nav>
       )}
     </div>
   );

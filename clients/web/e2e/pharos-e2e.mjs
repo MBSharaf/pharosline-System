@@ -199,6 +199,8 @@ async function runAudit() {
       await page.waitForTimeout(300);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 0) throw new Error(`Email campaign overflows by ${overflow}px at ${width}`);
+      // On a phone the project's sections must be in sight without opening anything
+      if (width === 390) await page.locator('header nav[aria-label="أقسام المشروع على الموبايل"] button', { hasText: 'حملة الإيميلات' }).waitFor({ state: 'visible' });
       if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/campaign-${width}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
