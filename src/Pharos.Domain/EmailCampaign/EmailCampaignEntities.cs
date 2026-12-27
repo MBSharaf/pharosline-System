@@ -27,19 +27,14 @@ public static class SheetReview
 
 public static class CampaignRules
 {
-    public const int FirstDailyLimit = 5;
-    public const int RaisedDailyLimit = 10;
-    public const int SendingDaysBeforeRaise = 7;
+    /// <summary>New messages and follow-ups together. The owner fixed it at 5 (27 Dec 2026).</summary>
+    public const int DailyLimit = 5;
     public const int FollowUpAfterDays = 4;
     public const int FirstHourCairo = 10;
     public const int LastHourCairo = 17;
     /// <summary>A stale sheet could hide a review that was withdrawn; a stale mailbox could hide a reply.</summary>
     public static readonly TimeSpan MaxSheetAge = TimeSpan.FromHours(1);
     public static readonly TimeSpan MaxMailboxAge = TimeSpan.FromHours(1);
-
-    /// <summary>5 a day until 7 days of sending have passed without trouble, then 10.</summary>
-    public static int DailyLimit(int sendingDaysBeforeToday, int totalSent, int totalBounced) =>
-        sendingDaysBeforeToday >= SendingDaysBeforeRaise && !TooManyBounces(totalSent, totalBounced) ? RaisedDailyLimit : FirstDailyLimit;
 
     /// <summary>One bad address in a small batch is normal; three with more than 5% is a list problem.</summary>
     public static bool TooManyBounces(int totalSent, int totalBounced) => totalBounced >= 3 && totalBounced * 100.0 / Math.Max(1, totalSent) > 5;

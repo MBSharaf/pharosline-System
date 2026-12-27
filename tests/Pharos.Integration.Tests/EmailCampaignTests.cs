@@ -330,7 +330,7 @@ public sealed class EmailCampaignTests : IDisposable
     }
 
     [Fact]
-    public async Task DailyLimit_RisesToTen_AfterSevenDaysOfSending()
+    public async Task DailyLimit_StaysFive_AndTheOwnerIsToldWhenTheBatchIsDone()
     {
         for (var i = 1; i <= 60; i++) _factory.Sheet.Add($"EG-{i:000}", $"p{i}@c{i}.example", followUp: "");
         using var client = await StartedAsync();
@@ -341,7 +341,8 @@ public sealed class EmailCampaignTests : IDisposable
             if (sent.Count > 0) perDay.Add(sent.Count);
             NextDay();
         }
-        Assert.Equal([5, 5, 5, 5, 5, 5, 5, 10], perDay);
+        Assert.Equal([5, 5, 5, 5, 5, 5, 5, 5], perDay);
+        Assert.Equal(8, _factory.Pushes.Count(p => p.Title == "إيميلات النهارده اتبعتت"));
     }
 
     [Fact]

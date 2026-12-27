@@ -233,7 +233,7 @@ public sealed partial class EmailCampaignService(
             var leads = await LeadsAsync(workspaceId, tracked: true, ct);
             var today = CairoTime.DateKey(now);
             var quota = await db.SendingQuotas.IgnoreQueryFilters().FirstOrDefaultAsync(q => q.WorkspaceId == workspaceId && q.AccountId == account.Id && q.DateCairo == today, ct);
-            var limit = await DailyLimitAsync(workspaceId, account.Id, leads, today, ct);
+            var limit = CampaignRules.DailyLimit;
 
             if (CampaignRules.TooManyBounces(leads.Count(l => l.SentAt is not null), leads.Count(l => l.BouncedAt is not null)))
             {
@@ -313,11 +313,20 @@ public sealed partial class EmailCampaignService(
                     company.UpdateStage(LeadStages.Contacted, now);
                 await db.SaveChangesAsync(ct);
                 await audit.RecordAsync(workspaceId, "system:campaign", followUp ? "campaign.follow_up_sent" : "campaign.sent", "EmailCampaignLead", lead.Code, null, ct);
+                // Today's batch is over: tell the owner now, not only in tomorrow's report
+                if (quota.SentCount >= limit || !Candidates(leads, now).Any())
+                    notifier.Notify(new OwnerNotification("إيميلات النهارده اتبعتت", BatchSummary(leads, today), "/?open=campaign", $"campaign-day-{today}"));
                 return lead.Code;
             }
             return null;
         }
         finally { Gate.Release(); }
+    }
+
+    private static string BatchSummary(IReadOnlyList<EmailCampaignLead> leads, string today)
+    {
+        var written = leads.Where(l => OnDay(l.SentAt, today) || OnDay(l.FollowUpSentAt, today)).ToList();
+        return $"بعتنا {written.Count} رسالة: {string.Join("، ", written.Select(l => l.Company).Distinct())}.";
     }
 
     /// <summary>Follow-ups that are due come first, then new people in the order of the sheet.</summary>
@@ -467,8 +476,7 @@ public sealed partial class EmailCampaignService(
     {
         var now = clock.UtcNow;
         var today = CairoTime.DateKey(now);
-        var account = await AccountAsync(workspaceId, ct);
-        var limit = account is null ? CampaignRules.FirstDailyLimit : await DailyLimitAsync(workspaceId, account.Id, leads, today, ct);
+        var limit = CampaignRules.DailyLimit;
         var sentToday = leads.Count(l => OnDay(l.SentAt, today)) + leads.Count(l => OnDay(l.FollowUpSentAt, today));
         var queue = Candidates(leads, now).ToList();
         var open = leads.Where(l => l.InSheet).ToList();
@@ -542,13 +550,6 @@ public sealed partial class EmailCampaignService(
         if (settings?.CorporateOutreachEnabled != true) list.Add(new("LEGAL_REVIEW_REQUIRED", "سجّل رأي المحامي في إعدادات يلا بروكر."));
         if (settings?.SendingPaused == true || await GlobalPauseAsync(ct)) list.Add(new("KILL_SWITCH", "زر إيقاف الطوارئ شغال."));
         return list;
-    }
-
-    private async Task<int> DailyLimitAsync(Guid workspaceId, Guid accountId, IReadOnlyList<EmailCampaignLead> leads, string today, CancellationToken ct)
-    {
-        var days = await db.SendingQuotas.IgnoreQueryFilters().AsNoTracking()
-            .CountAsync(q => q.WorkspaceId == workspaceId && q.AccountId == accountId && q.SentCount > 0 && q.DateCairo != today, ct);
-        return CampaignRules.DailyLimit(days, leads.Count(l => l.SentAt is not null), leads.Count(l => l.BouncedAt is not null));
     }
 
     private async Task<EmailCampaignState> StateAsync(Guid workspaceId, CancellationToken ct, bool create = true)

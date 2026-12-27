@@ -66,7 +66,7 @@
   - Phrases passed to `ContainsAny` in `FawzyAssistantService` are normalised like the owner's words. Before this, "زر الطوارئ" never matched, so a paused system could not be resumed by asking her.
   - Test totals: 39 Domain + 75 Integration (SQLite and Postgres) + Playwright E2E.
 - **Email campaign since 24 Dec 2026** (YallaBroker only, tab «حملة الإيميلات», asked for by the owner):
-  - It writes to the decision makers in the team's Google sheet. Domain rules: `CampaignRules` (5 a day, 10 after 7 sending days, one follow-up after 4 days, Sunday to Thursday 10:00 to 17:00 Cairo). Engine: `EmailCampaignService`. Jobs: `EmailCampaignJobs`.
+  - It writes to the decision makers in the team's Google sheet. Domain rules: `CampaignRules` (5 a day, fixed by the owner, one follow-up after 4 days, Sunday to Thursday 10:00 to 17:00 Cairo). Engine: `EmailCampaignService`. Jobs: `EmailCampaignJobs`.
   - **It is created stopped and only the owner starts it, on the page. Never start it, never mark a row as reviewed, and never record the legal review for the owner.** `BlockersAsync` lists what is missing; sending also passes `SendingGate` with the basis `ReviewedDecisionMaker`, which needs the recorded legal review.
   - A message goes out only when its row says exactly «تمت المراجعة» and its text and address are unchanged since that review (`ApprovedHash`).
   - `GoogleSheetReader` reads the sheet every 5 minutes with a read-only robot key (vault provider `GoogleSheet`). Without the key it shows `campaign-yallabroker.json` from the data folder, and the campaign cannot start. Columns are found by name, so renaming a header stops the sync.
