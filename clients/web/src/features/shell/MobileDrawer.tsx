@@ -19,7 +19,7 @@ const order = (index: number) => ({ '--i': index }) as CSSProperties;
 export function MobileDrawer(props: ShellProps & { user: OwnerProfile; onClose: () => void }) {
   const { view, lang, overview, user, onClose } = props;
   const ar = lang === 'ar';
-  const { panelRef, backdropRef, close, dragProps } = useSlideAway(ar ? 'right' : 'left', onClose);
+  const { panelRef, backdropRef, close, dismiss, dragProps } = useSlideAway(ar ? 'right' : 'left', onClose);
   // The screen changes at once, behind the menu while it leaves
   const go = (target: NavView) => {
     props.onNavigate(target);
@@ -27,8 +27,8 @@ export function MobileDrawer(props: ShellProps & { user: OwnerProfile; onClose: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex p-2 lg:hidden">
-      <div ref={backdropRef} className="fade-in fixed inset-0 bg-black/60" onClick={() => close()} />
+    <div className="fixed inset-0 z-50 flex p-2 pt-[calc(0.5rem+var(--safe-top))] lg:hidden">
+      <div ref={backdropRef} className="fixed inset-0 bg-black/60" onClick={dismiss} />
       <aside
         ref={panelRef}
         tabIndex={-1}
@@ -36,7 +36,7 @@ export function MobileDrawer(props: ShellProps & { user: OwnerProfile; onClose: 
         aria-modal="true"
         aria-label={ar ? 'القائمة' : 'Menu'}
         {...dragProps}
-        className="drawer-in glass-shell relative z-10 flex h-full w-80 max-w-[calc(100vw-4rem)] touch-pan-y flex-col rounded-[2rem] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] outline-none"
+        className="glass-shell relative z-10 flex h-full w-80 max-w-[calc(100vw-4rem)] touch-pan-y flex-col rounded-[2rem] p-4 pb-[calc(1rem+var(--safe-bottom))] outline-none"
       >
         <div className="flex items-center justify-between gap-3 pb-4">
           <button type="button" onClick={() => go({ kind: 'overview' })} className="flex items-center gap-2">

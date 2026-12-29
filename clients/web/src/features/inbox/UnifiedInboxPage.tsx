@@ -18,6 +18,8 @@ import {
   X,
 } from 'lucide-react';
 import { FoldIconButton, FoldPanel } from '../../components/ui/FoldPanel';
+import { Sheet } from '../../components/motion/Sheet';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -155,6 +157,8 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
   }, []);
 
   const loadDetail = useCallback(async (id: string) => {
+    // Opening it is reading it: the badge goes at once
+    setConversations((all) => all.map((item) => (item.id === id ? { ...item, unreadCount: 0 } : item)));
     try {
       const d = await api.getInboxConversationDetail(id);
       setDetail(d);
@@ -449,8 +453,8 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
       )}
 
       {/* Main Split Inbox View */}
-      {loading ? (
-        <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل المحادثات...</GlassCard>
+      {loading && conversations.length === 0 ? (
+        <Skeleton shape="list" />
       ) : conversations.length === 0 ? (
         <GlassCard className="p-10 text-center">
           <Inbox className="mx-auto h-10 w-10 text-[var(--amber-ink)]" />
@@ -732,11 +736,12 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
 
       {/* Modal: Record / Test Inbound Reply */}
       {showIngest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <GlassCard strong className="w-full max-w-lg space-y-4 p-6">
-            <div className="flex items-center justify-between">
+        <Sheet label="تسجيل رد وارد" onClose={() => setShowIngest(false)}>
+          {(close) => (
+          <>
+            <div className="mb-4 flex items-center justify-between gap-4">
               <h3 className="text-xl font-extrabold">تسجيل رد وارد (واتساب / إيميل / تجربة AI Triage)</h3>
-              <button onClick={() => setShowIngest(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
+              <button onClick={close} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -802,7 +807,7 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowIngest(false)} className="glass-pill rounded-xl px-4 py-2 font-bold">
+                <button type="button" onClick={close} className="glass-pill rounded-xl px-4 py-2 font-bold">
                   إلغاء
                 </button>
                 <button
@@ -815,8 +820,9 @@ export function UnifiedInboxPage({ workspaces, lastInboxEvent, onDataChanged }: 
                 </button>
               </div>
             </form>
-          </GlassCard>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
     </div>
   );

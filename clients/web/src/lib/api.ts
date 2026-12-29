@@ -1,3 +1,4 @@
+import { haptic } from './haptics';
 export interface OwnerProfile {
   id: string;
   email: string;
@@ -1428,6 +1429,9 @@ export class ApiError extends Error {
   }
 }
 
+/** What the owner did himself, not what the page or Fairouz sends on its own. */
+const byOwner = (path: string, method = 'GET') => method !== 'GET' && !path.startsWith('/api/fawzy') && navigator.userActivation?.isActive === true;
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type') && init.body) {
@@ -1435,12 +1439,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   headers.set('X-PHAROS-CSRF', '1');
 
+  const answerable = byOwner(path, init.method);
   const response = await fetch(path, {
     ...init,
     headers,
     credentials: 'include',
   });
 
+  if (answerable) haptic(response.ok ? 'success' : 'error');
   if (!response.ok) {
     let code = 'HTTP_ERROR';
     let message = `خطأ في الاتصال (${response.status})`;

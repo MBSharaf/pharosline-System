@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Wand2,
 } from 'lucide-react';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -325,7 +326,7 @@ export function WorkspaceMarketingPage({
 
       {/* Plans List + Detailed Provenance Viewer */}
       {loading ? (
-        <GlassCard className="p-8 text-center text-xs text-[var(--text-muted)]">جاري تحميل خطط وحملات المشروع...</GlassCard>
+        <Skeleton shape="cards" />
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           {/* Left: Generated Plans */}

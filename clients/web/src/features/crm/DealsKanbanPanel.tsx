@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, Clock, MessageSquarePlus, Trophy, X, XCircle } from 'lucide-react';
+import { Sheet } from '../../components/motion/Sheet';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import { api, ApiError, type DealDetail, type DealSummary } from '../../lib/api';
 
@@ -55,12 +57,16 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
   }, [slug]);
 
   async function handleMove(deal: DealSummary, nextStage: string) {
+    const put = (stage: string) => setDeals((all) => all.map((item) => (item.id === deal.id ? { ...item, stage } : item)));
     setError(null);
+    // The card moves at once; if the server says no, it goes back where it was
+    put(nextStage);
     try {
       await api.moveDealStage(slug, deal.id, nextStage);
       await loadDeals();
       onDataChanged();
     } catch (err) {
+      put(deal.stage);
       setError(err instanceof ApiError ? err.message : 'تعذر نقل المرحلة.');
     }
   }
@@ -136,8 +142,8 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
         </div>
       )}
 
-      {loading ? (
-        <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل Kanban الصفقات...</GlassCard>
+      {loading && deals.length === 0 ? (
+        <Skeleton shape="board" />
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-3">
           {STAGES.map((col) => {
@@ -225,13 +231,14 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
 
       {/* Close Deal Modal */}
       {closeModalDeal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="glass-panel-strong w-full max-w-md rounded-3xl p-6">
+        <Sheet label="إغلاق الصفقة" className="max-w-md" onClose={() => setCloseModalDeal(null)}>
+          {(close) => (
+          <>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-xl font-extrabold">
                 {closeModalDeal.won ? 'إغلاق صفقة رابحة (Closed Won)' : 'تسجيل خسارة صفقة (Closed Lost)'}
               </h3>
-              <button onClick={() => setCloseModalDeal(null)} className="glass-pill rounded-xl p-1.5">
+              <button onClick={close} className="glass-pill rounded-xl p-1.5">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -253,14 +260,16 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
                 تأكيد الإغلاق وحفظ بيانات التعلم
               </button>
             </form>
-          </div>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
 
       {/* Deal Detail & Activities Drawer */}
       {selectedDeal && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="glass-panel-strong h-full w-full max-w-lg overflow-y-auto p-6 text-xs">
+        <Sheet side label={selectedDeal.summary.title} className="text-xs" onClose={() => setSelectedDeal(null)}>
+          {(close) => (
+          <>
             <div className="flex items-start justify-between border-b border-[var(--glass-border)] pb-4">
               <div>
                 <h3 className="text-xl font-extrabold">{selectedDeal.summary.title}</h3>
@@ -268,7 +277,7 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
                   {selectedDeal.summary.leadBusinessName} · <span className="ltr-value">{selectedDeal.summary.value.toLocaleString('en-US')} {selectedDeal.summary.currencyCode}</span>
                 </p>
               </div>
-              <button onClick={() => setSelectedDeal(null)} className="glass-pill rounded-xl p-1.5">
+              <button onClick={close} className="glass-pill rounded-xl p-1.5">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -322,8 +331,9 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
     </div>
   );

@@ -64,7 +64,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
   }
 
   return (
-    <div className="pharos-canvas flex min-h-screen items-center justify-center p-4">
+    <div className="pharos-canvas flex min-h-dvh items-center justify-center p-4 pt-[calc(1rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))]">
       <div
         className="glass-panel-strong relative w-full max-w-md overflow-hidden rounded-[2rem] p-7 sm:p-9"
       >

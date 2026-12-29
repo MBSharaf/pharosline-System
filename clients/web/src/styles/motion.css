@@ -8,7 +8,11 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* A spring that overshoots once by about 6% */
   --ease-spring: linear(0, 0.013 1.6%, 0.056 3.6%, 0.23 8%, 0.62 16.4%, 0.8 21.1%, 0.93 26%, 1.012 31.4%, 1.05 37.3%, 1.058 42.4%, 1.05 48.6%, 1.012 65%, 1.001 78%, 1);
-  --dock-height: calc(5rem + env(safe-area-inset-bottom, 0px));
+  /* The camera, the status bar and the home line: pictures may run under them, buttons and text may not */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gutter: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --dock-height: calc(5rem + var(--safe-bottom));
 }
 
 @property --ripple {
@@ -50,7 +54,7 @@ summary {
 /* ---------- Buttons ---------- */
 button {
   transition:
-    scale 160ms var(--ease-out),
+    scale 420ms var(--ease-spring),
     translate 160ms var(--ease-out),
     color 180ms ease,
     background-color 180ms ease,
@@ -60,6 +64,8 @@ button {
 }
 button:active:not(:disabled) {
   scale: 0.96;
+  transition-duration: 110ms;
+  transition-timing-function: var(--ease-out);
 }
 @keyframes shine {
   from { background-position: 130% 0; }
@@ -283,9 +289,24 @@ svg.lucide > * { transform-box: view-box; transform-origin: 12px 12px; }
 .cascade > :nth-child(n + 4) { --step: 3; }
 .cascade .rise-in { animation-delay: calc(var(--step) * 55ms); }
 
-/* ---------- Side menu and bottom sheet ---------- */
-@keyframes sheet-in { from { transform: translateY(100%); } }
-.sheet-in { animation: sheet-in 380ms var(--ease-drawer); }
+.popover.rise-in {
+  transform-origin: 20% 0;
+  animation: pop-in 420ms var(--ease-spring);
+}
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.94); } }
+
+/* ---------- The shape of a page before its data ---------- */
+.skeleton { animation: fade-in 200ms 140ms ease-out backwards; }
+.bone {
+  background-color: var(--glass-surface-subtle);
+  background-image: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--accent) 16%, transparent) 50%, transparent 65%);
+  background-size: 200vw 100%;
+  background-attachment: fixed;
+  animation: bone 1.5s linear infinite;
+}
+@keyframes bone { from { background-position: 150vw 0; } to { background-position: -50vw 0; } }
+
+/* ---------- Side menu and rows ---------- */
 .stagger-row {
   animation: rise-in 340ms var(--ease-out) backwards;
   animation-delay: calc(70ms + var(--i, 0) * 28ms);
@@ -295,7 +316,7 @@ svg.lucide > * { transform-box: view-box; transform-origin: 12px 12px; }
 .dock {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(0.75rem + var(--safe-bottom));
   z-index: 30;
   margin-inline: auto;
   width: min(100% - 1.5rem, 27rem);

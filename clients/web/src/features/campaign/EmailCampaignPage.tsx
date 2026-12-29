@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, CircleCheck, CirclePause, CirclePlay, ExternalLink, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import { RollingNumber } from '../../components/motion/RollingNumber';
-import { Waiting } from '../../components/motion/Waiting';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard } from '../../components/ui/GlassPrimitives';
 import { api, ApiError, type CampaignLead, type EmailCampaign } from '../../lib/api';
 
@@ -158,7 +158,7 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
       error ? (
         <p role="alert" className="py-16 text-center text-sm text-[var(--text-secondary)]">{error}</p>
       ) : (
-        <Waiting />
+        <Skeleton shape="page" />
       )
     );
 

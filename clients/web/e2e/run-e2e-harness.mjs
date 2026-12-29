@@ -48,6 +48,8 @@ function startStaticAndProxyServer() {
           }
         );
         proxyReq.on('error', (err) => {
+          // The page closed in the middle of an answer
+          if (res.headersSent) return void res.destroy();
           res.writeHead(502, { 'Content-Type': 'text/plain' });
           res.end(`Proxy error: ${err.message}`);
         });
@@ -133,7 +135,7 @@ async function main() {
 
     // E2E_ONLY=call-e2e.mjs runs one of them
     let exitCode = 0;
-    for (const script of process.env.E2E_ONLY ? [process.env.E2E_ONLY] : ['pharos-e2e.mjs', 'call-e2e.mjs']) {
+    for (const script of process.env.E2E_ONLY ? [process.env.E2E_ONLY] : ['pharos-e2e.mjs', 'native-e2e.mjs', 'call-e2e.mjs']) {
       exitCode ||= await new Promise((resolve) => {
         const runner = spawn(process.execPath, [path.join(__dirname, script)], {
           cwd: WEB_DIR,

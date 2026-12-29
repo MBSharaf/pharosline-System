@@ -77,6 +77,10 @@
   - `styles/motion.css` holds all of it. Buttons and Lucide icons move by themselves: an icon only names its move there (`--icon-move`, `--part-move`), and `lib/press.ts` plays it on touch. Do not add per-button hover or `active:` classes.
   - `components/motion/`: `SlidingPill` (put first in a `relative isolate` row of tabs), `RollingNumber`, `Waiting`, `HoldButton` (for actions a stray tap must not trigger), `useSlideAway` (menus and sheets).
   - Below `lg` there is a bottom bar (`MobileDock.tsx`); Fairouz stands on it (`--dock-height`). Project summary cards show on phones only in the overview and settings tabs.
+  - Every dialog and side panel goes through `Sheet.tsx`: from the bottom on phones, in the middle or from the side on computers. Never write a `fixed inset-0` dialog by hand. Loading shows a `Skeleton` in the shape of what is coming.
+  - Text and buttons respect `--safe-top`, `--safe-bottom` and `--gutter`; only pictures may run under the camera.
+  - Optimistic changes are for things that can be put back (moving a deal, a decision, archiving, reading). Sending, approving and the emergency stop always wait for the server.
+  - `lib/haptics.ts` vibrates on Android after the owner's own actions (wired once in `request()`); iPhone web apps cannot. `e2e/native-e2e.mjs` covers all of this on a touch phone with a camera notch.
   - Four text sizes only: `text-xs`, `text-sm`, `text-xl`, `text-4xl`. The one exception is the number in `HomeHero.tsx`. Spacing steps are 2, 4, 6, 8.
   - Arabic text may animate by whole words only, never by letter. Numbers use `toLocaleString('en-US')`.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.

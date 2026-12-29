@@ -14,6 +14,8 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
+import { Sheet } from '../../components/motion/Sheet';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import { TactileMetricCard } from '../../components/ui/BentoWidgets';
 import { api, ApiError, type SeasonalEventItem, type UnifiedMarketingHub } from '../../lib/api';
@@ -136,7 +138,7 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
   }
 
   if (loading && !hub) {
-    return <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل Marketing Hub الموحد...</GlassCard>;
+    return <Skeleton shape="page" />;
   }
 
   if (!hub) {
@@ -451,11 +453,12 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
 
       {/* Modal: Add Custom Claude Marketing Skill */}
       {showAddSkill && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <GlassCard strong className="w-full max-w-lg space-y-3 p-6 text-xs">
-            <div className="flex items-center justify-between">
+        <Sheet label="تسجيل مهارة تسويق جديدة" className="text-xs" onClose={() => setShowAddSkill(false)}>
+          {(close) => (
+          <>
+            <div className="mb-4 flex items-center justify-between gap-4">
               <h3 className="text-xl font-extrabold">تسجيل مهارة تسويق جديدة (Claude Marketing Skill)</h3>
-              <button onClick={() => setShowAddSkill(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
+              <button onClick={close} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -478,21 +481,23 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
               </div>
               <textarea required rows={5} value={skMd} onChange={(e) => setSkMd(e.target.value)} placeholder="الصق تعليمات الـ Skill بصيغة Markdown هنا..." className="pharos-input w-full rounded-xl p-3" />
               <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setShowAddSkill(false)} className="glass-pill rounded-xl px-4 py-2 font-bold">إلغاء</button>
+                <button type="button" onClick={close} className="glass-pill rounded-xl px-4 py-2 font-bold">إلغاء</button>
                 <button type="submit" disabled={busy} className="rounded-xl bg-[var(--ai-cyan)] px-4 py-2 font-extrabold text-[#0B0A09]">حفظ وتفعيل المهارة</button>
               </div>
             </form>
-          </GlassCard>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
 
       {/* Modal: Edit Egypt Seasonal Event Dates */}
       {editingSeason && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <GlassCard strong className="w-full max-w-md space-y-3 p-6 text-xs">
-            <div className="flex items-center justify-between">
+        <Sheet label="تعديل تواريخ الموسم" className="max-w-md text-xs" onClose={() => setEditingSeason(null)}>
+          {(close) => (
+          <>
+            <div className="mb-4 flex items-center justify-between gap-4">
               <h3 className="text-xl font-extrabold">تعديل تواريخ الموسم المصري</h3>
-              <button onClick={() => setEditingSeason(null)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
+              <button onClick={close} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -514,12 +519,13 @@ export function MarketingHubPage({ onOpenWorkspaceMarketing }: MarketingHubPageP
               </div>
               <textarea rows={3} value={seNotes} onChange={(e) => setSeNotes(e.target.value)} className="pharos-input w-full rounded-xl p-3" />
               <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setEditingSeason(null)} className="glass-pill rounded-xl px-4 py-2 font-bold">إلغاء</button>
+                <button type="button" onClick={close} className="glass-pill rounded-xl px-4 py-2 font-bold">إلغاء</button>
                 <button type="submit" disabled={busy} className="rounded-xl bg-[var(--pharos-amber)] px-4 py-2 font-extrabold text-[#11100E]">حفظ التعديلات</button>
               </div>
             </form>
-          </GlassCard>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
     </div>
   );

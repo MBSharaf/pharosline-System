@@ -726,7 +726,7 @@ export function FawzyFreeCompanion({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className="glass-panel-strong flex h-full w-full max-w-xl flex-col shadow-2xl"
+              className="glass-panel-strong flex h-full w-full max-w-xl flex-col pt-(--safe-top) pb-(--safe-bottom) shadow-2xl"
             >
               {/* Executive Header */}
               <div className="border-b border-[var(--glass-border)] p-4">

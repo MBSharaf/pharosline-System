@@ -20,6 +20,8 @@ import {
   X,
   AlertTriangle,
 } from 'lucide-react';
+import { Sheet } from '../../components/motion/Sheet';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
 import {
@@ -463,10 +465,11 @@ export function AgentPipelinePage({
 
       {/* Lead Evaluation & Agent Inspector Drawer */}
       {(inspector || inspectorLoading) && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-sm">
-          <div className="glass-panel-strong h-full w-full max-w-xl overflow-y-auto p-6 text-xs">
+        <Sheet side label="تقرير الوكلاء" className="max-w-xl text-xs" onClose={() => setInspector(null)}>
+          {(close) => (
+          <>
             {inspectorLoading || !inspector ? (
-              <div className="py-16 text-center text-sm text-[var(--text-secondary)]">جاري تحميل تقرير الوكلاء...</div>
+              <Skeleton shape="list" />
             ) : (
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3 border-b border-[var(--glass-border)] pb-4">
@@ -490,7 +493,7 @@ export function AgentPipelinePage({
                       <span>{generatingPitch ? 'جاري توليد العرض (8 شرائح)...' : 'توليد العرض التقديمي والإيميل الآن'}</span>
                     </button>
                   </div>
-                  <button onClick={() => setInspector(null)} className="glass-pill rounded-xl p-2">
+                  <button onClick={close} className="glass-pill rounded-xl p-2">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
@@ -681,8 +684,9 @@ export function AgentPipelinePage({
                 </div>
               </div>
             )}
-          </div>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
     </div>
   );

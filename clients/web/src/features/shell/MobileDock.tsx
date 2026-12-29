@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Bell, ChevronLeft, Inbox, LayoutDashboard, Layers, Presentation } from 'lucide-react';
 import { useSlideAway } from '../../components/motion/useSlideAway';
 import { cn } from '../../components/ui/GlassPrimitives';
+import { haptic } from '../../lib/haptics';
 import { lessMotion } from '../../lib/press';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
 import { screenBadge, type NavView, type ShellProps } from './navigation';
@@ -34,7 +35,7 @@ export function MobileDock(props: ShellProps) {
   }, [active]);
 
   const open = (key: (typeof TABS)[number]['key']) => {
-    navigator.vibrate?.(8);
+    haptic('tap');
     if (key === 'workspace') setChoosing(true);
     else onNavigate({ kind: key });
   };
@@ -90,7 +91,7 @@ export function MobileDock(props: ShellProps) {
 }
 
 function ProjectSheet({ view, lang, overview, onNavigate, onClose }: ShellProps & { onClose: () => void }) {
-  const { panelRef, backdropRef, close, dragProps } = useSlideAway('down', onClose);
+  const { panelRef, backdropRef, close, dismiss, dragProps } = useSlideAway('down', onClose);
   const title = lang === 'ar' ? 'افتح مشروع' : 'Open a project';
   const go = (target: NavView) => {
     onNavigate(target);
@@ -98,7 +99,7 @@ function ProjectSheet({ view, lang, overview, onNavigate, onClose }: ShellProps 
   };
   return (
     <div className="fixed inset-0 z-50 flex items-end lg:hidden">
-      <div ref={backdropRef} className="fade-in absolute inset-0 bg-black/55" onClick={() => close()} />
+      <div ref={backdropRef} className="absolute inset-0 bg-black/60" onClick={dismiss} />
       <section
         ref={panelRef}
         tabIndex={-1}
@@ -106,7 +107,7 @@ function ProjectSheet({ view, lang, overview, onNavigate, onClose }: ShellProps 
         aria-modal="true"
         aria-label={title}
         {...dragProps}
-        className="sheet-in relative mx-auto w-full max-w-lg touch-none rounded-t-[2rem] bg-[var(--shell)] px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] outline-none"
+        className="sheet relative mx-auto w-full max-w-lg touch-none rounded-t-[2rem] bg-[var(--shell)] px-4 pb-[calc(1.5rem+var(--safe-bottom))] outline-none"
       >
         <span aria-hidden="true" className="mx-auto mt-3 block h-1 w-10 rounded-full bg-[var(--glass-border-strong)]" />
         <h2 className="py-4 text-xl">{title}</h2>

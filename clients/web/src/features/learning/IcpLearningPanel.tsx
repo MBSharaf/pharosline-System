@@ -15,6 +15,7 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -166,11 +167,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
   }
 
   if (loading) {
-    return (
-      <GlassCard className="lg:col-span-12 p-6 text-center text-xs text-[var(--text-secondary)]">
-        جاري تحميل محرك التعلم الذاتي للـ ICP وسجل النسخ...
-      </GlassCard>
-    );
+    return <Skeleton shape="list" className="lg:col-span-12" />;
   }
 
   if (!overview) {

@@ -25,13 +25,13 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { GlassCard, MetricRing, StatusBadge } from '../../components/ui/GlassPrimitives';
-import { Waiting } from '../../components/motion/Waiting';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { TactileMetricCard } from '../../components/ui/BentoWidgets';
 import { api, ApiError, type ContentStageUpdatedEvent, type ServiceOffer, type WorkspaceDetail } from '../../lib/api';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
 import { LeadsManagerPanel } from '../crm/LeadsManagerPanel';
 
-const tabLoading = <Waiting />;
+const tabLoading = <Skeleton shape="list" />;
 const EmailCampaignPage = lazy(async () => ({ default: (await import('../campaign/EmailCampaignPage')).EmailCampaignPage }));
 const DealsKanbanPanel = lazy(async () => ({ default: (await import('../crm/DealsKanbanPanel')).DealsKanbanPanel }));
 const PitchesApprovalPage = lazy(async () => ({ default: (await import('../pitches/PitchesApprovalPage')).PitchesApprovalPage }));
@@ -389,13 +389,8 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
     }
   }
 
-  if (loading) {
-    return (
-      <GlassCard className="p-10 text-center text-sm text-[var(--text-secondary)]">
-        جاري تحميل مساحة العمل المعزولة...
-      </GlassCard>
-    );
-  }
+  // Only for another project: a refresh after saving must not take the page away
+  if (loading && detail?.summary.slug !== slug) return <Skeleton shape="page" />;
 
   if (!detail) {
     return <GlassCard className="p-8 text-center text-sm text-red-400">{error ?? 'المساحة غير متاحة.'}</GlassCard>;

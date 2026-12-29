@@ -25,6 +25,7 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import { DeckSlide, DeckStyles } from './DeckSlide';
 import {
@@ -269,7 +270,9 @@ export function PitchesApprovalPage({
 
   async function handleArchive() {
     if (!detail) return;
+    const before = pitches;
     setBusy(true);
+    setPitches((all) => all.filter((item) => item.pitchId !== detail.pitchId));
     try {
       await api.archivePitch(detail.workspaceSlug, detail.pitchId);
       setNotice(`تمت أرشفة عرض «${detail.leadBusinessName}».`);
@@ -277,6 +280,7 @@ export function PitchesApprovalPage({
       await loadList();
       onDataChanged();
     } catch (err) {
+      setPitches(before);
       setError(err instanceof ApiError ? err.message : 'تعذر أرشفة العرض.');
     } finally {
       setBusy(false);
@@ -464,8 +468,8 @@ export function PitchesApprovalPage({
         </div>
       )}
 
-      {loading ? (
-        <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل العروض...</GlassCard>
+      {loading && pitches.length === 0 ? (
+        <Skeleton shape="list" />
       ) : pitches.length === 0 ? (
         <GlassCard className="p-10 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-[var(--amber-ink)]" />

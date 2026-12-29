@@ -217,6 +217,20 @@ async function runAudit() {
       report.screensChecked.push(`DentTag:${tabLabel}`);
     }
 
+    // On a computer the same sheet is a dialog in the middle, and Escape closes it
+    await page.locator('header nav[aria-label="أقسام المشروع"] button', { hasText: 'Leads' }).click();
+    await page.locator('main').getByRole('button', { name: 'إضافة Lead يدوياً' }).click();
+    const dialog = page.getByRole('dialog', { name: 'إضافة عميل محتمل' });
+    await dialog.waitFor();
+    await page.waitForTimeout(600);
+    const frame = await dialog.boundingBox();
+    if (Math.abs(frame.x + frame.width / 2 - 720) > 2 || Math.abs(frame.y + frame.height / 2 - 450) > 2) throw new Error('The dialog is not in the middle of the screen');
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/dialog-1440.png` });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await page.locator('header nav[aria-label="أقسام المشروع"] button', { hasText: 'ICP والمصادر' }).click();
+    await page.waitForTimeout(400);
+
     // Assert Phase 2.10 ICP Self-Learning Panel rendered properly inside ICP والمصادر tab!
     const icpText = await page.locator('main#main-content').innerText();
     if (!icpText.includes('محرك التعلم الذاتي للـ ICP') || !icpText.includes('20%')) {

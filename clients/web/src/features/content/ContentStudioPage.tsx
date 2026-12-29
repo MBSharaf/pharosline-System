@@ -31,6 +31,8 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import { Sheet } from '../../components/motion/Sheet';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -672,8 +674,8 @@ export function ContentStudioPage({
       {/* === MODE A: STUDIO + 7-STAGE LIVE PIPELINE ANIMATION === */}
       {viewMode === 'studio' && (
         <>
-          {loading ? (
-            <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري تحميل استوديو المحتوى...</GlassCard>
+          {loading && items.length === 0 ? (
+            <Skeleton shape="cards" />
           ) : items.length === 0 ? (
             <GlassCard className="p-10 text-center">
               <Film className="mx-auto h-10 w-10 text-[var(--ai-ink)]" />
@@ -1234,11 +1236,12 @@ export function ContentStudioPage({
 
       {/* MODAL: Create New Content Item */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <GlassCard strong className="w-full max-w-lg space-y-4 p-6">
-            <div className="flex items-center justify-between">
+        <Sheet label="إنشاء محتوى جديد" onClose={() => setShowCreate(false)}>
+          {(close) => (
+          <>
+            <div className="mb-4 flex items-center justify-between gap-4">
               <h3 className="text-xl font-extrabold">إنشاء محتوى جديد — {workspaceNameAr}</h3>
-              <button onClick={() => setShowCreate(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
+              <button onClick={close} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1289,7 +1292,7 @@ export function ContentStudioPage({
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowCreate(false)} className="glass-pill rounded-xl px-4 py-2 font-bold">
+                <button type="button" onClick={close} className="glass-pill rounded-xl px-4 py-2 font-bold">
                   إلغاء
                 </button>
                 <button
@@ -1303,20 +1306,22 @@ export function ContentStudioPage({
                 </button>
               </div>
             </form>
-          </GlassCard>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
 
       {/* MODAL: Pharos.Bridge Local Worker Token & Setup */}
       {showBridgeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <GlassCard strong className="w-full max-w-lg space-y-4 p-6 text-xs">
-            <div className="flex items-center justify-between">
+        <Sheet label="إعداد Pharos.Bridge" locked={rotatedToken !== null} className="text-xs" onClose={() => setShowBridgeModal(false)}>
+          {(close) => (
+          <>
+            <div className="mb-4 flex items-center justify-between gap-4">
               <h3 className="flex items-center gap-2 text-xl font-extrabold">
                 <Cpu className="h-5 w-5 text-[var(--ai-ink)]" />
                 <span>إعداد جسر `Pharos.Bridge` المحلي (`flow-video`)</span>
               </h3>
-              <button onClick={() => setShowBridgeModal(false)} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
+              <button onClick={close} className="rounded-lg p-1 hover:bg-[var(--glass-surface-subtle)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1354,8 +1359,9 @@ export function ContentStudioPage({
                 </div>
               </div>
             )}
-          </GlassCard>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
     </div>
   );

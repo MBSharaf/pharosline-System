@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { haptic } from '../../lib/haptics';
 import { cn } from '../ui/GlassPrimitives';
 
 const HOLD_MS = 900;
@@ -16,7 +17,7 @@ export function HoldButton({ onConfirm, hint, className, children }: { onConfirm
     setHolding(true);
     timer.current = window.setTimeout(() => {
       setHolding(false);
-      navigator.vibrate?.(30);
+      haptic('hold');
       onConfirm();
     }, HOLD_MS);
   };

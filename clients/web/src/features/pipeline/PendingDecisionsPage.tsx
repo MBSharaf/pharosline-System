@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Archive, Check, ExternalLink, Globe, Mail, MessageCircle, Phone, Sparkles, UserCheck, X } from 'lucide-react';
-import { Waiting } from '../../components/motion/Waiting';
+import { Skeleton } from '../../components/motion/Skeleton';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
-import { api, type PendingOwnerLead, type WorkspaceSummary } from '../../lib/api';
+import { api, ApiError, type PendingOwnerLead, type WorkspaceSummary } from '../../lib/api';
 
 interface PendingDecisionsPageProps {
   workspaces: WorkspaceSummary[];
@@ -16,6 +16,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -31,7 +32,17 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
   }, [filterSlug]);
 
   async function handleSingleDecision(item: PendingOwnerLead, decision: 'Approved' | 'Rejected' | 'Archived') {
-    await api.decidePendingLead(item.workspaceSlug, item.leadId, decision, rejectReasons[item.leadId]);
+    const at = items.indexOf(item);
+    setError(null);
+    // The card leaves at once; if the server says no, it comes back to its place
+    setItems((all) => all.filter((other) => other.leadId !== item.leadId));
+    try {
+      await api.decidePendingLead(item.workspaceSlug, item.leadId, decision, rejectReasons[item.leadId]);
+    } catch (err) {
+      setItems((all) => [...all.slice(0, at), item, ...all.slice(at)]);
+      setError(`القرار على «${item.businessName}» ما اتسجلش: ${err instanceof ApiError ? err.message : 'الاتصال وقع. جرّب تاني.'}`);
+      return;
+    }
     setNotice(
       decision === 'Approved'
         ? `تم قبول «${item.businessName}» ونقله إلى مرحلة Pitching.`
@@ -118,14 +129,19 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
         )}
       </GlassCard>
 
+      {error && (
+        <div role="alert" className="rounded-2xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-xs font-bold text-red-400">
+          {error}
+        </div>
+      )}
       {notice && (
         <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/12 px-4 py-3 text-xs font-bold text-emerald-400">
           {notice}
         </div>
       )}
 
-      {loading ? (
-        <Waiting />
+      {loading && items.length === 0 ? (
+        <Skeleton shape="cards" />
       ) : items.length === 0 ? (
         <GlassCard className="p-10 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-[var(--amber-ink)]" />

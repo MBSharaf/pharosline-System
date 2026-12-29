@@ -19,7 +19,8 @@ import {
   X,
 } from 'lucide-react';
 import { FoldIconButton, FoldPanel } from '../../components/ui/FoldPanel';
-import { Waiting } from '../../components/motion/Waiting';
+import { Skeleton } from '../../components/motion/Skeleton';
+import { Sheet } from '../../components/motion/Sheet';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -490,8 +491,8 @@ export function LeadsManagerPanel({
           <span className="text-xs text-[var(--text-muted)] max-md:hidden">انقر على أي عميل لفتح البطاقة الكاملة والروابط والتحويل لصفقة</span>
         </div>
 
-        {loading ? (
-          <Waiting className="py-10" />
+        {loading && leads.length === 0 ? (
+          <Skeleton shape="list" />
         ) : leads.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-6 py-12 text-center">
             <div
@@ -653,8 +654,9 @@ export function LeadsManagerPanel({
 
       {/* Enriched Lead Profile Drawer */}
       {selectedLead && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="glass-panel-strong h-full w-full max-w-xl overflow-y-auto p-6">
+        <Sheet side label={selectedLead.summary.businessName} className="max-w-xl" onClose={() => setSelectedLead(null)}>
+          {(close) => (
+          <>
             <div className="flex items-start justify-between gap-3 border-b border-[var(--glass-border)] pb-4">
               <div>
                 <h3 className="text-xl font-extrabold">{selectedLead.summary.businessName}</h3>
@@ -663,7 +665,7 @@ export function LeadsManagerPanel({
                   <span className="ltr-value">{selectedLead.dedupeKey}</span>
                 </p>
               </div>
-              <button onClick={() => setSelectedLead(null)} className="glass-pill rounded-xl p-2">
+              <button onClick={close} className="glass-pill rounded-xl p-2">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -870,17 +872,19 @@ export function LeadsManagerPanel({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
 
       {/* Add Manual Lead Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="glass-panel-strong max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl p-6">
+        <Sheet label="إضافة عميل محتمل" className="max-w-xl" onClose={() => setShowAddModal(false)}>
+          {(close) => (
+          <>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-xl font-extrabold">إضافة عميل محتمل (Lead) يدوياً</h3>
-              <button onClick={() => setShowAddModal(false)} className="glass-pill rounded-xl p-1.5">
+              <button onClick={close} className="glass-pill rounded-xl p-1.5">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -907,20 +911,22 @@ export function LeadsManagerPanel({
                 حفظ العميل المحتمل
               </button>
             </form>
-          </div>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
 
       {/* CSV Import Wizard Modal */}
       {showCsvModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="glass-panel-strong max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl p-6">
+        <Sheet label="استيراد عملاء من CSV" className="max-w-3xl" onClose={() => setShowCsvModal(false)}>
+          {(close) => (
+          <>
             <div className="mb-4 flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-xl font-extrabold">
                 <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
                 استيراد عملاء عبر CSV (معاينة ذكية + منع التكرار + تطبيع أرقام مصر)
               </h3>
-              <button onClick={() => setShowCsvModal(false)} className="glass-pill rounded-xl p-1.5">
+              <button onClick={close} className="glass-pill rounded-xl p-1.5">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1015,8 +1021,9 @@ export function LeadsManagerPanel({
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </>
+          )}
+        </Sheet>
       )}
     </div>
   );

@@ -11,6 +11,7 @@ import {
 } from './lib/api';
 import { useLiveHub } from './lib/realtime';
 import { firstOverview, prefetchHome, rememberSession } from './lib/homePrefetch';
+import { Skeleton } from './components/motion/Skeleton';
 import { Waiting } from './components/motion/Waiting';
 import { AuthGate } from './features/auth/AuthGate';
 import { DesktopHeader } from './features/shell/DesktopHeader';
@@ -53,7 +54,7 @@ const FawzyFreeCompanion = lazy(async () => ({ default: (await screens.FawzyFree
 const WARM_UP_DELAY_MS = 2500;
 
 function ScreenLoading() {
-  return <Waiting className="min-h-[40vh]" />;
+  return <Skeleton shape="page" />;
 }
 
 export function App() {
@@ -220,7 +221,7 @@ function OwnerAppShell() {
   if (!bootstrap) {
     return (
       <div className="pharos-canvas flex min-h-screen items-center justify-center text-sm text-[var(--text-secondary)]">
-        جاري تشغيل PHAROSLINE Dashboards...
+        <Waiting label="جاري تشغيل PHAROSLINE Dashboards..." />
       </div>
     );
   }
@@ -291,8 +292,8 @@ function OwnerAppShell() {
       {mobileNavOpen && <MobileDrawer {...shell} user={user} onClose={() => setMobileNavOpen(false)} />}
 
       <div style={{ '--accent': view.kind === 'workspace' ? getWorkspaceTheme(view.slug).accent : '#DD9933' } as CSSProperties}
-        className="glass-shell mx-auto min-h-dvh max-w-[1560px] px-4 pb-[calc(var(--dock-height)+1.5rem)] lg:pb-7 lg:min-h-[calc(100vh-3rem)] lg:rounded-[2rem] lg:p-7">
-        <header data-over-scene={view.kind === 'overview' ? '' : undefined} className="app-header -mx-4 px-4 py-3 lg:mx-0 lg:mb-6 lg:p-0">
+        className="glass-shell mx-auto min-h-dvh max-w-[1560px] px-(--gutter) pb-[calc(var(--dock-height)+1.5rem)] lg:pb-7 lg:min-h-[calc(100vh-3rem)] lg:rounded-[2rem] lg:p-7">
+        <header data-over-scene={view.kind === 'overview' ? '' : undefined} className="app-header -mx-(--gutter) px-(--gutter) pt-[calc(0.75rem+var(--safe-top))] pb-3 lg:mx-0 lg:mb-6 lg:p-0">
           <MobileHeader {...shell} onOpenMenu={() => setMobileNavOpen(true)} />
           <DesktopHeader {...shell} user={user} liveAlerts={liveAlerts} />
         </header>
@@ -300,6 +301,7 @@ function OwnerAppShell() {
           {/* Active Page */}
           <main ref={mainRef} id="main-content" tabIndex={-1} className="pb-4 outline-none">
             <Suspense fallback={<ScreenLoading />}>
+            {!overview && view.kind !== 'workspace' && <Skeleton shape={view.kind === 'overview' ? 'home' : 'page'} />}
             {view.kind === 'overview' && overview && (
               <ExecutiveOverviewPage
                 overview={overview}

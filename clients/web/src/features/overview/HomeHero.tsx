@@ -47,7 +47,7 @@ export function HomeHero({ overview, onOpenPending, onOpenInbox, onOpenPipeline,
     <section
       aria-label="محتاج منك إيه دلوقتي"
       data-time={time}
-      className="pharos-scene -mx-4 -mt-[4.25rem] px-4 pt-[5.25rem] pb-6 lg:mx-0 lg:mt-0 lg:rounded-[2rem] lg:p-8"
+      className="pharos-scene -mx-(--gutter) -mt-[calc(4.25rem+var(--safe-top))] px-(--gutter) pt-[calc(5.25rem+var(--safe-top))] pb-6 lg:mx-0 lg:mt-0 lg:rounded-[2rem] lg:p-8"
     >
       <Lighthouse />
       <p className="text-sm text-[var(--text-secondary)]">{greeting}</p>

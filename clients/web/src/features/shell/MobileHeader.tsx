@@ -54,7 +54,7 @@ export function MobileHeader(props: ShellProps & { onOpenMenu: () => void }) {
       </div>
 
       {view.kind === 'workspace' && (
-        <nav aria-label={lang === 'ar' ? 'أقسام المشروع على الموبايل' : 'Project sections'} className="no-scrollbar relative isolate -mx-4 mt-3 flex gap-1 overflow-x-auto px-4">
+        <nav aria-label={lang === 'ar' ? 'أقسام المشروع على الموبايل' : 'Project sections'} className="no-scrollbar relative isolate -mx-(--gutter) mt-3 flex gap-1 overflow-x-auto px-(--gutter)">
           <SlidingPill />
           {workspaceTabs(view.slug).map(({ key, label, icon: Icon }) => (
             <button
