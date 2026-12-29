@@ -23,7 +23,7 @@ export function GlassCard({ children, className, accentColor, strong, onClick }:
     <div
       onClick={onClick}
       className={cn(
-        'rise-in relative overflow-hidden rounded-3xl p-5 transition-all duration-200',
+        'rise-in relative overflow-hidden rounded-3xl p-4 transition-all duration-200',
         strong ? 'glass-panel-strong' : 'glass-panel',
         onClick && 'cursor-pointer hover:-translate-y-0.5 hover:border-[var(--pharos-amber)]/40',
         className
@@ -67,7 +67,7 @@ export function StatusBadge({ status, label }: StatusBadgeProps) {
           : 'bg-[var(--text-muted)]';
 
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold', styles)}>
+    <span className={cn('inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold', styles)}>
       <span className={cn('h-1.5 w-1.5 rounded-full', dot)} />
       {label ?? status}
     </span>
@@ -89,7 +89,7 @@ export function MetricRing({ value, max = 100, label, color = 'var(--pharos-ambe
   const offset = c - (pct / 100) * c;
 
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="flex flex-col items-center gap-2">
       <div className="relative h-14 w-14">
         <svg className="h-14 w-14 -rotate-90" viewBox="0 0 48 48">
           <circle cx="24" cy="24" r={r} fill="none" stroke="var(--glass-border)" strokeWidth="4" />
@@ -109,7 +109,7 @@ export function MetricRing({ value, max = 100, label, color = 'var(--pharos-ambe
           {pct}%
         </span>
       </div>
-      <span className="text-center text-[11px] font-medium text-[var(--text-secondary)]">{label}</span>
+      <span className="text-center text-xs font-medium text-[var(--text-secondary)]">{label}</span>
     </div>
   );
 }

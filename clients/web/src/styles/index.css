@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/cairo";
 @import "@fontsource-variable/familjen-grotesk";
+@import "./motion.css";
 
 /* Sales deck font: the browser downloads it only when a slide is on screen. */
 @font-face { font-family: 'Alexandria Variable'; font-weight: 100 900; font-display: swap; src: url('/fonts/alexandria-arabic-wght-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; }
@@ -91,9 +92,18 @@
   --color-rose-400: #be123c;
 }
 
+/* Four sizes in the whole app: 12 for notes, 14 for text, 20 for titles, 36 for numbers (a little smaller on phones).
+   Only the number at the top of the home screen is larger. */
 @theme {
   --font-weight-bold: 600;
   --font-weight-extrabold: 700;
+}
+
+@media (width < 48rem) {
+  :root {
+    --text-xl: 1.125rem;
+    --text-4xl: 2rem;
+  }
 }
 
 html,
@@ -350,6 +360,9 @@ button:is(.rounded-xl, .rounded-2xl) {
     background: var(--shell);
   }
 }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* Custom sleek scrollbars */
 ::-webkit-scrollbar {

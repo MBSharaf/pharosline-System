@@ -554,7 +554,7 @@ export function FawzyFreeCompanion({
   return (
     <>
       {/* 1. FREE-ROAMING GROUND-STANDING FAWZY (dir="ltr" so x:posX is ALWAYS strictly inside the screen!) */}
-      {!stageOpen && <div dir="ltr" className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
+      {!stageOpen && <div dir="ltr" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 max-lg:bottom-(--dock-height)">
         <motion.div
           initial={{ x: posX }}
           animate={{ x: posX }}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   api,
   type AuthBootstrap,
@@ -11,10 +11,14 @@ import {
 } from './lib/api';
 import { useLiveHub } from './lib/realtime';
 import { firstOverview, prefetchHome, rememberSession } from './lib/homePrefetch';
+import { Waiting } from './components/motion/Waiting';
 import { AuthGate } from './features/auth/AuthGate';
 import { DesktopHeader } from './features/shell/DesktopHeader';
+import { MobileDock } from './features/shell/MobileDock';
 import { MobileDrawer } from './features/shell/MobileDrawer';
 import { MobileHeader } from './features/shell/MobileHeader';
+import { lessMotion } from './lib/press';
+import { getWorkspaceTheme } from './lib/workspaceTheme';
 import type { NavView, ShellProps } from './features/shell/navigation';
 
 // Every screen is its own download, so opening the app fetches only the screen on show
@@ -49,11 +53,7 @@ const FawzyFreeCompanion = lazy(async () => ({ default: (await screens.FawzyFree
 const WARM_UP_DELAY_MS = 2500;
 
 function ScreenLoading() {
-  return (
-    <div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-[var(--text-secondary)]">
-      جاري التحميل...
-    </div>
-  );
+  return <Waiting className="min-h-[40vh]" />;
 }
 
 export function App() {
@@ -106,6 +106,8 @@ function OwnerAppShell() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    // The phone's status bar continues the color at the top of the page
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#161412' : '#f1eee8');
   }, [theme]);
 
   useEffect(() => {
@@ -206,6 +208,15 @@ function OwnerAppShell() {
     return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
   }, [isAuthenticated]);
 
+  // Opening a place moves the page up a little. Nothing is rebuilt, so forms and lists keep their state
+  const mainRef = useRef<HTMLElement>(null);
+  const place = view.kind === 'workspace' ? `${view.slug}/${view.tab}` : view.kind;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    if (lessMotion()) return;
+    mainRef.current?.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  }, [place]);
+
   if (!bootstrap) {
     return (
       <div className="pharos-canvas flex min-h-screen items-center justify-center text-sm text-[var(--text-secondary)]">
@@ -279,14 +290,15 @@ function OwnerAppShell() {
       </a>
       {mobileNavOpen && <MobileDrawer {...shell} user={user} onClose={() => setMobileNavOpen(false)} />}
 
-      <div className="glass-shell mx-auto min-h-screen max-w-[1560px] px-4 pb-4 lg:min-h-[calc(100vh-3rem)] lg:rounded-[2rem] lg:p-7">
-        <header className="app-header -mx-4 px-4 py-3 lg:mx-0 lg:mb-6 lg:p-0">
+      <div style={{ '--accent': view.kind === 'workspace' ? getWorkspaceTheme(view.slug).accent : '#DD9933' } as CSSProperties}
+        className="glass-shell mx-auto min-h-dvh max-w-[1560px] px-4 pb-[calc(var(--dock-height)+1.5rem)] lg:pb-7 lg:min-h-[calc(100vh-3rem)] lg:rounded-[2rem] lg:p-7">
+        <header data-over-scene={view.kind === 'overview' ? '' : undefined} className="app-header -mx-4 px-4 py-3 lg:mx-0 lg:mb-6 lg:p-0">
           <MobileHeader {...shell} onOpenMenu={() => setMobileNavOpen(true)} />
           <DesktopHeader {...shell} user={user} liveAlerts={liveAlerts} />
         </header>
 
           {/* Active Page */}
-          <main id="main-content" tabIndex={-1} className="pb-4">
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="pb-4 outline-none">
             <Suspense fallback={<ScreenLoading />}>
             {view.kind === 'overview' && overview && (
               <ExecutiveOverviewPage
@@ -364,6 +376,7 @@ function OwnerAppShell() {
             )}
             </Suspense>
           </main>
+        <MobileDock {...shell} />
       </div>
 
       {/* Free-Roaming Articulated Fawzy Executive Deputy on Screen Floor (Laptop & Mobile) */}

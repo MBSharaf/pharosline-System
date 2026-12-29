@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Archive, Check, ExternalLink, Globe, Mail, MessageCircle, Phone, Sparkles, UserCheck, X } from 'lucide-react';
+import { Waiting } from '../../components/motion/Waiting';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import { api, type PendingOwnerLead, type WorkspaceSummary } from '../../lib/api';
 
@@ -66,8 +67,8 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
   const totalSelected = Object.values(selectedIds).reduce((sum, arr) => sum + arr.length, 0);
 
   return (
-    <div className="space-y-5">
-      <GlassCard strong className="p-5">
+    <div className="space-y-4">
+      <GlassCard strong className="p-4">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold text-[var(--amber-ink)]">
@@ -80,7 +81,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setFilterSlug('all')}
               className={`rounded-xl px-3 py-1.5 text-xs font-bold ${filterSlug === 'all' ? 'bg-[var(--pharos-amber)] text-[#11100E]' : 'glass-pill'}`}
@@ -124,11 +125,11 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
       )}
 
       {loading ? (
-        <GlassCard className="p-10 text-center text-xs text-[var(--text-muted)]">جاري التحميل...</GlassCard>
+        <Waiting />
       ) : items.length === 0 ? (
         <GlassCard className="p-10 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-[var(--amber-ink)]" />
-          <h3 className="mt-3 text-base font-extrabold">لا توجد Leads معلّقة لقرارك حالياً</h3>
+          <h3 className="mt-3 text-xl font-extrabold">لا توجد Leads معلّقة لقرارك حالياً</h3>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             عند تشغيل الوكلاء (`Run Leads`)، أي شركة تقييمها 50% فأقل ستظهر هنا تلقائياً مع كل روابطها وأسباب التقييم.
           </p>
@@ -138,9 +139,9 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
           {items.map((item) => {
             const isChecked = (selectedIds[item.workspaceSlug] ?? []).includes(item.leadId);
             return (
-              <GlassCard key={item.leadId} accentColor={item.workspaceAccentHex} className="space-y-3.5 p-5 ps-6 text-xs">
+              <GlassCard key={item.leadId} accentColor={item.workspaceAccentHex} className="space-y-4 p-4 ps-6 text-xs">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
+                  <div className="flex items-start gap-2">
                     <input
                       type="checkbox"
                       checked={isChecked}
@@ -149,13 +150,13 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">
+                        <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs font-bold">
                           {item.workspaceNameAr}
                         </span>
                         <StatusBadge status="Warning" label={`تقييم ${item.score}%`} />
                       </div>
-                      <h3 className="mt-1.5 text-base font-extrabold">{item.businessName}</h3>
-                      <div className="text-[11px] text-[var(--text-secondary)]">
+                      <h3 className="mt-2 text-xl font-extrabold">{item.businessName}</h3>
+                      <div className="text-xs text-[var(--text-secondary)]">
                         {item.industry} · {item.city}
                       </div>
                     </div>
@@ -167,25 +168,25 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                     <div className="font-bold text-[var(--amber-ink)]">
                       الخدمة المقترحة: {item.recommendedOfferName ?? '—'}
                     </div>
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{item.rationale}</p>
+                    <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.rationale}</p>
                   </div>
                 )}
 
                 {/* Score Criteria Chips */}
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {item.scoreBreakdown.map((sb) => (
-                    <span key={sb.criterion} className="ltr-value rounded-lg border border-[var(--glass-border)] px-2 py-1 text-[10px]">
+                    <span key={sb.criterion} className="ltr-value rounded-lg border border-[var(--glass-border)] px-2 py-1 text-xs">
                       {sb.criterion}: <strong>{sb.rawScore}/5</strong>
                     </span>
                   ))}
                 </div>
 
                 {/* Clickable Contacts & Social Links */}
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {item.primaryEmail && (
                     <a
                       href={`mailto:${item.primaryEmail}`}
-                      className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold"
+                      className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold"
                     >
                       <Mail className="h-3 w-3 text-[var(--amber-ink)]" />
                       <span className="ltr-value">{item.primaryEmail}</span>
@@ -195,7 +196,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                     <>
                       <a
                         href={`tel:${item.primaryPhone}`}
-                        className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-bold"
+                        className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold"
                       >
                         <Phone className="h-3 w-3 text-[var(--amber-ink)]" />
                         <span className="ltr-value">{item.primaryPhone}</span>
@@ -204,7 +205,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                         href={`https://wa.me/${item.primaryPhone.replace(/[^\d]/g, '')}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 rounded-xl bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-400"
+                        className="flex items-center gap-1 rounded-xl bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-emerald-400"
                       >
                         <MessageCircle className="h-3 w-3" />
                         واتساب
@@ -217,7 +218,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                       href={lk.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
+                      className="glass-pill flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold"
                     >
                       <Globe className="h-3 w-3 text-[var(--amber-ink)]" />
                       {lk.label}
@@ -232,7 +233,7 @@ export function PendingDecisionsPage({ workspaces, onDecided }: PendingDecisions
                     value={rejectReasons[item.leadId] ?? ''}
                     onChange={(e) => setRejectReasons((p) => ({ ...p, [item.leadId]: e.target.value }))}
                     placeholder="سبب الرفض أو ملاحظة (اختياري)..."
-                    className="pharos-input w-full rounded-xl px-3 py-1.5 text-[11px]"
+                    className="pharos-input w-full rounded-xl px-3 py-1.5 text-xs"
                   />
                   <div className="flex gap-2">
                     <button

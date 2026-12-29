@@ -1,4 +1,5 @@
 import { Mic, MicOff, Moon, Sun } from 'lucide-react';
+import { SlidingPill } from '../../components/motion/SlidingPill';
 import { cn } from '../../components/ui/GlassPrimitives';
 import type { ShellProps } from './navigation';
 
@@ -34,8 +35,8 @@ export function MicButton({ listening, onToggleMic, className }: Pick<ShellProps
 
 const segment = (active: boolean) =>
   cn(
-    'flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition',
-    active ? 'bg-[var(--solid)] text-[var(--on-solid)]' : 'text-[var(--text-secondary)]',
+    'flex flex-1 items-center justify-center gap-2 rounded-full py-2 text-xs font-bold transition',
+    active ? 'text-[var(--on-solid)]' : 'text-[var(--text-secondary)]',
   );
 
 type PreferenceProps = Pick<ShellProps, 'lang' | 'isDark' | 'onToggleTheme' | 'onToggleLang'>;
@@ -44,7 +45,8 @@ export function PreferenceSwitches({ lang, isDark, onToggleTheme, onToggleLang }
   const ar = lang === 'ar';
   return (
     <div className="space-y-2">
-      <div role="group" aria-label={ar ? 'المظهر' : 'Appearance'} className="nav-pill-track flex gap-1 rounded-full p-1">
+      <div role="group" aria-label={ar ? 'المظهر' : 'Appearance'} className="nav-pill-track relative isolate flex gap-1 rounded-full p-1">
+        <SlidingPill />
         <button type="button" onClick={() => !isDark && onToggleTheme()} aria-pressed={isDark} className={segment(isDark)}>
           <Moon className="h-3.5 w-3.5" /> {ar ? 'داكن' : 'Dark'}
         </button>
@@ -52,7 +54,8 @@ export function PreferenceSwitches({ lang, isDark, onToggleTheme, onToggleLang }
           <Sun className="h-3.5 w-3.5" /> {ar ? 'فاتح' : 'Light'}
         </button>
       </div>
-      <div role="group" aria-label={ar ? 'اللغة' : 'Language'} className="nav-pill-track flex gap-1 rounded-full p-1">
+      <div role="group" aria-label={ar ? 'اللغة' : 'Language'} className="nav-pill-track relative isolate flex gap-1 rounded-full p-1">
+        <SlidingPill />
         <button type="button" onClick={() => !ar && onToggleLang()} aria-pressed={ar} className={segment(ar)}>
           عربي
         </button>

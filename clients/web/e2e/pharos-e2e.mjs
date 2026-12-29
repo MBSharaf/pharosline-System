@@ -411,6 +411,73 @@ async function runAudit() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(700);
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/home-390.png` });
+    // The bottom bar: every tab opens its screen, the pill stands on the open tab, and no screen is wider than the phone
+    const shot = (name) => (process.env.E2E_SHOTS ? page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` }) : undefined);
+    const dock = page.locator('nav[aria-label="التنقل السريع"]');
+    const noOverflow = async (name) => {
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (wide > 0) throw new Error(`${name} is ${wide}px wider than the phone`);
+    };
+    for (const label of ['العروض', 'الرسائل', 'القرارات', 'الرئيسية']) {
+      const tab = dock.getByRole('button', { name: label });
+      await tab.click();
+      await page.waitForTimeout(900);
+      if ((await tab.getAttribute('aria-current')) !== 'page') throw new Error(`Bottom bar did not open: ${label}`);
+      const [pill, box] = [await page.locator('.dock-pill').boundingBox(), await tab.boundingBox()];
+      if (Math.abs(pill.x - box.x) > 2 || Math.abs(pill.width - box.width) > 2) throw new Error(`The pill is not on its tab: ${label}`);
+      await noOverflow(label);
+      await shot(`phone-${label}`);
+    }
+    await page.locator('button[aria-label="Open Navigation"]').click();
+    await page.waitForTimeout(700);
+    await shot('phone-menu');
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog', { name: 'القائمة' }).waitFor({ state: 'detached' });
+    await dock.getByRole('button', { name: 'المشاريع' }).click();
+    const sheet = page.getByRole('dialog', { name: 'افتح مشروع' });
+    await sheet.waitFor();
+    await page.waitForTimeout(600);
+    await shot('phone-projects');
+    await sheet.getByRole('button', { name: /يلا بروكر/ }).click();
+    await sheet.waitFor({ state: 'detached' });
+    const sections = page.locator('header nav[aria-label="أقسام المشروع على الموبايل"] button');
+    for (let i = 0; i < (await sections.count()); i++) {
+      await sections.nth(i).click();
+      await page.waitForTimeout(900);
+      const name = (await sections.nth(i).innerText()).trim();
+      await noOverflow(name);
+      await shot(`phone-section-${i}`);
+    }
+    await dock.getByRole('button', { name: 'الرئيسية' }).click();
+
+    // The emergency stop needs a held finger: a tap does nothing
+    const stop = page.getByRole('button', { name: /مطوّل/ });
+    await stop.click();
+    await page.waitForTimeout(500);
+    if (!(await stop.innerText()).includes('لوقف')) throw new Error('A tap was enough to stop all sending');
+    for (const after of ['لاستئناف', 'لوقف']) {
+      await stop.hover();
+      await page.mouse.down();
+      await page.getByRole('button', { name: new RegExp(after) }).waitFor({ timeout: 6000 });
+      await page.mouse.up();
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    if (process.env.E2E_SHOTS) {
+      await dock.getByRole('button', { name: 'القرارات' }).click();
+      await page.waitForTimeout(130);
+      await shot('phone-moving');
+      await dock.getByRole('button', { name: 'الرئيسية' }).click();
+      await page.evaluate(() => document.documentElement.classList.remove('dark'));
+      await page.waitForTimeout(1200);
+      await shot('phone-light');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForTimeout(600);
+      await shot('desktop-light');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => document.documentElement.classList.add('dark'));
+    }
+    report.screensChecked.push('شريط الموبايل');
+
     await page.locator('[title^="فيروز —"]').click({ force: true });
     const stage = page.getByRole('dialog', { name: 'فيروز' });
     await stage.waitFor();

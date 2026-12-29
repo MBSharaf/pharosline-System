@@ -73,6 +73,12 @@
   - `GmailImapMailbox` (MailKit, MIT) reads replies and bounces with the same app password that sends. If it cannot read for an hour, sending stops: a follow-up must never reach someone who answered.
   - Replies of these people never go to a language model (`RulesOnly`). Fairouz sees only the numbers and company names of the report.
   - Test totals: 49 Domain + 97 Integration (SQLite and Postgres) + Playwright E2E.
+- **Motion and phone layout since 29 Dec 2026** (from the reels the owner sent; written here, no animation library added):
+  - `styles/motion.css` holds all of it. Buttons and Lucide icons move by themselves: an icon only names its move there (`--icon-move`, `--part-move`), and `lib/press.ts` plays it on touch. Do not add per-button hover or `active:` classes.
+  - `components/motion/`: `SlidingPill` (put first in a `relative isolate` row of tabs), `RollingNumber`, `Waiting`, `HoldButton` (for actions a stray tap must not trigger), `useSlideAway` (menus and sheets).
+  - Below `lg` there is a bottom bar (`MobileDock.tsx`); Fairouz stands on it (`--dock-height`). Project summary cards show on phones only in the overview and settings tabs.
+  - Four text sizes only: `text-xs`, `text-sm`, `text-xl`, `text-4xl`. The one exception is the number in `HomeHero.tsx`. Spacing steps are 2, 4, 6, 8.
+  - Arabic text may animate by whole words only, never by letter. Numbers use `toLocaleString('en-US')`.
 - **Current Gate:** Phases `2.1`–`2.11` are built and tested locally. Open items for real use are listed in `docs/08-independent-review.md`.
 - **Future Phase (`Phase F: PHAROSLINE Virtual Office`):** Strictly LOCKED until Owner gives formal written sign-off on `2.11` and explicitly directs starting `Phase F`.
 

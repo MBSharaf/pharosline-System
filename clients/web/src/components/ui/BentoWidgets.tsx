@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { RollingNumber } from '../motion/RollingNumber';
 
 interface TactileMetricCardProps {
   title: string;
@@ -11,7 +12,7 @@ interface TactileMetricCardProps {
 /** One number with its name. The accent only tints the icon. */
 export function TactileMetricCard({ title, value, subtitle, accentColor, icon }: TactileMetricCardProps) {
   return (
-    <div className="rise-in glass-panel rounded-3xl p-4 md:p-5">
+    <div className="rise-in glass-panel rounded-3xl p-4 md:p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="text-xs text-[var(--text-secondary)]">{title}</div>
         <span
@@ -24,8 +25,8 @@ export function TactileMetricCard({ title, value, subtitle, accentColor, icon }:
           {icon}
         </span>
       </div>
-      <div className="figure ltr-value mt-2 w-fit text-4xl tracking-tight">{value}</div>
-      <div className="mt-1 text-[11px] text-[var(--text-muted)]">{subtitle}</div>
+      <div className="figure ltr-value mt-2 w-fit text-4xl tracking-tight"><RollingNumber value={value} /></div>
+      <div className="mt-1 text-xs text-[var(--text-muted)]">{subtitle}</div>
     </div>
   );
 }

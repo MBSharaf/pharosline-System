@@ -107,7 +107,7 @@ export function FairouzMonitorPage() {
   const withoutAi = shown.filter((r) => !r.usedAi && cases.find((c) => c.id === r.caseId)?.group === 'Answers').length;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <GlassCard strong className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl">
           <Activity className="h-5 w-5 text-[var(--ai-ink)]" /> مراقبة فيروز
@@ -134,14 +134,14 @@ export function FairouzMonitorPage() {
 
       <GlassCard>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-lg">
+          <h2 className="flex items-center gap-2 text-xl">
             <ClipboardCheck className="h-5 w-5 text-[var(--amber-ink)]" /> امتحان فيروز
           </h2>
           <button
             type="button"
             onClick={() => void runExam()}
             disabled={running}
-            className="min-h-11 rounded-full bg-[var(--solid)] px-5 text-xs font-bold text-[var(--on-solid)] disabled:opacity-60"
+            className="min-h-11 rounded-full bg-[var(--solid)] px-4 text-xs font-bold text-[var(--on-solid)] disabled:opacity-60"
           >
             {running ? `بتمتحن… ${shown.length} من ${cases.length}` : 'امتحن فيروز'}
           </button>
@@ -151,7 +151,7 @@ export function FairouzMonitorPage() {
         {shown.length > 0 && (
           <>
             <p className="mt-4 text-sm" aria-live="polite">
-              <span className="figure text-2xl">
+              <span className="figure text-xl">
                 {passed} من {running ? shown.length : (last?.total ?? shown.length)}
               </span>{' '}
               صح
@@ -209,7 +209,7 @@ export function FairouzMonitorPage() {
       </GlassCard>
 
       <GlassCard>
-        <h2 className="text-lg">آخر الأسئلة</h2>
+        <h2 className="text-xl">آخر الأسئلة</h2>
         {data?.traces.length === 0 && <p className="mt-3 text-sm text-[var(--text-secondary)]">لسه مفيش أسئلة متسجلة. اسأل فيروز أي حاجة وهتظهر هنا.</p>}
         <ul className="mt-2 divide-y divide-[var(--glass-border)]">
           {data?.traces.map((trace) => (

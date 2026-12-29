@@ -42,7 +42,7 @@ export function FoldIconButton({ label, panelId, open, onToggle, activeCount = 0
     >
       {children}
       {activeCount > 0 && (
-        <span className="ltr-value absolute -top-1 -end-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[var(--pharos-amber)] px-1 text-[10px] font-extrabold text-[#11100E]">
+        <span className="ltr-value absolute -top-1 -end-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[var(--pharos-amber)] px-1 text-xs font-extrabold text-[#11100E]">
           {activeCount}
         </span>
       )}

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App';
+import { installPressFeedback } from './lib/press';
 
 const RELOAD_KEY = 'pharos-reloaded-at';
 const RELOAD_PAUSE_MS = 30_000;
@@ -12,6 +13,8 @@ window.addEventListener('vite:preloadError', () => {
   sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
   window.location.reload();
 });
+
+installPressFeedback();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

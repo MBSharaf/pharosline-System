@@ -109,17 +109,17 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <GlassCard className="p-4">
           <div className="text-xs text-[var(--text-secondary)]">قيمة الصفقات المفتوحة</div>
-          <div className="ltr-value mt-1 text-2xl font-extrabold" style={{ color: accent }}>
-            {openValue.toLocaleString()} EGP
+          <div className="ltr-value mt-1 text-4xl font-extrabold" style={{ color: accent }}>
+            {openValue.toLocaleString('en-US')} EGP
           </div>
         </GlassCard>
         <GlassCard className="p-4">
           <div className="text-xs text-[var(--text-secondary)]">الصفقات المغلقة بنجاح (Closed Won)</div>
-          <div className="ltr-value mt-1 text-2xl font-extrabold text-emerald-400">{wonValue.toLocaleString()} EGP</div>
+          <div className="ltr-value mt-1 text-4xl font-extrabold text-emerald-400">{wonValue.toLocaleString('en-US')} EGP</div>
         </GlassCard>
         <GlassCard className="p-4">
           <div className="text-xs text-[var(--text-secondary)]">متابعات متأخرة</div>
-          <div className={`ltr-value mt-1 text-2xl font-extrabold ${overdueCount > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+          <div className={`ltr-value mt-1 text-4xl font-extrabold ${overdueCount > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
             {overdueCount}
           </div>
         </GlassCard>
@@ -143,17 +143,17 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
           {STAGES.map((col) => {
             const colDeals = deals.filter((d) => d.stage === col.key);
             return (
-              <div key={col.key} className="glass-panel min-w-[260px] flex-1 rounded-3xl p-3.5">
+              <div key={col.key} className="glass-panel min-w-[260px] flex-1 rounded-3xl p-4">
                 <div className="mb-3 flex items-center justify-between border-b border-[var(--glass-border)] pb-2">
                   <span className="text-xs font-extrabold">{col.labelAr}</span>
-                  <span className="ltr-value rounded-full bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[11px] font-bold">
+                  <span className="ltr-value rounded-full bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs font-bold">
                     {colDeals.length}
                   </span>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {colDeals.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-[var(--glass-border)] py-6 text-center text-[11px] text-[var(--text-muted)]">
+                    <div className="rounded-2xl border border-dashed border-[var(--glass-border)] py-6 text-center text-xs text-[var(--text-muted)]">
                       فارغة
                     </div>
                   ) : (
@@ -168,24 +168,24 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
                         >
                           {d.title}
                         </button>
-                        <div className="mt-1 text-[11px] text-[var(--text-secondary)]">{d.leadBusinessName}</div>
+                        <div className="mt-1 text-xs text-[var(--text-secondary)]">{d.leadBusinessName}</div>
                         <div className="ltr-value mt-2 font-extrabold" style={{ color: accent }}>
-                          {d.value.toLocaleString()} {d.currencyCode}
+                          {d.value.toLocaleString('en-US')} {d.currencyCode}
                         </div>
 
                         {d.nextAction && (
-                          <div className={`mt-2 flex items-center gap-1 text-[10px] ${d.isOverdue ? 'text-red-400' : 'text-[var(--text-muted)]'}`}>
+                          <div className={`mt-2 flex items-center gap-1 text-xs ${d.isOverdue ? 'text-red-400' : 'text-[var(--text-muted)]'}`}>
                             {d.isOverdue ? <AlertCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
                             <span>{d.nextAction}</span>
                           </div>
                         )}
 
                         {d.stage !== 'ClosedWon' && d.stage !== 'ClosedLost' && (
-                          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--glass-border)] pt-2">
+                          <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--glass-border)] pt-2">
                             {col.next && (
                               <button
                                 onClick={() => handleMove(d, col.next!)}
-                                className="glass-pill flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold"
+                                className="glass-pill flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold"
                               >
                                 <ArrowLeft className="h-3 w-3" />
                                 المرحلة التالية
@@ -196,7 +196,7 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
                                 setCloseValue(String(d.value));
                                 setCloseModalDeal({ deal: d, won: true });
                               }}
-                              className="flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-emerald-300"
+                              className="flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2 py-1 text-xs font-bold text-emerald-300"
                             >
                               <Trophy className="h-3 w-3" />
                               Won
@@ -206,7 +206,7 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
                                 setCloseValue('0');
                                 setCloseModalDeal({ deal: d, won: false });
                               }}
-                              className="flex items-center gap-1 rounded-lg bg-red-500/15 px-2 py-1 text-[10px] font-bold text-red-300"
+                              className="flex items-center gap-1 rounded-lg bg-red-500/15 px-2 py-1 text-xs font-bold text-red-300"
                             >
                               <XCircle className="h-3 w-3" />
                               Lost
@@ -228,7 +228,7 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className="glass-panel-strong w-full max-w-md rounded-3xl p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-extrabold">
+              <h3 className="text-xl font-extrabold">
                 {closeModalDeal.won ? 'إغلاق صفقة رابحة (Closed Won)' : 'تسجيل خسارة صفقة (Closed Lost)'}
               </h3>
               <button onClick={() => setCloseModalDeal(null)} className="glass-pill rounded-xl p-1.5">
@@ -263,9 +263,9 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
           <div className="glass-panel-strong h-full w-full max-w-lg overflow-y-auto p-6 text-xs">
             <div className="flex items-start justify-between border-b border-[var(--glass-border)] pb-4">
               <div>
-                <h3 className="text-lg font-extrabold">{selectedDeal.summary.title}</h3>
+                <h3 className="text-xl font-extrabold">{selectedDeal.summary.title}</h3>
                 <p className="mt-1 text-[var(--text-secondary)]">
-                  {selectedDeal.summary.leadBusinessName} · <span className="ltr-value">{selectedDeal.summary.value.toLocaleString()} {selectedDeal.summary.currencyCode}</span>
+                  {selectedDeal.summary.leadBusinessName} · <span className="ltr-value">{selectedDeal.summary.value.toLocaleString('en-US')} {selectedDeal.summary.currencyCode}</span>
                 </p>
               </div>
               <button onClick={() => setSelectedDeal(null)} className="glass-pill rounded-xl p-1.5">
@@ -274,18 +274,18 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
             </div>
 
             {selectedDeal.outcome && (
-              <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+              <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
                 <div className="flex items-center gap-2 font-bold">
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   <span>نتيجة الإغلاق: {selectedDeal.outcome.result}</span>
                 </div>
-                <div className="mt-1.5 text-[var(--text-secondary)]">
+                <div className="mt-2 text-[var(--text-secondary)]">
                   القطاع: {selectedDeal.outcome.industry} · {selectedDeal.outcome.persuasionApproach || selectedDeal.outcome.lossReason}
                 </div>
               </div>
             )}
 
-            <form onSubmit={handleAddActivity} className="mt-5 space-y-2">
+            <form onSubmit={handleAddActivity} className="mt-4 space-y-2">
               <div className="font-bold">تسجيل تواصل أو ملاحظة جديدة</div>
               <div className="flex gap-2">
                 <select value={actType} onChange={(e) => setActType(e.target.value)} className="pharos-input rounded-xl px-2.5 py-2">
@@ -308,17 +308,17 @@ export function DealsKanbanPanel({ slug, accent, accentText, onDataChanged }: De
               </div>
             </form>
 
-            <div className="mt-5 space-y-2">
+            <div className="mt-4 space-y-2">
               <div className="font-bold">سجل الأنشطة ({selectedDeal.activities.length})</div>
               {selectedDeal.activities.map((a) => (
                 <div key={a.id} className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3">
                   <div className="flex items-center justify-between">
                     <StatusBadge status="Ready" label={a.activityType} />
-                    <span className="ltr-value text-[10px] text-[var(--text-muted)]">
+                    <span className="ltr-value text-xs text-[var(--text-muted)]">
                       {new Date(a.occurredAt).toLocaleString('en-GB', { hour12: false })}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[var(--text-secondary)]">{a.summary}</p>
+                  <p className="mt-2 text-[var(--text-secondary)]">{a.summary}</p>
                 </div>
               ))}
             </div>

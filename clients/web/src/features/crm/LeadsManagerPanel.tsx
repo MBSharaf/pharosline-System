@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { FoldIconButton, FoldPanel } from '../../components/ui/FoldPanel';
+import { Waiting } from '../../components/motion/Waiting';
 import { GlassCard, StatusBadge } from '../../components/ui/GlassPrimitives';
 import {
   api,
@@ -328,7 +329,7 @@ export function LeadsManagerPanel({
               onChange={(e) => setSearch(e.target.value)}
               aria-label="بحث في العملاء"
               placeholder="ابحث عن عميل..."
-              className="pharos-input h-11 w-full rounded-2xl pe-3 ps-10 text-base"
+              className="pharos-input h-11 w-full rounded-2xl pe-3 ps-10 text-sm"
             />
           </div>
           <FoldIconButton
@@ -365,7 +366,7 @@ export function LeadsManagerPanel({
           </div>
         </FoldPanel>
 
-        <div className="mt-2.5 flex items-center gap-2">
+        <div className="mt-2 flex items-center gap-2">
           <button
             onClick={() => setShowAddModal(true)}
             className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-sm font-extrabold shadow transition active:scale-[0.98]"
@@ -438,7 +439,7 @@ export function LeadsManagerPanel({
               <option value="Replied">Replied</option>
               <option value="Rejected">Rejected</option>
             </select>
-            <button onClick={loadLeads} className="glass-pill rounded-xl px-3.5 py-2 text-xs font-bold">
+            <button onClick={loadLeads} className="glass-pill rounded-xl px-4 py-2 text-xs font-bold">
               بحث
             </button>
           </div>
@@ -446,7 +447,7 @@ export function LeadsManagerPanel({
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={copyFormLink}
-              className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+              className="glass-pill flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
               title={webFormEndpoint}
             >
               <Copy className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
@@ -454,14 +455,14 @@ export function LeadsManagerPanel({
             </button>
             <button
               onClick={openCsvImport}
-              className="glass-pill flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
+              className="glass-pill flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
               استيراد CSV
             </button>
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold shadow transition hover:brightness-110"
+              className="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold shadow transition hover:brightness-110"
               style={{ backgroundColor: accent, color: accentText }}
             >
               <UserPlus className="h-4 w-4" />
@@ -485,12 +486,12 @@ export function LeadsManagerPanel({
       {/* Leads Table */}
       <GlassCard>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-bold">قائمة العملاء المحتملين ({leads.length})</h3>
+          <h3 className="text-xl font-bold">قائمة العملاء المحتملين ({leads.length})</h3>
           <span className="text-xs text-[var(--text-muted)] max-md:hidden">انقر على أي عميل لفتح البطاقة الكاملة والروابط والتحويل لصفقة</span>
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-xs text-[var(--text-muted)]">جاري التحميل...</div>
+          <Waiting className="py-10" />
         ) : leads.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-6 py-12 text-center">
             <div
@@ -499,14 +500,14 @@ export function LeadsManagerPanel({
             >
               <UserPlus className="h-6 w-6" />
             </div>
-            <p className="text-base font-extrabold">ابدأ ببناء قائمة العملاء المحتملين لهذه المساحة</p>
-            <p className="mt-1.5 max-w-md text-xs text-[var(--text-secondary)]">
+            <p className="text-xl font-extrabold">ابدأ ببناء قائمة العملاء المحتملين لهذه المساحة</p>
+            <p className="mt-2 max-w-md text-xs text-[var(--text-secondary)]">
               أضف أول عميل يدوياً أو استورد ملف CSV عربي مع تطبيع أرقام مصر وكشف التكرار الفوري.
             </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               <button
                 onClick={() => setShowAddModal(true)}
-                className="flex items-center gap-1.5 rounded-2xl px-5 py-2.5 text-xs font-extrabold shadow"
+                className="flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold shadow"
                 style={{ backgroundColor: accent, color: accentText }}
               >
                 <Plus className="h-4 w-4" />
@@ -514,7 +515,7 @@ export function LeadsManagerPanel({
               </button>
               <button
                 onClick={openCsvImport}
-                className="glass-pill flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-bold"
+                className="glass-pill flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold"
               >
                 <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
                 جرّب استيراد عينة CSV مصرية جاهزة
@@ -524,16 +525,16 @@ export function LeadsManagerPanel({
         ) : (
           <>
           {/* Phone cards */}
-          <ul className="space-y-2.5 md:hidden">
+          <ul className="space-y-2 md:hidden">
             {leads.map((l) => (
               <li
                 key={l.id}
-                className="relative rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 transition active:scale-[0.98]"
+                className="relative rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 transition active:scale-[0.98]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <button onClick={() => openLead(l.id)} className="min-w-0 text-start after:absolute after:inset-0 after:rounded-2xl">
                     <span className="block text-sm leading-snug font-extrabold">{l.businessName}</span>
-                    <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">
+                    <span className="mt-0.5 block text-xs text-[var(--text-muted)]">
                       {[l.industry, l.city].filter(Boolean).join(' · ')}
                     </span>
                   </button>
@@ -547,9 +548,9 @@ export function LeadsManagerPanel({
                     </span>
                   )}
                 </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
+                <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                   <span className="ltr-value min-w-0 truncate font-semibold">{l.primaryPhone ?? l.primaryEmail ?? ''}</span>
-                  <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="flex shrink-0 items-center gap-2">
                     {l.hasSuppressedContact && <StatusBadge status="Error" label="ممنوع" />}
                     <span className="rounded-full border border-[var(--glass-border)] px-2.5 py-0.5 font-bold text-[var(--text-secondary)]">
                       {STAGE_LABELS[l.stage] ?? l.stage}
@@ -585,19 +586,19 @@ export function LeadsManagerPanel({
                         {l.hasSuppressedContact && <StatusBadge status="Error" label="ممنوع" />}
                       </div>
                       {l.websiteDomain && (
-                        <div className="ltr-value text-[11px] text-[var(--text-muted)]">{l.websiteDomain}</div>
+                        <div className="ltr-value text-xs text-[var(--text-muted)]">{l.websiteDomain}</div>
                       )}
                     </td>
                     <td className="py-3 text-[var(--text-secondary)]">
                       <div>{l.industry}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">{l.city}</div>
+                      <div className="text-xs text-[var(--text-muted)]">{l.city}</div>
                     </td>
-                    <td className="py-3 text-[11px] text-[var(--text-secondary)]">
+                    <td className="py-3 text-xs text-[var(--text-secondary)]">
                       <div className="space-y-1">
                         {l.primaryPhone && <div className="ltr-value font-semibold text-[var(--text-primary)]">{l.primaryPhone}</div>}
                         {l.primaryEmail && <div className="ltr-value text-[var(--text-muted)]">{l.primaryEmail}</div>}
                         {!l.primaryPhone && !l.primaryEmail && (
-                          <div className="text-[10px] text-[var(--text-muted)]">تحقق عبر الروابط</div>
+                          <div className="text-xs text-[var(--text-muted)]">تحقق عبر الروابط</div>
                         )}
                         {l.links && l.links.length > 0 && (
                           <div className="flex flex-wrap gap-1 pt-0.5" onClick={(e) => e.stopPropagation()}>
@@ -607,7 +608,7 @@ export function LeadsManagerPanel({
                                 href={lk.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="rounded-md border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px] font-bold hover:border-[var(--pharos-amber)]"
+                                className="rounded-md border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-xs font-bold hover:border-[var(--pharos-amber)]"
                               >
                                 {lk.label}
                               </a>
@@ -625,22 +626,22 @@ export function LeadsManagerPanel({
                     <td className="py-3">
                       {l.currentScore !== null ? (
                         <span
-                          className={`ltr-value rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
+                          className={`ltr-value rounded-lg px-2 py-0.5 text-xs font-extrabold ${
                             l.currentScore > 50 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
                           }`}
                         >
                           {l.currentScore}%
                         </span>
                       ) : (
-                        <span className="text-[11px] text-[var(--text-muted)]">—</span>
+                        <span className="text-xs text-[var(--text-muted)]">—</span>
                       )}
                     </td>
                     <td className="py-3">
-                      <span className="ltr-value rounded-lg border border-[var(--glass-border)] px-2 py-0.5 text-[11px] font-semibold">
+                      <span className="ltr-value rounded-lg border border-[var(--glass-border)] px-2 py-0.5 text-xs font-semibold">
                         {l.stage}
                       </span>
                     </td>
-                    <td className="ltr-value py-3 text-[11px] text-[var(--text-muted)]">{l.sourceType}</td>
+                    <td className="ltr-value py-3 text-xs text-[var(--text-muted)]">{l.sourceType}</td>
                   </tr>
                 ))}
               </tbody>
@@ -667,11 +668,11 @@ export function LeadsManagerPanel({
               </button>
             </div>
 
-            <div className="mt-5 space-y-5 text-xs">
+            <div className="mt-4 space-y-4 text-xs">
               {/* Instant Digital Audit & AI Score Trigger */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 p-4">
                 <div>
-                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--ai-ink)]">
+                  <div className="flex items-center gap-2 font-extrabold text-[var(--ai-ink)]">
                     <Sparkles className="h-4 w-4" />
                     <span>
                       التقييم الحالي:{' '}
@@ -680,7 +681,7 @@ export function LeadsManagerPanel({
                       </span>
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
                     يفحص الموقع تقنياً ويقيّم الملاءمة (0–100%) ويقترح الخدمة الأنسب من الكتالوج مجاناً ($0).
                   </div>
                 </div>
@@ -688,14 +689,14 @@ export function LeadsManagerPanel({
                   <button
                     onClick={() => handleAuditSingleLead(selectedLead.summary.id)}
                     disabled={auditingNow}
-                    className="rounded-xl bg-[var(--ai-cyan)] px-3.5 py-2 text-xs font-extrabold text-[#0B0A09] disabled:opacity-60"
+                    className="rounded-xl bg-[var(--ai-cyan)] px-4 py-2 text-xs font-extrabold text-[#0B0A09] disabled:opacity-60"
                   >
                     {auditingNow ? 'جاري الفحص...' : 'فحص وتقييم الآن'}
                   </button>
                   <button
                     onClick={() => handleGeneratePitchForLead(selectedLead.summary.id)}
                     disabled={generatingPitch}
-                    className="flex items-center gap-1.5 rounded-xl bg-[var(--pharos-amber)] px-3.5 py-2 text-xs font-extrabold text-[#11100E] disabled:opacity-60"
+                    className="flex items-center gap-2 rounded-xl bg-[var(--pharos-amber)] px-4 py-2 text-xs font-extrabold text-[#11100E] disabled:opacity-60"
                   >
                     <Presentation className="h-3.5 w-3.5" />
                     {generatingPitch ? 'جاري التوليد...' : 'توليد عرض تقديمي + إيميل'}
@@ -706,12 +707,12 @@ export function LeadsManagerPanel({
               {/* AI Analysis & Recommended Service Offer */}
               {selectedEval && (selectedEval.recommendedOfferName || selectedEval.weaknesses.length > 0) && (
                 <div className="rounded-2xl border border-[var(--pharos-amber)]/35 bg-[var(--pharos-amber-soft)] p-4">
-                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--amber-ink)]">
+                  <div className="flex items-center gap-2 font-extrabold text-[var(--amber-ink)]">
                     <Sparkles className="h-4 w-4" />
                     <span>ما يمكننا تقديمه: {selectedEval.recommendedOfferName ?? '—'}</span>
                   </div>
                   {selectedEval.rationale && (
-                    <p className="mt-1.5 text-[var(--text-secondary)]">{selectedEval.rationale}</p>
+                    <p className="mt-2 text-[var(--text-secondary)]">{selectedEval.rationale}</p>
                   )}
                   {selectedEval.weaknesses.length > 0 && (
                     <ul className="mt-2 list-disc space-y-1 ps-4 text-[var(--text-primary)]">
@@ -725,12 +726,12 @@ export function LeadsManagerPanel({
 
               {/* Verified Facts & Profile */}
               {selectedLead.facts.length > 0 && (
-                <div className="space-y-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+                <div className="space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4">
                   <h4 className="font-bold">نبذة وحقائق موثّقة عن الشركة</h4>
                   {selectedLead.facts.slice(0, 5).map((f) => (
-                    <div key={f.id} className="text-[11px] text-[var(--text-secondary)]">
+                    <div key={f.id} className="text-xs text-[var(--text-secondary)]">
                       • {f.value}{' '}
-                      <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-[10px] text-[var(--amber-ink)] underline">
+                      <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-xs text-[var(--amber-ink)] underline">
                         ({f.sourceName})
                       </a>
                     </div>
@@ -748,7 +749,7 @@ export function LeadsManagerPanel({
                       href={lk.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold hover:border-[var(--pharos-amber)]"
+                      className="glass-pill flex items-center gap-2 rounded-xl px-3 py-2 font-semibold hover:border-[var(--pharos-amber)]"
                     >
                       <Globe className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                       <span>{lk.label}</span>
@@ -760,7 +761,7 @@ export function LeadsManagerPanel({
                       href={`https://wa.me/${selectedLead.summary.primaryWhatsApp.replace(/[^\d]/g, '')}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-bold text-emerald-300"
+                      className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-bold text-emerald-300"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       <span>فتح واتساب (مُساعَد)</span>
@@ -769,7 +770,7 @@ export function LeadsManagerPanel({
                   {selectedLead.summary.primaryPhone && (
                     <a
                       href={`tel:${selectedLead.summary.primaryPhone}`}
-                      className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold"
+                      className="glass-pill flex items-center gap-2 rounded-xl px-3 py-2 font-semibold"
                     >
                       <Phone className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
                       <span className="ltr-value">{selectedLead.summary.primaryPhone}</span>
@@ -790,10 +791,10 @@ export function LeadsManagerPanel({
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="ltr-value font-bold">{c.value}</span>
-                          <span className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-[10px]">{c.channel}</span>
-                          {c.personName && <span className="text-[11px] text-[var(--amber-ink)]">({c.personName})</span>}
+                          <span className="rounded bg-[var(--glass-surface-subtle)] px-1.5 py-0.5 text-xs">{c.channel}</span>
+                          {c.personName && <span className="text-xs text-[var(--amber-ink)]">({c.personName})</span>}
                         </div>
-                        <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                        <div className="mt-1 text-xs text-[var(--text-muted)]">
                           الأساس: <span className="ltr-value font-semibold">{c.activePermissionBasis}</span>
                           {c.permissionEvidence ? ` — ${c.permissionEvidence}` : ''}
                         </div>
@@ -803,7 +804,7 @@ export function LeadsManagerPanel({
                       ) : (
                         <button
                           onClick={() => handleSuppressContact(c.channel, c.value)}
-                          className="flex items-center gap-1 rounded-xl border border-red-500/30 px-2.5 py-1.5 text-[11px] text-red-300 hover:bg-red-500/10"
+                          className="flex items-center gap-1 rounded-xl border border-red-500/30 px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-500/10"
                         >
                           <Ban className="h-3 w-3" />
                           منع عالمياً
@@ -815,7 +816,7 @@ export function LeadsManagerPanel({
               </div>
 
               {selectedLead.notes && (
-                <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+                <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4">
                   <div className="mb-1 font-bold">ملاحظات</div>
                   <p className="text-[var(--text-secondary)]">{selectedLead.notes}</p>
                 </div>
@@ -824,7 +825,7 @@ export function LeadsManagerPanel({
               {/* Convert to Deal */}
               <div className="rounded-2xl border border-[var(--pharos-amber)]/30 bg-[var(--pharos-amber-soft)] p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold">
+                  <span className="flex items-center gap-2 font-bold">
                     <Briefcase className="h-4 w-4 text-[var(--amber-ink)]" />
                     تحويل هذا العميل إلى صفقة (CRM Kanban)
                   </span>
@@ -847,7 +848,7 @@ export function LeadsManagerPanel({
                     <option value="">اختر الخدمة/الباقة</option>
                     {services.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.nameAr} ({s.priceAmount.toLocaleString()} {s.currencyCode})
+                        {s.nameAr} ({s.priceAmount.toLocaleString('en-US')} {s.currencyCode})
                       </option>
                     ))}
                   </select>
@@ -861,7 +862,7 @@ export function LeadsManagerPanel({
                 </div>
                 <button
                   onClick={() => handleConvertToDeal(selectedLead)}
-                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 font-extrabold"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 font-extrabold"
                   style={{ backgroundColor: accent, color: accentText }}
                 >
                   <Plus className="h-4 w-4" />
@@ -878,7 +879,7 @@ export function LeadsManagerPanel({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className="glass-panel-strong max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-extrabold">إضافة عميل محتمل (Lead) يدوياً</h3>
+              <h3 className="text-xl font-extrabold">إضافة عميل محتمل (Lead) يدوياً</h3>
               <button onClick={() => setShowAddModal(false)} className="glass-pill rounded-xl p-1.5">
                 <X className="h-4 w-4" />
               </button>
@@ -915,7 +916,7 @@ export function LeadsManagerPanel({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className="glass-panel-strong max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-lg font-extrabold">
+              <h3 className="flex items-center gap-2 text-xl font-extrabold">
                 <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
                 استيراد عملاء عبر CSV (معاينة ذكية + منع التكرار + تطبيع أرقام مصر)
               </h3>
@@ -926,7 +927,7 @@ export function LeadsManagerPanel({
 
             <div className="space-y-4 text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                <label className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 font-bold">
+                <label className="glass-pill flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 font-bold">
                   <Upload className="h-4 w-4 text-[var(--amber-ink)]" />
                   رفع ملف CSV (UTF-8)
                   <input type="file" accept=".csv,text/csv" onChange={handleCsvFileUpload} className="hidden" />
@@ -952,32 +953,32 @@ export function LeadsManagerPanel({
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
                 placeholder="الصق بيانات CSV هنا (يدعم الأعمدة العربية والإنجليزية)..."
-                className="pharos-input ltr-value w-full rounded-2xl p-3 font-mono text-[11px]"
+                className="pharos-input ltr-value w-full rounded-2xl p-3 font-mono text-xs"
               />
 
               {csvPreview && (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <div className="glass-pill rounded-xl p-3 text-center">
-                      <div className="ltr-value text-lg font-extrabold text-emerald-400">{csvPreview.validCount}</div>
-                      <div className="text-[11px]">صالح للاستيراد</div>
+                      <div className="ltr-value text-xl font-extrabold text-emerald-400">{csvPreview.validCount}</div>
+                      <div className="text-xs">صالح للاستيراد</div>
                     </div>
                     <div className="glass-pill rounded-xl p-3 text-center">
-                      <div className="ltr-value text-lg font-extrabold text-amber-400">{csvPreview.duplicateCount}</div>
-                      <div className="text-[11px]">مكرر (سيتم تخطيه)</div>
+                      <div className="ltr-value text-xl font-extrabold text-amber-400">{csvPreview.duplicateCount}</div>
+                      <div className="text-xs">مكرر (سيتم تخطيه)</div>
                     </div>
                     <div className="glass-pill rounded-xl p-3 text-center">
-                      <div className="ltr-value text-lg font-extrabold text-red-400">{csvPreview.suppressedCount}</div>
-                      <div className="text-[11px]">ممنوع عالمياً</div>
+                      <div className="ltr-value text-xl font-extrabold text-red-400">{csvPreview.suppressedCount}</div>
+                      <div className="text-xs">ممنوع عالمياً</div>
                     </div>
                     <div className="glass-pill rounded-xl p-3 text-center">
-                      <div className="ltr-value text-lg font-extrabold text-[var(--text-muted)]">{csvPreview.invalidCount}</div>
-                      <div className="text-[11px]">غير مكتمل</div>
+                      <div className="ltr-value text-xl font-extrabold text-[var(--text-muted)]">{csvPreview.invalidCount}</div>
+                      <div className="text-xs">غير مكتمل</div>
                     </div>
                   </div>
 
                   <div className="max-h-52 overflow-y-auto rounded-2xl border border-[var(--glass-border)]">
-                    <table className="w-full text-start text-[11px]">
+                    <table className="w-full text-start text-xs">
                       <thead className="bg-[var(--glass-surface-subtle)] text-[var(--text-muted)]">
                         <tr>
                           <th className="p-2">#</th>

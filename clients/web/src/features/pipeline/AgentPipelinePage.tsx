@@ -4,7 +4,6 @@ import {
   Activity,
   CheckCircle2,
   Clock,
-  Cpu,
   ExternalLink,
   Globe,
   Mail,
@@ -250,7 +249,7 @@ export function AgentPipelinePage({
   }, [workspaces, batch, eventsByRun]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Command Header */}
       <div className="glass-hero-card relative overflow-hidden rounded-[2rem] p-6">
         <div className="relative flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -259,24 +258,24 @@ export function AgentPipelinePage({
               <Radar className="h-3.5 w-3.5" />
               <span>Real-Time Multi-Agent Pipeline · 3 مسارات متوازية ومعزولة ($0)</span>
             </div>
-            <h2 className="text-2xl font-extrabold">محرك جلب وتدقيق وتقييم العملاء الحي</h2>
+            <h2 className="text-xl font-extrabold">محرك جلب وتدقيق وتقييم العملاء الحي</h2>
             <p className="mt-1 max-w-2xl text-xs opacity-85 sm:text-sm">
               ضغطة واحدة تُطلق 3 وكلاء بالتوازي (PHAROSLINE · SuperMalaab · DentTag) عبر Overture مصر + الفحص الرقمي الحتمي + Sellbird Adapter. الحركة تحدث حصراً على أحداث SignalR الحقيقية.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => handleRunLeads()}
               disabled={starting || anyRunning}
-              className="flex items-center gap-2 rounded-2xl bg-[var(--solid)] px-5 py-3 text-xs font-extrabold text-[var(--on-solid)] transition hover:opacity-90 disabled:opacity-60"
+              className="flex items-center gap-2 rounded-2xl bg-[var(--solid)] px-4 py-3 text-xs font-extrabold text-[var(--on-solid)] transition hover:opacity-90 disabled:opacity-60"
             >
               {anyRunning || starting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4 fill-current" />}
               <span>{anyRunning ? 'الوكلاء شغالين دلوقتي...' : 'تشغيل الكل الآن (Run Leads)'}</span>
             </button>
             <button
               onClick={onOpenPendingDecisions}
-              className="flex items-center gap-1.5 rounded-2xl bg-[var(--panel)] px-4 py-3 text-xs font-bold transition hover:opacity-90"
+              className="flex items-center gap-2 rounded-2xl bg-[var(--panel)] px-4 py-3 text-xs font-bold transition hover:opacity-90"
             >
               <UserCheck className="h-4 w-4 text-[var(--amber-ink)]" />
               <span>بانتظار قرارك (≤50%)</span>
@@ -299,20 +298,20 @@ export function AgentPipelinePage({
           const isRunning = run?.status === 'Running' || run?.status === 'Queued';
 
           return (
-            <GlassCard key={ws.id} strong accentColor={theme.accent} className="space-y-4 p-5 ps-6">
+            <GlassCard key={ws.id} strong accentColor={theme.accent} className="space-y-4 p-4 ps-6">
               {/* Swimlane Header */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="ltr-value rounded-full px-3 py-0.5 text-[11px] font-extrabold"
+                    className="ltr-value rounded-full px-3 py-0.5 text-xs font-extrabold"
                     style={{ backgroundColor: theme.accent, color: theme.accentText }}
                   >
                     {ws.nameEn}
                   </span>
-                  <h3 className="text-base font-extrabold">{ws.nameAr}</h3>
+                  <h3 className="text-xl font-extrabold">{ws.nameAr}</h3>
                   {isRunning ? (
-                    <span className="ai-pulse-ring inline-flex items-center gap-1.5 rounded-full bg-[var(--ai-cyan)]/15 px-3 py-1 text-[11px] font-bold text-[var(--ai-ink)]">
-                      <Cpu className="h-3.5 w-3.5 animate-spin" />
+                    <span className="ai-pulse-ring inline-flex items-center gap-2 rounded-full bg-[var(--ai-cyan)]/15 px-3 py-1 text-xs font-bold text-[var(--ai-ink)]">
+                      <span aria-hidden="true" className="ai-sweep h-3.5 w-3.5" />
                       يعمل لحظياً الآن
                     </span>
                   ) : (
@@ -333,14 +332,14 @@ export function AgentPipelinePage({
 
                 <div className="flex items-center gap-2">
                   {run && (
-                    <span className="ltr-value text-[11px] text-[var(--text-muted)]">
+                    <span className="ltr-value text-xs text-[var(--text-muted)]">
                       Events: {events.length} · Audited: {run.leadsAudited}
                     </span>
                   )}
                   <button
                     onClick={() => handleRunLeads([ws.slug])}
                     disabled={starting || isRunning}
-                    className="glass-pill flex items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
+                    className="glass-pill flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50"
                   >
                     <Play className="h-3 w-3" style={{ color: theme.accent }} />
                     تشغيل هذه المساحة فقط
@@ -378,12 +377,12 @@ export function AgentPipelinePage({
                             : 'border-[var(--glass-border)] bg-[var(--glass-surface-subtle)]'
                         }`}
                       >
-                        <div className="mb-2.5 flex items-center justify-between gap-1">
+                        <div className="mb-2 flex items-center justify-between gap-1">
                           <div>
                             <div className="text-xs font-extrabold">{st.labelAr}</div>
-                            <div className="text-[10px] text-[var(--text-muted)]">{st.sub}</div>
+                            <div className="text-xs text-[var(--text-muted)]">{st.sub}</div>
                           </div>
-                          <span className="ltr-value rounded-full bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-extrabold">
+                          <span className="ltr-value rounded-full bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs font-extrabold">
                             {stationCards.length}
                           </span>
                         </div>
@@ -400,13 +399,13 @@ export function AgentPipelinePage({
                                 exit={{ opacity: 0, scale: 0.92 }}
                                 transition={{ type: 'spring', stiffness: 360, damping: 28 }}
                                 onClick={() => openLeadInspector(card.leadId)}
-                                className="glass-panel w-full rounded-xl p-2.5 text-start text-[11px] transition hover:border-[var(--pharos-amber)]/60"
+                                className="glass-panel w-full rounded-xl p-2.5 text-start text-xs transition hover:border-[var(--pharos-amber)]/60"
                               >
-                                <div className="flex items-start justify-between gap-1.5">
+                                <div className="flex items-start justify-between gap-2">
                                   <span className="line-clamp-1 font-bold">{card.leadName}</span>
                                   {card.score !== null && (
                                     <span
-                                      className={`ltr-value shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                      className={`ltr-value shrink-0 rounded-md px-1.5 py-0.5 text-xs font-extrabold ${
                                         card.score > 50
                                           ? 'bg-emerald-500/20 text-emerald-400'
                                           : 'bg-amber-500/20 text-amber-400'
@@ -416,10 +415,10 @@ export function AgentPipelinePage({
                                     </span>
                                   )}
                                 </div>
-                                <div className="mt-1 line-clamp-1 text-[10px] text-[var(--text-muted)]">
+                                <div className="mt-1 line-clamp-1 text-xs text-[var(--text-muted)]">
                                   {card.summary}
                                 </div>
-                                <div className="mt-1 text-[9px] font-semibold text-[var(--amber-ink)]">
+                                <div className="mt-1 text-xs font-semibold text-[var(--amber-ink)]">
                                   اضغط لفتح الإيميل والرقم والسوشيال والتقرير ←
                                 </div>
                               </motion.button>
@@ -427,13 +426,13 @@ export function AgentPipelinePage({
                           </AnimatePresence>
 
                           {overflowCount > 0 && (
-                            <div className="rounded-xl bg-[var(--glass-surface-subtle)] py-1.5 text-center text-[10px] font-bold text-[var(--text-secondary)]">
+                            <div className="rounded-xl bg-[var(--glass-surface-subtle)] py-1.5 text-center text-xs font-bold text-[var(--text-secondary)]">
                               +{overflowCount} كارت إضافي
                             </div>
                           )}
 
                           {stationCards.length === 0 && (
-                            <div className="flex h-[76px] items-center justify-center rounded-xl border border-dashed border-[var(--glass-border)] text-[10px] text-[var(--text-muted)]">
+                            <div className="flex h-[76px] items-center justify-center rounded-xl border border-dashed border-[var(--glass-border)] text-xs text-[var(--text-muted)]">
                               {isRunning ? 'بانتظار الدفعة...' : '—'}
                             </div>
                           )}
@@ -446,15 +445,15 @@ export function AgentPipelinePage({
 
               {/* Latest Event Ticker */}
               {events.length > 0 && (
-                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3.5 py-2 text-[11px]">
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-4 py-2 text-xs">
                   <div className="flex min-w-0 items-center gap-2">
                     <Activity className="h-3.5 w-3.5 shrink-0 text-[var(--ai-ink)]" />
-                    <span className="ltr-value font-mono text-[10px] text-[var(--text-muted)]">
+                    <span className="ltr-value font-mono text-xs text-[var(--text-muted)]">
                       #{events[events.length - 1].sequence}
                     </span>
                     <span className="truncate text-[var(--text-secondary)]">{events[events.length - 1].summary}</span>
                   </div>
-                  <span className="ltr-value shrink-0 text-[10px] text-emerald-400">$0.00</span>
+                  <span className="ltr-value shrink-0 text-xs text-emerald-400">$0.00</span>
                 </div>
               )}
             </GlassCard>
@@ -469,11 +468,11 @@ export function AgentPipelinePage({
             {inspectorLoading || !inspector ? (
               <div className="py-16 text-center text-sm text-[var(--text-secondary)]">جاري تحميل تقرير الوكلاء...</div>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3 border-b border-[var(--glass-border)] pb-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="ltr-value rounded-full bg-[var(--pharos-amber-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--amber-ink)]">
+                      <span className="ltr-value rounded-full bg-[var(--pharos-amber-soft)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--amber-ink)]">
                         {inspector.currentScore ?? 0}%
                       </span>
                       <StatusBadge status={inspector.stage === 'Pitching' ? 'Connected' : 'Warning'} label={inspector.stage} />
@@ -485,7 +484,7 @@ export function AgentPipelinePage({
                     <button
                       onClick={handleGeneratePitchFromInspector}
                       disabled={generatingPitch}
-                      className="mt-3 flex items-center gap-1.5 rounded-xl bg-[var(--pharos-amber)] px-3.5 py-2 text-xs font-extrabold text-[#11100E] shadow transition hover:brightness-110 disabled:opacity-60"
+                      className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--pharos-amber)] px-4 py-2 text-xs font-extrabold text-[#11100E] shadow transition hover:brightness-110 disabled:opacity-60"
                     >
                       <Presentation className="h-3.5 w-3.5" />
                       <span>{generatingPitch ? 'جاري توليد العرض (8 شرائح)...' : 'توليد العرض التقديمي والإيميل الآن'}</span>
@@ -500,7 +499,7 @@ export function AgentPipelinePage({
                 <div className="space-y-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4">
                   <div className="flex items-center justify-between">
                     <h4 className="font-extrabold">بيانات التواصل والموقع وحسابات السوشيال ميديا</h4>
-                    <span className="ltr-value text-[10px] text-[var(--text-muted)]">
+                    <span className="ltr-value text-xs text-[var(--text-muted)]">
                       {inspector.contacts.length} تواصل · {inspector.links.length} رابط
                     </span>
                   </div>
@@ -513,10 +512,10 @@ export function AgentPipelinePage({
                         const isWa = c.channel === 'WhatsApp';
                         const cleanDigits = c.value.replace(/[^\d]/g, '');
                         return (
-                          <div key={c.id} className="flex items-center gap-1.5">
+                          <div key={c.id} className="flex items-center gap-2">
                             <a
                               href={isEmail ? `mailto:${c.value}` : `tel:${c.value}`}
-                              className="glass-pill flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-bold hover:border-[var(--pharos-amber)]"
+                              className="glass-pill flex items-center gap-2 rounded-xl px-3 py-1.5 font-bold hover:border-[var(--pharos-amber)]"
                             >
                               {isEmail ? (
                                 <Mail className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
@@ -541,7 +540,7 @@ export function AgentPipelinePage({
                       })}
                     </div>
                   ) : (
-                    <div className="text-[11px] text-[var(--text-muted)]">
+                    <div className="text-xs text-[var(--text-muted)]">
                       لم يُنشر بريد أو رقم مباشر في الصفحة العامة — استخدم رابط الموقع أو السوشيال أو خرائط جوجل أدناه للتحقق الفوري.
                     </div>
                   )}
@@ -569,7 +568,7 @@ export function AgentPipelinePage({
                             href={lk.url}
                             target="_blank"
                             rel="noreferrer"
-                            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold transition hover:brightness-110 ${badgeClass}`}
+                            className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 font-bold transition hover:brightness-110 ${badgeClass}`}
                           >
                             {p === 'googlemaps' ? (
                               <MapPin className="h-3.5 w-3.5" />
@@ -589,13 +588,13 @@ export function AgentPipelinePage({
 
                 {/* Verified Profile & Facts */}
                 {inspector.facts.length > 0 && (
-                  <div className="space-y-1.5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+                  <div className="space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4">
                     <h4 className="font-extrabold">نبذة وحقائق موثّقة عن النشاط</h4>
                     {inspector.facts.slice(0, 4).map((f) => (
-                      <div key={f.id} className="text-[11px] text-[var(--text-secondary)]">
+                      <div key={f.id} className="text-xs text-[var(--text-secondary)]">
                         <span className="font-bold text-[var(--text-primary)]">• </span>
                         {f.value}{' '}
-                        <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-[10px] text-[var(--amber-ink)] underline">
+                        <a href={f.sourceUrl} target="_blank" rel="noreferrer" className="ltr-value text-xs text-[var(--amber-ink)] underline">
                           ({f.sourceName})
                         </a>
                       </div>
@@ -605,13 +604,13 @@ export function AgentPipelinePage({
 
                 {/* Recommended Offer & Rationale */}
                 <div className="rounded-2xl border border-[var(--pharos-amber)]/35 bg-[var(--pharos-amber-soft)] p-4">
-                  <div className="flex items-center gap-1.5 font-extrabold text-[var(--amber-ink)]">
+                  <div className="flex items-center gap-2 font-extrabold text-[var(--amber-ink)]">
                     <Sparkles className="h-4 w-4" />
                     <span>ما يمكننا تقديمه تحديداً: {inspector.recommendedOfferName}</span>
                   </div>
-                  <p className="mt-1.5 text-[var(--text-secondary)]">{inspector.rationale}</p>
+                  <p className="mt-2 text-[var(--text-secondary)]">{inspector.rationale}</p>
                   {inspector.weaknesses.length > 0 && (
-                    <ul className="mt-2.5 list-disc space-y-1 ps-4 text-[var(--text-primary)]">
+                    <ul className="mt-2 list-disc space-y-1 ps-4 text-[var(--text-primary)]">
                       {inspector.weaknesses.map((w, i) => (
                         <li key={i}>{w}</li>
                       ))}
@@ -629,7 +628,7 @@ export function AgentPipelinePage({
                           <span className="ltr-value font-bold">{item.criterion} (Weight {item.weight}%)</span>
                           <span className="ltr-value font-extrabold text-[var(--amber-ink)]">{item.rawScore} / 5</span>
                         </div>
-                        <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{item.reason}</p>
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.reason}</p>
                       </div>
                     ))}
                   </div>
@@ -638,21 +637,21 @@ export function AgentPipelinePage({
                 {/* Deterministic Digital Audit Technical Findings */}
                 {inspector.audit && (
                   <div>
-                    <h4 className="mb-2 flex items-center gap-1.5 font-extrabold">
+                    <h4 className="mb-2 flex items-center gap-2 font-extrabold">
                       <ShieldCheck className="h-4 w-4 text-[var(--ai-ink)]" />
                       نتيجة الفحص الرقمي الحتمي (C# Digital Audit)
                     </h4>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       <div className="glass-pill rounded-xl p-2.5 text-center">
-                        <div className="text-[10px] text-[var(--text-muted)]">HTTPS</div>
+                        <div className="text-xs text-[var(--text-muted)]">HTTPS</div>
                         <div className="font-extrabold">{inspector.audit.hasHttps ? '✅ آمن' : '❌ غير آمن'}</div>
                       </div>
                       <div className="glass-pill rounded-xl p-2.5 text-center">
-                        <div className="text-[10px] text-[var(--text-muted)]">السرعة (TTFB)</div>
+                        <div className="text-xs text-[var(--text-muted)]">السرعة (TTFB)</div>
                         <div className="ltr-value font-extrabold">{inspector.audit.ttfbMs} ms</div>
                       </div>
                       <div className="glass-pill rounded-xl p-2.5 text-center">
-                        <div className="text-[10px] text-[var(--text-muted)]">الموبايل & SEO</div>
+                        <div className="text-xs text-[var(--text-muted)]">الموبايل & SEO</div>
                         <div className="font-extrabold">
                           {inspector.audit.hasMobileViewport ? '📱' : '❌'} / {inspector.audit.hasSeoMeta ? 'SEO ✅' : 'SEO ❌'}
                         </div>
@@ -663,19 +662,19 @@ export function AgentPipelinePage({
 
                 {/* Agent Execution Steps & Cost */}
                 <div>
-                  <h4 className="mb-2 flex items-center gap-1.5 font-extrabold">
+                  <h4 className="mb-2 flex items-center gap-2 font-extrabold">
                     <Clock className="h-4 w-4 text-[var(--text-muted)]" />
                     خطوات الوكلاء والتكلفة
                   </h4>
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {inspector.steps.map((s) => (
                       <div key={s.id} className="flex items-center justify-between rounded-xl border border-[var(--glass-border)] px-3 py-2">
                         <div className="flex items-center gap-2">
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                           <span className="ltr-value font-bold">{s.agent}</span>
-                          <span className="text-[11px] text-[var(--text-secondary)]">{s.summary}</span>
+                          <span className="text-xs text-[var(--text-secondary)]">{s.summary}</span>
                         </div>
-                        <span className="ltr-value text-[10px] font-bold text-emerald-400">${s.costUsd.toFixed(4)}</span>
+                        <span className="ltr-value text-xs font-bold text-emerald-400">${s.costUsd.toFixed(4)}</span>
                       </div>
                     ))}
                   </div>

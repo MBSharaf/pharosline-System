@@ -56,14 +56,14 @@ export function FollowUpList({ overview, onOpenPending, onOpenInbox, onOpenPipel
   return (
     <section aria-label="محتاج متابعة منك" className="rise-in lg:px-2">
       <div className="flex items-baseline justify-between gap-3 pb-2">
-        <h2 className="text-xl md:text-2xl">محتاج متابعة منك</h2>
+        <h2 className="text-xl">محتاج متابعة منك</h2>
         {followUpsTotal > 0 && <span className="text-xs text-[var(--text-secondary)]">{followUpsTotal} صفقة مفتوحة</span>}
       </div>
 
       <div className="divide-y divide-[var(--glass-border)]">
         {notices.map((notice) => (
           <Row key={notice.key} mark={notice.icon} title={notice.title} onClick={notice.open}>
-            <span className="ltr-value text-2xl">{notice.count}</span>
+            <span className="ltr-value text-4xl">{notice.count}</span>
           </Row>
         ))}
 
@@ -91,7 +91,7 @@ export function FollowUpList({ overview, onOpenPending, onOpenInbox, onOpenPipel
                     <span className="truncate text-sm font-bold">{item.businessName}</span>
                     <span
                       className={cn(
-                        'rounded-full px-2.5 py-0.5 text-[10px]',
+                        'rounded-full px-2.5 py-0.5 text-xs',
                         item.isOverdue ? 'bg-[var(--pharos-amber)] text-[#11100E]' : 'bg-[var(--glass-surface-subtle)]',
                       )}
                     >
@@ -100,7 +100,7 @@ export function FollowUpList({ overview, onOpenPending, onOpenInbox, onOpenPipel
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-[var(--text-secondary)]">
                     <span className="ltr-value">
-                      {item.value.toLocaleString()} {item.currencyCode}
+                      {item.value.toLocaleString('en-US')} {item.currencyCode}
                     </span>{' '}
                     · {item.title}
                   </span>
@@ -116,7 +116,7 @@ export function FollowUpList({ overview, onOpenPending, onOpenInbox, onOpenPipel
                   <button
                     type="button"
                     onClick={() => onSelectWorkspace(item.workspaceSlug, 'deals')}
-                    className="ms-auto min-h-10 rounded-full bg-[var(--solid)] px-5 font-bold text-[var(--on-solid)] transition hover:opacity-90"
+                    className="ms-auto min-h-10 rounded-full bg-[var(--solid)] px-4 font-bold text-[var(--on-solid)] transition hover:opacity-90"
                   >
                     افتح الصفقات
                   </button>
@@ -136,7 +136,7 @@ export function FollowUpList({ overview, onOpenPending, onOpenInbox, onOpenPipel
           <button
             type="button"
             onClick={onOpenPipeline}
-            className="mt-4 min-h-10 rounded-full bg-[var(--solid)] px-5 text-xs font-bold text-[var(--on-solid)] transition hover:opacity-90"
+            className="mt-4 min-h-10 rounded-full bg-[var(--solid)] px-4 text-xs font-bold text-[var(--on-solid)] transition hover:opacity-90"
           >
             شغّل الوكلاء يجيبوا عملاء
           </button>

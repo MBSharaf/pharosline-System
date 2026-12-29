@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, CircleCheck, CirclePause, CirclePlay, ExternalLink, RefreshCw, Search, TriangleAlert } from 'lucide-react';
+import { RollingNumber } from '../../components/motion/RollingNumber';
+import { Waiting } from '../../components/motion/Waiting';
 import { GlassCard } from '../../components/ui/GlassPrimitives';
 import { api, ApiError, type CampaignLead, type EmailCampaign } from '../../lib/api';
 
@@ -36,7 +38,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('ar-EG-u-nu-latn', { 
 function Tile({ value, label }: { value: string; label: string }) {
   return (
     <div className="glass-panel min-w-0 rounded-3xl p-4">
-      <div className="figure text-xl sm:text-2xl">{value}</div>
+      <div className="figure text-xl"><RollingNumber value={value} /></div>
       <div className="mt-1 text-xs text-[var(--text-secondary)]">{label}</div>
     </div>
   );
@@ -90,7 +92,7 @@ function Person({ lead, busy, onRetry }: { lead: CampaignLead; busy: boolean; on
             {[lead.linkedIn && { url: lead.linkedIn, name: 'LinkedIn' }, lead.website && { url: lead.website, name: 'موقع الشركة' }].map(
               (link) =>
                 link && (
-                  <a key={link.name} href={link.url} target="_blank" rel="noreferrer" className="flex min-h-9 items-center gap-1.5 font-bold text-[var(--ai-ink)]">
+                  <a key={link.name} href={link.url} target="_blank" rel="noreferrer" className="flex min-h-9 items-center gap-2 font-bold text-[var(--ai-ink)]">
                     <ExternalLink className="h-3.5 w-3.5" /> {link.name}
                   </a>
                 ),
@@ -153,9 +155,11 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
 
   if (!data)
     return (
-      <p role="status" className="py-16 text-center text-sm text-[var(--text-secondary)]">
-        {error ?? 'جاري التحميل...'}
-      </p>
+      error ? (
+        <p role="alert" className="py-16 text-center text-sm text-[var(--text-secondary)]">{error}</p>
+      ) : (
+        <Waiting />
+      )
     );
 
   const n = data.numbers;
@@ -167,7 +171,7 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
   const ready = data.blockers.length === 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <GlassCard strong>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -184,11 +188,11 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
               <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} /> اقرا الشيت دلوقتي
             </button>
             {data.isRunning ? (
-              <button type="button" disabled={busy} onClick={() => void act(() => api.stopEmailCampaign(slug))} className="min-h-11 rounded-full bg-red-500 px-5 text-xs font-bold text-white disabled:opacity-60">
+              <button type="button" disabled={busy} onClick={() => void act(() => api.stopEmailCampaign(slug))} className="min-h-11 rounded-full bg-red-500 px-4 text-xs font-bold text-white disabled:opacity-60">
                 وقّف الإرسال
               </button>
             ) : (
-              <button type="button" disabled={busy || !ready} onClick={() => setConfirming(true)} className="min-h-11 rounded-full bg-[var(--solid)] px-5 text-xs font-bold text-[var(--on-solid)] disabled:opacity-50">
+              <button type="button" disabled={busy || !ready} onClick={() => setConfirming(true)} className="min-h-11 rounded-full bg-[var(--solid)] px-4 text-xs font-bold text-[var(--on-solid)] disabled:opacity-50">
                 شغّل الإرسال
               </button>
             )}
@@ -199,10 +203,10 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
           <div role="alertdialog" aria-label="تأكيد تشغيل الإرسال" className="mt-4 rounded-2xl border border-[var(--glass-border)] p-4 text-sm">
             <p className="font-bold">السيرفر هيبدأ يبعت {n.readyToSend} رسالة متراجعة، {n.dailyLimit} في اليوم، من غير ما يسألك تاني. أشغّله؟</p>
             <div className="mt-3 flex gap-2">
-              <button type="button" disabled={busy} onClick={() => void act(() => api.startEmailCampaign(slug))} className="min-h-11 rounded-full bg-[var(--solid)] px-5 text-xs font-bold text-[var(--on-solid)]">
+              <button type="button" disabled={busy} onClick={() => void act(() => api.startEmailCampaign(slug))} className="min-h-11 rounded-full bg-[var(--solid)] px-4 text-xs font-bold text-[var(--on-solid)]">
                 أيوه، ابدأ الإرسال
               </button>
-              <button type="button" onClick={() => setConfirming(false)} className="glass-pill min-h-11 rounded-full px-5 text-xs font-bold">
+              <button type="button" onClick={() => setConfirming(false)} className="glass-pill min-h-11 rounded-full px-4 text-xs font-bold">
                 لأ
               </button>
             </div>
@@ -239,14 +243,14 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
         <Tile value={String(n.notReviewed)} label="لسه ما اتراجعش" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <GlassCard>
-          <h2 className="text-lg">تقرير فيروز</h2>
+          <h2 className="text-xl">تقرير فيروز</h2>
           <p className="mt-3 text-sm leading-7 whitespace-pre-line">{data.reportAr}</p>
           <p className="mt-3 text-xs text-[var(--text-secondary)]">بيوصلك إشعار بيه كل يوم 8:05 الصبح.</p>
         </GlassCard>
         <GlassCard>
-          <h2 className="text-lg">التعليمات اللي السيستم ماشي عليها</h2>
+          <h2 className="text-xl">التعليمات اللي السيستم ماشي عليها</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {RULES.map((text) => (
               <li key={text} className="flex gap-2">
@@ -260,7 +264,7 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
       <GlassCard>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg">
+            <h2 className="text-xl">
               {n.total} شخص في {n.companies} شركة
             </h2>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
@@ -289,7 +293,7 @@ export function EmailCampaignPage({ slug }: { slug: string }) {
         </div>
         <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="الحالة">
           {FILTERS.map((f) => (
-            <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={`min-h-10 rounded-full px-3.5 text-xs font-bold ${filter === f.key ? 'bg-[var(--solid)] text-[var(--on-solid)]' : 'text-[var(--text-secondary)] hover:bg-[var(--glass-surface-subtle)]'}`}>
+            <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={`min-h-10 rounded-full px-4 text-xs font-bold ${filter === f.key ? 'bg-[var(--solid)] text-[var(--on-solid)]' : 'text-[var(--text-secondary)] hover:bg-[var(--glass-surface-subtle)]'}`}>
               {f.label} {inCountry.filter(f.match).length}
             </button>
           ))}

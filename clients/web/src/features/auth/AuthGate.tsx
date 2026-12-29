@@ -78,8 +78,8 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--glass-border)] bg-[var(--pharos-cream)] p-2.5 shadow-lg">
             <img src="/assets/pharosline-logo.png" alt="PHAROSLINE" className="h-full w-full object-contain" />
           </div>
-          <h1 className="font-en text-2xl font-bold tracking-tight">PHAROSLINE Dashboards</h1>
-          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          <h1 className="font-en text-xl font-bold tracking-tight">PHAROSLINE Dashboards</h1>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
             {bootstrap.needsInitialSetup
               ? 'إعداد حساب المالك لأول مرة — نظام تشغيل الوكالة الذكي ($0 Stack)'
               : bootstrap.pendingTotp
@@ -89,7 +89,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
         </div>
 
         {error && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
             <span>{error}</span>
           </div>
@@ -98,7 +98,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
         {bootstrap.pendingTotp ? (
           <form onSubmit={handleTotp} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+              <label className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
                 رمز التحقق (TOTP 6 Digits)
               </label>
               <input
@@ -115,7 +115,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pharos-amber)] px-5 py-3.5 text-sm font-bold text-[#121110] shadow-lg transition hover:brightness-110 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pharos-amber)] px-4 py-3.5 text-sm font-bold text-[#121110] shadow-lg transition hover:brightness-110 disabled:opacity-60"
             >
               <ShieldCheck className="h-4 w-4" />
               {loading ? 'جاري التحقق...' : 'تأكيد الدخول الآمن'}
@@ -125,7 +125,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
           <form onSubmit={handleSetup} className="space-y-4">
             {bootstrap.setupTokenRequired && (
               <div>
-                <label htmlFor="setup-token" className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+                <label htmlFor="setup-token" className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
                   كود الإعداد (من إعدادات السيرفر)
                 </label>
                 <input
@@ -140,7 +140,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
               </div>
             )}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">الاسم الظاهر</label>
+              <label className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">الاسم الظاهر</label>
               <input
                 type="text"
                 required
@@ -150,7 +150,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">الإيميل الرسمي</label>
+              <label className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">الإيميل الرسمي</label>
               <input
                 type="email"
                 required
@@ -160,7 +160,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
+              <label className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">
                 كلمة مرور قوية (10 أحرف فأكثر)
               </label>
               <input
@@ -176,7 +176,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pharos-amber)] px-5 py-3.5 text-sm font-bold text-[#121110] shadow-lg transition hover:brightness-110 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pharos-amber)] px-4 py-3.5 text-sm font-bold text-[#121110] shadow-lg transition hover:brightness-110 disabled:opacity-60"
             >
               <Sparkles className="h-4 w-4" />
               {loading ? 'جاري التهيئة...' : 'إنشاء حساب المالك وتشغيل النظام'}
@@ -185,7 +185,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
         ) : (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">البريد الإلكتروني</label>
+              <label className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">البريد الإلكتروني</label>
               <input
                 type="email"
                 required
@@ -195,7 +195,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">كلمة المرور</label>
+              <label className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">كلمة المرور</label>
               <input
                 type="password"
                 required
@@ -208,7 +208,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pharos-amber)] px-5 py-3.5 text-sm font-bold text-[#121110] shadow-lg transition hover:brightness-110 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--pharos-amber)] px-4 py-3.5 text-sm font-bold text-[#121110] shadow-lg transition hover:brightness-110 disabled:opacity-60"
             >
               <Lock className="h-4 w-4" />
               {loading ? 'جاري الدخول...' : 'دخول إلى لوحة القيادة'}
@@ -216,7 +216,7 @@ export function AuthGate({ bootstrap, onAuthenticated, onPendingTotp }: AuthGate
           </form>
         )}
 
-        <div className="mt-6 flex items-center justify-center gap-2 border-t border-[var(--glass-border)] pt-4 text-[11px] text-[var(--text-muted)]">
+        <div className="mt-6 flex items-center justify-center gap-2 border-t border-[var(--glass-border)] pt-4 text-xs text-[var(--text-muted)]">
           <KeyRound className="h-3.5 w-3.5 text-[var(--amber-ink)]" />
           <span>HttpOnly Cookie · CSRF · TOTP 2FA · Data Protection Vault</span>
         </div>

@@ -39,15 +39,15 @@ export function SuppressionsPanel({ onChanged }: SuppressionsPanelProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <GlassCard strong className="lg:col-span-5">
-        <div className="mb-4 flex items-center gap-2.5">
+        <div className="mb-4 flex items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-red-500/15 text-red-400">
             <Ban className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-base font-extrabold">قائمة المنع العالمية (Do-Not-Contact)</h2>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <h2 className="text-xl font-extrabold">قائمة المنع العالمية (Do-Not-Contact)</h2>
+            <p className="text-xs text-[var(--text-muted)]">
               مشتركة بين PHAROSLINE وSuperMalaab وDentTag — تُخزِّن Hash فقط لحماية الخصوصية
             </p>
           </div>
@@ -88,7 +88,7 @@ export function SuppressionsPanel({ onChanged }: SuppressionsPanelProps) {
       </GlassCard>
 
       <GlassCard className="lg:col-span-7">
-        <h3 className="mb-3 flex items-center gap-2 text-base font-bold">
+        <h3 className="mb-3 flex items-center gap-2 text-xl font-bold">
           <ShieldCheck className="h-4 w-4 text-emerald-400" />
           السجلات المحظورة ({items.length})
         </h3>
@@ -101,13 +101,13 @@ export function SuppressionsPanel({ onChanged }: SuppressionsPanelProps) {
             {items.map((it) => (
               <div key={it.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3">
                 <div>
-                  <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">{it.channel}</span>
+                  <span className="ltr-value rounded bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs font-bold">{it.channel}</span>
                   <span className="ms-2 font-semibold">{it.reason}</span>
-                  <div className="ltr-value mt-1 font-mono text-[10px] text-[var(--text-muted)]">
+                  <div className="ltr-value mt-1 font-mono text-xs text-[var(--text-muted)]">
                     SHA-256: {it.normalizedHash.slice(0, 24)}…
                   </div>
                 </div>
-                <span className="ltr-value text-[10px] text-[var(--text-muted)]">
+                <span className="ltr-value text-xs text-[var(--text-muted)]">
                   {new Date(it.createdAt).toLocaleDateString('en-GB')}
                 </span>
               </div>

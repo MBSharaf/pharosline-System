@@ -1,4 +1,5 @@
 import type { MonthFunnel } from '../../lib/api';
+import { RollingNumber } from '../../components/motion/RollingNumber';
 import { cn } from '../../components/ui/GlassPrimitives';
 
 const TICKS = 18;
@@ -15,18 +16,18 @@ export function FunnelCard({ month }: { month: MonthFunnel }) {
   const monthName = new Date(`${month.monthCairo}-01T00:00:00`).toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' });
 
   return (
-    <section aria-label="خط العروض" className="glass-panel rise-in rounded-[1.75rem] max-xl:self-start p-5 md:p-6">
+    <section aria-label="خط العروض" className="glass-panel rise-in rounded-[1.75rem] max-xl:self-start p-4 md:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl md:text-2xl">خط العروض</h2>
+        <h2 className="text-xl">خط العروض</h2>
         <span className="text-xs text-[var(--text-secondary)]">{monthName}</span>
       </div>
-      <div className="mt-5 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-3 gap-2">
         {steps.map((step) => {
           const filled = Math.ceil((step.value / peak) * TICKS);
           return (
             <div key={step.label} className="border-s ps-3" style={{ borderColor: step.color }}>
-              <div className="text-[11px] text-[var(--text-secondary)] md:text-xs">{step.label}</div>
-              <div className="figure ltr-value w-fit text-3xl md:text-4xl">{step.value}</div>
+              <div className="text-xs text-[var(--text-secondary)] md:text-xs">{step.label}</div>
+              <div className="figure ltr-value w-fit text-4xl"><RollingNumber value={step.value} /></div>
               <div aria-hidden="true" className="mt-4 flex h-10 justify-between pe-2">
                 {Array.from({ length: TICKS }, (_, tick) => (
                   <span

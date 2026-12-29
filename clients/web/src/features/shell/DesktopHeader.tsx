@@ -1,4 +1,5 @@
 import { Activity, Bell, ChevronDown, LogOut, Settings, ShieldAlert, Ban } from 'lucide-react';
+import { SlidingPill } from '../../components/motion/SlidingPill';
 import { cn } from '../../components/ui/GlassPrimitives';
 import { Popover } from '../../components/ui/Popover';
 import type { LiveOpsAlert, OwnerProfile } from '../../lib/api';
@@ -14,15 +15,15 @@ const ALERTS_SHOWN = 5;
 
 const linkClass = (active: boolean) =>
   cn(
-    'relative flex h-11 items-center gap-1 text-[13px] whitespace-nowrap transition',
+    'relative flex h-11 items-center gap-1 text-sm whitespace-nowrap transition',
     active
-      ? 'font-bold after:absolute after:inset-x-0 after:bottom-1.5 after:h-px after:bg-current'
+      ? 'font-bold'
       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
   );
 
 function Count({ value }: { value: number }) {
   if (value === 0) return null;
-  return <span className="ltr-value rounded-full bg-[var(--pharos-amber)] px-1.5 text-[10px] font-bold text-[#11100E]">{value}</span>;
+  return <span className="ltr-value rounded-full bg-[var(--pharos-amber)] px-1.5 text-xs font-bold text-[#11100E]">{value}</span>;
 }
 
 type DesktopHeaderProps = ShellProps & { user: OwnerProfile; liveAlerts: LiveOpsAlert[] };
@@ -32,8 +33,8 @@ export function DesktopHeader(props: DesktopHeaderProps) {
   const ar = lang === 'ar';
   return (
     <div className="hidden space-y-4 lg:block">
-      <div className="flex items-center justify-between gap-5">
-        <button type="button" onClick={() => onNavigate({ kind: 'overview' })} className="flex shrink-0 items-center gap-2.5">
+      <div className="flex items-center justify-between gap-4">
+        <button type="button" onClick={() => onNavigate({ kind: 'overview' })} className="flex shrink-0 items-center gap-2">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--pharos-cream)] p-1.5">
             <img src="/assets/pharosline-logo.png" alt="" className="h-full w-full object-contain" />
           </span>
@@ -41,7 +42,8 @@ export function DesktopHeader(props: DesktopHeaderProps) {
           <LiveDot connected={props.connected} />
         </button>
 
-        <nav aria-label={ar ? 'القيادة المركزية' : 'Command Center'} className="flex items-center gap-4 xl:gap-6">
+        <nav aria-label={ar ? 'القيادة المركزية' : 'Command Center'} className="relative isolate z-50 flex items-center gap-4 xl:gap-6">
+          <SlidingPill line />
           {SCREENS.filter((screen) => screen.primary).map((screen) => (
             <button
               key={screen.kind}
@@ -54,7 +56,9 @@ export function DesktopHeader(props: DesktopHeaderProps) {
               <Count value={screenBadge(screen.kind, overview)} />
             </button>
           ))}
-          <ProjectsMenu {...props} />
+          <span data-active={view.kind === 'workspace'}>
+            <ProjectsMenu {...props} />
+          </span>
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -62,7 +66,7 @@ export function DesktopHeader(props: DesktopHeaderProps) {
             <button
               type="button"
               onClick={props.onToggleKillSwitch}
-              className="flex h-11 items-center gap-1.5 rounded-full bg-red-500/15 px-4 text-xs font-bold text-red-400"
+              className="flex h-11 items-center gap-2 rounded-full bg-red-500/15 px-4 text-xs font-bold text-red-400"
             >
               <ShieldAlert className="h-4 w-4" />
               {ar ? 'طوارئ نشط' : 'Paused'}
@@ -166,7 +170,7 @@ function AccountMenu(props: DesktopHeaderProps) {
         <>
           <div className="px-3 pt-2 pb-3 text-xs">
             <div className="truncate font-bold">{user.displayName}</div>
-            <div className="ltr-value truncate text-[11px] text-[var(--text-muted)]">{user.email}</div>
+            <div className="ltr-value truncate text-xs text-[var(--text-muted)]">{user.email}</div>
           </div>
           <PreferenceSwitches {...props} />
           <div className="mt-2 space-y-0.5 border-t border-[var(--glass-border)] pt-2">
@@ -214,7 +218,8 @@ function WorkspaceTabs({ slug, tab, lang, overview, onNavigate }: ShellProps & {
   const ws = overview?.workspaces.find((item) => item.slug === slug);
   const theme = getWorkspaceTheme(slug);
   return (
-    <nav aria-label={lang === 'ar' ? 'أقسام المشروع' : 'Project sections'} className="flex flex-wrap items-center gap-1.5">
+    <nav aria-label={lang === 'ar' ? 'أقسام المشروع' : 'Project sections'} className="relative isolate flex flex-wrap items-center gap-1">
+      <SlidingPill />
       <span className="me-2 flex items-center gap-2 text-sm font-bold">
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: theme.accent }} />
         {lang === 'ar' ? ws?.nameAr : ws?.nameEn}
@@ -226,9 +231,9 @@ function WorkspaceTabs({ slug, tab, lang, overview, onNavigate }: ShellProps & {
           onClick={() => onNavigate({ kind: 'workspace', slug, tab: key })}
           aria-current={tab === key ? 'page' : undefined}
           className={cn(
-            'flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition',
+            'flex h-9 items-center gap-2 rounded-full px-4 text-xs font-bold transition',
             tab === key
-              ? 'bg-[var(--solid)] text-[var(--on-solid)]'
+              ? 'text-[var(--on-solid)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--glass-surface-subtle)]',
           )}
         >

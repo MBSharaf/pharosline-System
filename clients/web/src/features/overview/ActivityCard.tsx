@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { ChevronDown, Users, Wallet } from 'lucide-react';
+import { RollingNumber } from '../../components/motion/RollingNumber';
 import { cn } from '../../components/ui/GlassPrimitives';
 import type { AgencyPulse, PulseDay } from '../../lib/api';
 
@@ -34,9 +35,9 @@ export function ActivityCard({ pulse, openPipelineValueEgp }: { pulse: AgencyPul
   if (week === 'this') explanation = `${total} عميل جديد الأسبوع ده، و${before} في نفس الأيام من الأسبوع اللي فات`;
 
   return (
-    <section aria-label="حركة العملاء" className="glass-panel rise-in flex flex-col rounded-[1.75rem] p-5 md:p-6">
+    <section aria-label="حركة العملاء" className="glass-panel rise-in flex flex-col rounded-[1.75rem] p-4 md:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-[1.375rem] whitespace-nowrap md:text-4xl">
+        <h2 className="flex items-center gap-3 text-xl whitespace-nowrap">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--glass-surface-subtle)]">
             <Users className="h-4 w-4" />
           </span>
@@ -59,16 +60,16 @@ export function ActivityCard({ pulse, openPipelineValueEgp }: { pulse: AgencyPul
         </span>
       </div>
 
-      <div className="mt-5 grid flex-1 gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="mt-4 grid flex-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col justify-end">
           <p className="mb-auto text-xs leading-relaxed text-[var(--text-secondary)] max-md:hidden">
             العملاء الجداد كل يوم في كل المشاريع، والمتابعات المستنياك في الأيام الجاية.
           </p>
-          <div className="figure ltr-value w-fit text-5xl tracking-tight">{headline}</div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">{explanation}</p>
-          <span className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--glass-surface-subtle)] px-3 py-1.5 text-[11px]">
+          <div className="figure ltr-value w-fit text-4xl tracking-tight"><RollingNumber value={headline} /></div>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">{explanation}</p>
+          <span className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-[var(--glass-surface-subtle)] px-3 py-1.5 text-xs">
             <Wallet className="h-3.5 w-3.5" />
-            صفقات مفتوحة بقيمة <span className="ltr-value font-bold">{openPipelineValueEgp.toLocaleString()} EGP</span>
+            صفقات مفتوحة بقيمة <span className="ltr-value font-bold">{openPipelineValueEgp.toLocaleString('en-US')} EGP</span>
           </span>
         </div>
 
@@ -97,7 +98,7 @@ export function ActivityCard({ pulse, openPipelineValueEgp }: { pulse: AgencyPul
                       style={{ height: `${MIN_STEM_PCT + (value / peak) * STEM_RANGE_PCT}%` }}
                     >
                       {active && (
-                        <span className="absolute bottom-full mb-1.5 rounded-full bg-[var(--solid)] px-2.5 py-1 text-[11px] whitespace-nowrap text-[var(--on-solid)]">
+                        <span className="absolute bottom-full mb-2 rounded-full bg-[var(--solid)] px-2.5 py-1 text-xs whitespace-nowrap text-[var(--on-solid)]">
                           {value} {unit}
                         </span>
                       )}
@@ -128,12 +129,12 @@ export function ActivityCard({ pulse, openPipelineValueEgp }: { pulse: AgencyPul
               );
             })}
           </div>
-          <div className="mt-3 flex justify-end gap-4 text-[11px] text-[var(--text-muted)]">
-            <span className="flex items-center gap-1.5">
+          <div className="mt-3 flex justify-end gap-4 text-xs text-[var(--text-muted)]">
+            <span className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[var(--pharos-amber)]" /> عملاء جداد
             </span>
             {week === 'this' && (
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full border-2 border-[var(--pharos-amber)]" /> متابعات جاية
               </span>
             )}

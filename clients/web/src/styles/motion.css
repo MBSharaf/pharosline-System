@@ -1,0 +1,444 @@
+/*
+ * The motion of the whole system in one place. Every button and every Lucide icon gets it by itself:
+ * the press and the hover are the only two triggers, and each icon only names the move that fits its job.
+ */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A spring that overshoots once by about 6% */
+  --ease-spring: linear(0, 0.013 1.6%, 0.056 3.6%, 0.23 8%, 0.62 16.4%, 0.8 21.1%, 0.93 26%, 1.012 31.4%, 1.05 37.3%, 1.058 42.4%, 1.05 48.6%, 1.012 65%, 1.001 78%, 1);
+  --dock-height: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@property --ripple {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #dd9933;
+}
+
+/* ---------- Touch: no gray flash, no double-tap wait, no selected labels ---------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+button,
+a,
+summary,
+[role="button"] {
+  touch-action: manipulation;
+}
+button,
+summary {
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Safari zooms the page into any field with smaller text, and does not zoom back */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ---------- Buttons ---------- */
+button {
+  transition:
+    scale 160ms var(--ease-out),
+    translate 160ms var(--ease-out),
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+button:active:not(:disabled) {
+  scale: 0.96;
+}
+@keyframes shine {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+@media (hover: hover) and (pointer: fine) {
+  /* Light crosses the main button of a card once */
+  button:is([class*="bg-[var(--pharos-amber)]"], [class*="bg-[var(--solid)]"]):not([aria-pressed], [aria-current], :disabled):hover {
+    background-image: linear-gradient(105deg, transparent 38%, color-mix(in srgb, white 34%, transparent) 50%, transparent 62%);
+    background-size: 250% 100%;
+    background-position: -30% 0;
+    background-repeat: no-repeat;
+    animation: shine 750ms var(--ease-out);
+  }
+  /* A soft light under the pointer; lib/press.ts moves it */
+  .glass-panel:hover,
+  .glass-hero-card:hover {
+    background-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%);
+  }
+}
+
+/* Hold to confirm: the fill runs while the finger is down and snaps back when it lifts */
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, #ef4444 34%, transparent);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--ease-out);
+}
+[dir="rtl"] .hold-fill { clip-path: inset(0 0 0 100%); }
+[data-holding] > .hold-fill,
+[dir="rtl"] [data-holding] > .hold-fill {
+  clip-path: inset(0);
+  transition: clip-path 900ms linear;
+}
+
+/* ---------- Icons: each one moves the way it works ---------- */
+@keyframes icon-pop { 40% { transform: scale(1.18); } }
+@keyframes icon-swing { 20% { transform: rotate(16deg); } 45% { transform: rotate(-12deg); } 70% { transform: rotate(6deg); } }
+@keyframes icon-clapper { 25% { transform: translateX(-2.5px); } 50% { transform: translateX(2.5px); } 75% { transform: translateX(-1px); } }
+@keyframes icon-turn { to { transform: rotate(180deg); } }
+@keyframes icon-turn-back { to { transform: rotate(-360deg); } }
+@keyframes icon-lid { 40%, 65% { transform: translateY(-2px) rotate(-14deg); } }
+@keyframes icon-fly {
+  45% { transform: translate(9px, -9px) scale(0.8); opacity: 0; }
+  46% { transform: translate(-8px, 8px) scale(0.8); opacity: 0; }
+}
+@keyframes icon-search { 25% { transform: translate(-2px, -2px); } 50% { transform: translate(2px, -2px); } 75% { transform: translate(1px, 2px); } }
+@keyframes icon-down { 45% { transform: translateY(3px); } }
+@keyframes icon-up { 45% { transform: translateY(-3px); } }
+@keyframes icon-twinkle { 35% { transform: scale(0.3); opacity: 0.2; } 70% { transform: scale(1.3); } }
+@keyframes icon-wave { from { opacity: 0; transform: translateX(-2.5px); } }
+@keyframes icon-shout { 25% { transform: rotate(-12deg) scale(1.1); } 50% { transform: rotate(8deg) scale(1.1); } 75% { transform: rotate(-4deg); } }
+@keyframes icon-step { 35% { transform: translateX(3px); } }
+@keyframes icon-unlock { 30%, 65% { transform: rotate(-32deg); } }
+@keyframes icon-seek { 30% { transform: rotate(70deg); } 65% { transform: rotate(-25deg); } }
+@keyframes icon-blink { 45% { transform: scaleY(0.1); } }
+@keyframes icon-fold { 45% { transform: scaleY(-0.55); } }
+@keyframes icon-drop { from { opacity: 0; transform: translateY(-5px); } 60% { transform: translateY(1.5px); } }
+@keyframes icon-tile { from { opacity: 0; transform: scale(0.4); } }
+@keyframes icon-slide { 45% { transform: translateX(var(--slide, 4px)); } }
+@keyframes icon-draw { from { stroke-dasharray: 26; stroke-dashoffset: 26; } to { stroke-dasharray: 26; stroke-dashoffset: 0; } }
+
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a, summary):hover svg.lucide:not(.animate-spin) { animation: var(--icon-move, icon-pop) 560ms var(--ease-out); }
+  :is(button, a, summary):hover svg.lucide:not(.animate-spin) > * { animation: var(--part-move, none) 620ms var(--part-delay, 0ms) var(--ease-out) backwards; }
+}
+/* On a phone the same move plays on the tap (lib/press.ts sets data-play) */
+[data-play] svg.lucide:not(.animate-spin) { animation: var(--icon-move, icon-pop) 560ms var(--ease-out); }
+[data-play] svg.lucide:not(.animate-spin) > * { animation: var(--part-move, none) 620ms var(--part-delay, 0ms) var(--ease-out) backwards; }
+
+svg.lucide > * { transform-box: view-box; transform-origin: 12px 12px; }
+.lucide-chevron-down, .lucide-chevron-up, .lucide-chevron-left, .lucide-chevron-right { --icon-move: none; }
+
+.lucide-bell, .lucide-bell-ring { --icon-move: icon-swing; transform-origin: 50% 10%; }
+.lucide-bell > :nth-child(1) { --part-move: icon-clapper; }
+.lucide-trash-2 { --icon-move: none; }
+.lucide-trash-2 > :is(:nth-child(1), :nth-child(3)) { --part-move: icon-lid; transform-origin: 4px 6px; }
+.lucide-send { --icon-move: icon-fly; }
+.lucide-search, .lucide-file-search { --icon-move: icon-search; }
+.lucide-settings, .lucide-cpu { --icon-move: icon-turn; }
+.lucide-refresh-cw { --icon-move: icon-turn; }
+.lucide-rotate-ccw, .lucide-history { --icon-move: icon-turn-back; }
+.lucide-play, .lucide-circle-play { --icon-move: icon-step; }
+.lucide-log-out { --icon-move: none; }
+.lucide-log-out > :not(:nth-child(3)) { --part-move: icon-step; }
+.lucide-key-round, .lucide-lock { --icon-move: icon-unlock; }
+.lucide-megaphone, .lucide-phone { --icon-move: icon-shout; }
+.lucide-compass { --icon-move: none; }
+.lucide-compass > :nth-child(1) { --part-move: icon-seek; }
+.lucide-eye { --icon-move: icon-blink; }
+.lucide-mail { --icon-move: none; }
+.lucide-mail > :nth-child(1) { --part-move: icon-fold; transform-origin: 12px 7px; }
+.lucide-inbox { --icon-move: none; }
+.lucide-inbox > :nth-child(1) { --part-move: icon-drop; }
+.lucide-download, .lucide-file-down, .lucide-save { --icon-move: none; }
+.lucide-download > :not(:nth-child(2)) { --part-move: icon-down; }
+.lucide-file-down > *, .lucide-save > * { --part-move: icon-down; }
+.lucide-upload, .lucide-rocket { --icon-move: none; }
+.lucide-upload > :not(:nth-child(3)), .lucide-rocket > * { --part-move: icon-up; }
+.lucide-sparkles { --icon-move: none; }
+.lucide-sparkles > :nth-child(1) { --part-move: icon-pop; }
+.lucide-sparkles > :is(:nth-child(2), :nth-child(3)) { --part-move: icon-twinkle; transform-origin: 20px 5px; }
+.lucide-sparkles > :is(:nth-child(4), :nth-child(5)) { --part-move: icon-twinkle; --part-delay: 120ms; transform-origin: 4px 18px; }
+.lucide-volume-2 { --icon-move: none; }
+.lucide-volume-2 > :nth-child(2) { --part-move: icon-wave; }
+.lucide-volume-2 > :nth-child(3) { --part-move: icon-wave; --part-delay: 110ms; }
+.lucide-users { --icon-move: none; }
+.lucide-users > :is(:nth-child(2), :nth-child(3)) { --part-move: icon-wave; }
+.lucide-radar { --icon-move: none; }
+.lucide-radar > :nth-child(8) { --part-move: icon-turn-back; }
+.lucide-presentation { --icon-move: none; }
+.lucide-presentation > :nth-child(2) { --part-move: icon-drop; }
+.lucide-briefcase > :nth-child(1), .lucide-package > :nth-child(4) { --part-move: icon-up; }
+.lucide-layout-dashboard { --icon-move: none; }
+.lucide-layout-dashboard > * { --part-move: icon-tile; transform-box: fill-box; transform-origin: center; }
+.lucide-layout-dashboard > :nth-child(2) { --part-delay: 50ms; }
+.lucide-layout-dashboard > :nth-child(3) { --part-delay: 100ms; }
+.lucide-layout-dashboard > :nth-child(4) { --part-delay: 150ms; }
+.lucide-sliders-horizontal { --icon-move: none; }
+.lucide-sliders-horizontal > :nth-child(7) { --part-move: icon-slide; --slide: -5px; }
+.lucide-sliders-horizontal > :nth-child(8) { --part-move: icon-slide; --slide: 6px; }
+.lucide-sliders-horizontal > :nth-child(9) { --part-move: icon-slide; --slide: -6px; }
+.lucide-link-2 { --icon-move: none; }
+.lucide-link-2 > :nth-child(1) { --part-move: icon-slide; --slide: -3px; }
+.lucide-link-2 > :nth-child(2) { --part-move: icon-slide; --slide: 3px; }
+.lucide-check, .lucide-activity { --icon-move: none; }
+.lucide-check > *, .lucide-activity > * { --part-move: icon-draw; }
+
+/* ---------- The pill that slides to the open tab ---------- */
+.slide-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--solid);
+  pointer-events: none;
+}
+.slide-pill[data-ready] {
+  transition:
+    translate 460ms var(--ease-spring),
+    width 320ms var(--ease-out),
+    height 320ms var(--ease-out),
+    opacity 160ms ease;
+}
+.slide-line {
+  height: 2px !important;
+  margin-top: -8px;
+  background: var(--accent);
+}
+
+/* ---------- Rolling digits ---------- */
+.roll {
+  display: inline-flex;
+  direction: ltr;
+  line-height: 1.15;
+}
+.roll-digit {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.roll-strip {
+  display: flex;
+  flex-direction: column;
+  translate: 0 calc(var(--digit) * -10%);
+  transition: translate 900ms var(--ease-out);
+  transition-delay: calc(var(--place) * 60ms);
+}
+@starting-style {
+  .roll-strip { translate: 0 0; }
+}
+
+/* ---------- Words arriving one after another. Whole words: Arabic letters must stay joined ---------- */
+@keyframes word-in {
+  from { opacity: 0; filter: blur(6px); transform: translateY(8px); }
+}
+.word {
+  display: inline-block;
+  animation: word-in 480ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+/* ---------- Waiting ---------- */
+@keyframes elastic {
+  0%, 60%, 100% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(-9px) scale(0.92, 1.1); }
+  45% { transform: translateY(0) scale(1.2, 0.8); }
+}
+.wait-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: elastic 1.05s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 120ms);
+}
+/* AI at work: a cyan sweep, the only place besides Fairouz and the live dot where cyan may show */
+@keyframes sweep { to { transform: rotate(360deg); } }
+.ai-sweep {
+  position: relative;
+  display: inline-block;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--ai-cyan) 40%, transparent);
+  overflow: hidden;
+}
+.ai-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from 0deg, transparent 55%, var(--ai-cyan));
+  animation: sweep 1.3s linear infinite;
+}
+
+/* ---------- Cards of a page come in as a short cascade ---------- */
+.cascade > * { --step: 0; }
+.cascade > :nth-child(2) { --step: 1; }
+.cascade > :nth-child(3) { --step: 2; }
+.cascade > :nth-child(n + 4) { --step: 3; }
+.cascade .rise-in { animation-delay: calc(var(--step) * 55ms); }
+
+/* ---------- Side menu and bottom sheet ---------- */
+@keyframes sheet-in { from { transform: translateY(100%); } }
+.sheet-in { animation: sheet-in 380ms var(--ease-drawer); }
+.stagger-row {
+  animation: rise-in 340ms var(--ease-out) backwards;
+  animation-delay: calc(70ms + var(--i, 0) * 28ms);
+}
+
+/* ---------- Bottom bar on phones ---------- */
+.dock {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  margin-inline: auto;
+  width: min(100% - 1.5rem, 27rem);
+  padding: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border-strong);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--float-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: translate 260ms var(--ease-out), opacity 180ms ease;
+}
+/* The keyboard needs the room */
+@media (pointer: coarse) {
+  :root:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .dock {
+    translate: 0 200%;
+    opacity: 0;
+  }
+}
+.dock-row {
+  --open: 2.1;
+  --unit: calc(100% / (var(--count) - 1 + var(--open)));
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  height: 3.25rem;
+  transition: grid-template-columns 460ms var(--ease-spring);
+}
+.dock-pill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--active) * var(--unit));
+  z-index: -1;
+  width: calc(var(--open) * var(--unit));
+  border-radius: 999px;
+  background: var(--solid);
+  transition: inset-inline-start 460ms var(--ease-spring), opacity 180ms ease;
+}
+.dock-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--text-secondary);
+}
+.dock-item[aria-current] { color: var(--on-solid); }
+/* The pill makes the room first, then the name slides in */
+.dock-label {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns 300ms var(--ease-out), opacity 120ms ease;
+}
+.dock-label > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.dock-item[aria-current] .dock-label {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  transition: grid-template-columns 340ms 60ms var(--ease-out), opacity 220ms 140ms ease;
+}
+@keyframes badge-in { from { opacity: 0; transform: scale(0.5); } 60% { transform: scale(1.2); } }
+.badge-in { animation: badge-in 380ms var(--ease-out); }
+
+/* ---------- Ambient light: the window takes a little of the open project's color ---------- */
+.glass-shell {
+  position: relative;
+  transition: --accent 700ms ease;
+}
+.glass-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 32rem;
+  max-height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(90% 100% at 50% 0%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 72%);
+}
+
+/* ---------- Home: the lighthouse (Pharos) and its light ---------- */
+.pharos-scene {
+  --sky: #efe1c4;
+  --sea-far: #d9c49b;
+  --sea-near: #c5ab7b;
+  --stone: #7d6a49;
+  --beam: rgba(255, 246, 214, 0.95);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(to bottom, var(--shell), var(--sky) 62%, var(--shell) 100%);
+}
+.pharos-scene[data-time="evening"] { --sky: #ecc995; }
+.pharos-scene[data-time="night"] { --sky: #dccfb8; }
+.dark .pharos-scene {
+  --sky: #33260f;
+  --sea-far: #241d12;
+  --sea-near: #1b1712;
+  --stone: #4a3d27;
+  --beam: rgba(240, 180, 76, 0.42);
+}
+.dark .pharos-scene[data-time="morning"] { --sky: #40301a; }
+.dark .pharos-scene[data-time="evening"] { --sky: #452c0c; }
+.pharos-beam {
+  position: absolute;
+  z-index: -1;
+  width: 190vmax;
+  height: 190vmax;
+  translate: -50% -50%;
+  background: conic-gradient(from 262deg, transparent 0deg, var(--beam) 7deg, var(--beam) 9deg, transparent 16deg);
+  mask-image: radial-gradient(circle, #000 0, rgba(0, 0, 0, 0.55) 14%, transparent 44%);
+  animation: beam 15s ease-in-out infinite alternate;
+}
+[dir="rtl"] .pharos-beam { background: conic-gradient(from 82deg, transparent 0deg, var(--beam) 7deg, var(--beam) 9deg, transparent 16deg); animation-name: beam-rtl; }
+@keyframes beam { from { transform: rotate(-26deg); } to { transform: rotate(24deg); } }
+@keyframes beam-rtl { from { transform: rotate(26deg); } to { transform: rotate(-24deg); } }
+@keyframes lamp { 50% { opacity: 0.55; } }
+.pharos-lamp { animation: lamp 3.5s ease-in-out infinite; }
+@keyframes drift { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+.pharos-sea { animation: drift 11s ease-in-out infinite alternate; }
+.pharos-sea-near { animation-duration: 7s; animation-direction: alternate-reverse; }
+/* Floats over the picture, so what is behind it shows through */
+.glass-layer {
+  background: color-mix(in srgb, var(--panel) 58%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, white 22%, transparent);
+}
+.dark .glass-layer { border-color: var(--glass-border-strong); }
+
+/* On the home screen the picture runs under the header; the header fills in as the page moves */
+@media (width < 64rem) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes header-fill { from { background: transparent; } to { background: var(--shell); } }
+    .app-header[data-over-scene] {
+      animation: header-fill linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 72px;
+    }
+  }
+}

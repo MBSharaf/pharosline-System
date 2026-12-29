@@ -39,9 +39,9 @@ function accessSummary(status: AgentAccess['status']) {
   return `آخر استخدام: ${new Date(status.lastUsedAt).toLocaleString('ar-EG')}`;
 }
 
-const cardClass = 'glass-panel space-y-4 rounded-3xl p-5 sm:p-6';
+const cardClass = 'glass-panel space-y-4 rounded-3xl p-4 sm:p-6';
 const primaryButton =
-  'min-h-11 rounded-2xl bg-[var(--pharos-amber)] px-5 py-2.5 text-sm font-bold text-[#11100E] transition hover:brightness-110 disabled:opacity-60';
+  'min-h-11 rounded-2xl bg-[var(--pharos-amber)] px-4 py-2.5 text-sm font-bold text-[#11100E] transition hover:brightness-110 disabled:opacity-60';
 const quietButton =
   'min-h-11 rounded-2xl border border-[var(--glass-border)] px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--glass-surface-subtle)] disabled:opacity-60';
 
@@ -133,11 +133,11 @@ export function PhoneAndClaudePanel() {
   );
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       {notice && (
         <div
           role="status"
-          className={`rounded-2xl border p-3.5 text-sm lg:col-span-2 ${
+          className={`rounded-2xl border p-4 text-sm lg:col-span-2 ${
             notice.ok ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-red-500/30 bg-red-500/10'
           }`}
         >
@@ -146,7 +146,7 @@ export function PhoneAndClaudePanel() {
       )}
 
       <section className={cardClass}>
-        <h2 className="flex items-center gap-2.5 text-base font-bold">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
           <Smartphone className="h-5 w-5 text-[var(--amber-ink)]" /> الموبايل والإشعارات
         </h2>
         {!isStandalone() && (
@@ -156,7 +156,7 @@ export function PhoneAndClaudePanel() {
               : 'ثبّت التطبيق: قائمة Chrome (⋮)، ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}
           </p>
         )}
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || !publicKey} onClick={enableNotifications} className={primaryButton}>
             <span className="flex items-center gap-2">
               <BellRing className="h-4 w-4" /> تفعيل الإشعارات هنا
@@ -192,14 +192,14 @@ export function PhoneAndClaudePanel() {
       </section>
 
       <section className={cardClass}>
-        <h2 className="flex items-center gap-2.5 text-base font-bold">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
           <KeyRound className="h-5 w-5 text-[var(--amber-ink)]" /> ربط Claude
         </h2>
         <p className="text-sm leading-7 text-[var(--text-secondary)]">
           Claude يقدر يقرا الأرقام والعملاء والرسائل، ويكلمك بصوت فيروز، ويقترح عليك. مايقدرش يبعت لعميل أو ينشر أو يغيّر إعدادات، ومابيشوفش أسماء
           الأشخاص ولا أرقامهم.
         </p>
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={busy}

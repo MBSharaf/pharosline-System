@@ -181,22 +181,22 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
   const wonPct = Math.min(100, Math.round((overview.wonDealsCount / overview.minimumWonDeals) * 100));
 
   return (
-    <GlassCard strong className="lg:col-span-12 space-y-5">
+    <GlassCard strong className="lg:col-span-12 space-y-4">
       {/* Header + Action Button */}
       <div className="flex flex-col justify-between gap-4 border-b border-[var(--glass-border)] pb-4 lg:flex-row lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Brain className="h-5 w-5 text-[var(--ai-ink)]" />
-            <h3 className="text-base font-extrabold">محرك التعلم الذاتي للـ ICP (Self-Learning Loop)</h3>
-            <span className="rounded-full border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 px-2.5 py-0.5 text-[10px] font-bold text-[var(--ai-ink)]">
+            <h3 className="text-xl font-extrabold">محرك التعلم الذاتي للـ ICP (Self-Learning Loop)</h3>
+            <span className="rounded-full border border-[var(--ai-cyan)]/35 bg-[var(--ai-cyan)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--ai-ink)]">
               حماية ±{overview.maxWeightDelta} نقطة
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-400">
               <Compass className="h-3 w-3" />
               {overview.explorationBudgetPercent}% ميزانية استكشاف دائمة
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+          <p className="mt-2 text-xs text-[var(--text-secondary)]">
             يتعلم المحرك من الصفقات المغلقة (Closed Won / Lost) داخل هذه المساحة فقط، ويقترح تعديل أوزان التقييم بدليل واضح —
             <strong> لا يُعدّل أي وزن تلقائياً إلا بعد موافقتك</strong> مع إمكانية التراجع لأي نسخة بضغطة زر.
           </p>
@@ -228,7 +228,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
 
       {/* Sample Size Eligibility Progress Bars */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs">
+        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 text-xs">
           <div className="flex items-center justify-between font-bold">
             <span>الصفقات المغلقة (الحد الأدنى)</span>
             <span className="ltr-value font-extrabold" style={{ color: closedPct >= 100 ? '#10B981' : accent }}>
@@ -241,12 +241,12 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
               style={{ width: `${closedPct}%`, backgroundColor: closedPct >= 100 ? '#10B981' : accent }}
             />
           </div>
-          <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="mt-2 text-xs text-[var(--text-muted)]">
             رابحة: {overview.wonDealsCount} · خاسرة: {overview.lostDealsCount}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs">
+        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 text-xs">
           <div className="flex items-center justify-between font-bold">
             <span>الصفقات الرابحة (Closed Won)</span>
             <span className="ltr-value font-extrabold" style={{ color: wonPct >= 100 ? '#10B981' : accent }}>
@@ -259,14 +259,14 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
               style={{ width: `${wonPct}%`, backgroundColor: wonPct >= 100 ? '#10B981' : accent }}
             />
           </div>
-          <div className="mt-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="mt-2 text-xs text-[var(--text-muted)]">
             مطلوب {overview.minimumWonDeals} صفقات رابحة على الأقل لاكتشاف نمط النجاح
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5 text-xs">
+        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 text-xs">
           <div className="flex items-center justify-between font-bold">
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[var(--ai-ink)]" />
               حالة الأهلية الإحصائية
             </span>
@@ -275,7 +275,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
               label={overview.isEligibleForProposal ? 'جاهز للتعلم ✓' : 'قيد جمع العينة'}
             />
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
             {overview.isEligibleForProposal
               ? `النسخة النشطة حالياً: ICP v${overview.activeVersion?.version ?? 1}. يمكنك الآن تشغيل التحليل لتوليد اقتراح أوزان جديد.`
               : overview.ineligibilityReasonAr}
@@ -290,13 +290,13 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
             <FileSearch className="h-4 w-4" style={{ color: accent }} />
             اقتراحات تعديل الأوزان ({overview.proposals.length})
           </h4>
-          <span className="text-[11px] text-[var(--text-muted)]">
+          <span className="text-xs text-[var(--text-muted)]">
             مجموع الأوزان يظل دائماً 100% · أقصى تعديل لأي معيار ±{overview.maxWeightDelta}
           </span>
         </div>
 
         {overview.proposals.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-5 text-center text-xs text-[var(--text-muted)]">
+          <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-4 text-center text-xs text-[var(--text-muted)]">
             لا توجد اقتراحات تعلم بعد في هذه المساحة. عند إغلاق {overview.minimumClosedDeals} صفقات ({overview.minimumWonDeals} رابحة
             على الأقل)، اضغط «تحليل الصفقات وتوليد اقتراح تعلم» لمراجعة الفروقات والأدلة هنا.
           </div>
@@ -308,18 +308,18 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
               return (
                 <div
                   key={p.id}
-                  className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 space-y-3.5"
+                  className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 space-y-4"
                 >
                   {/* Proposal top bar */}
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={st.badgeStatus} label={st.label} />
-                        <span className="ltr-value rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[11px] font-bold">
+                        <span className="ltr-value rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs font-bold">
                           Base v{p.baseVersionNumber}
                           {p.appliedVersionNumber ? ` → v${p.appliedVersionNumber}` : ` → v${p.baseVersionNumber + 1}`}
                         </span>
-                        <span className="text-[11px] text-[var(--text-muted)]">
+                        <span className="text-xs text-[var(--text-muted)]">
                           العينة: {p.sampleSize} صفقة ({p.wonCount} رابحة / {p.lostCount} خاسرة)
                         </span>
                       </div>
@@ -332,7 +332,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                           type="button"
                           disabled={busy}
                           onClick={() => handleApprove(p)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-[#121110] transition hover:brightness-110 disabled:opacity-60"
+                          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-[#121110] transition hover:brightness-110 disabled:opacity-60"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           موافقة وتطبيق (إنشاء v{p.baseVersionNumber + 1})
@@ -341,7 +341,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                           type="button"
                           disabled={busy}
                           onClick={() => handleReject(p)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500/10 disabled:opacity-60"
+                          className="inline-flex items-center gap-2 rounded-xl border border-red-500/40 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500/10 disabled:opacity-60"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           رفض
@@ -354,7 +354,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                   <div className="overflow-x-auto rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)]">
                     <table className="w-full text-right text-xs">
                       <thead>
-                        <tr className="border-b border-[var(--glass-border)] text-[11px] text-[var(--text-muted)]">
+                        <tr className="border-b border-[var(--glass-border)] text-xs text-[var(--text-muted)]">
                           <th className="px-3 py-2 font-bold">المعيار</th>
                           <th className="px-3 py-2 font-bold">الوزن الحالي</th>
                           <th className="px-3 py-2 font-bold">الوزن المقترح</th>
@@ -374,7 +374,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                               <td className="ltr-value px-3 py-2 font-extrabold">{d.newWeight}%</td>
                               <td className="px-3 py-2">
                                 <span
-                                  className={`ltr-value inline-flex items-center gap-0.5 rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
+                                  className={`ltr-value inline-flex items-center gap-0.5 rounded-lg px-2 py-0.5 text-xs font-extrabold ${
                                     isUp
                                       ? 'bg-emerald-500/15 text-emerald-400'
                                       : isDown
@@ -388,10 +388,10 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                                   {isUp ? `+${d.delta}` : d.delta}
                                 </span>
                               </td>
-                              <td className="ltr-value px-3 py-2 text-[11px] text-[var(--text-muted)]">
+                              <td className="ltr-value px-3 py-2 text-xs text-[var(--text-muted)]">
                                 Won {d.wonAvgSignal} · Lost {d.lostAvgSignal}
                               </td>
-                              <td className="px-3 py-2 text-[11px] text-[var(--text-secondary)]">{d.reasonAr}</td>
+                              <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{d.reasonAr}</td>
                             </tr>
                           );
                         })}
@@ -404,27 +404,27 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                     <button
                       type="button"
                       onClick={() => setExpandedEvidenceId(isExpanded ? null : p.id)}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ai-ink)] hover:underline"
+                      className="inline-flex items-center gap-2 text-xs font-bold text-[var(--ai-ink)] hover:underline"
                     >
                       {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                       {isExpanded ? 'إخفاء الصفقات الداعمة' : `عرض الصفقات الداعمة لهذا الاقتراح (${p.evidences.length} صفقة)`}
                     </button>
 
                     {isExpanded && (
-                      <div className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-2">
+                      <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
                         {p.evidences.map((ev) => {
                           const isWon = ev.result.toLowerCase() === 'won';
                           return (
                             <div
                               key={ev.id}
-                              className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-2.5 text-[11px]"
+                              className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-2.5 text-xs"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-bold">
                                   {ev.industry} · {ev.city}
                                 </span>
                                 <span
-                                  className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                                  className={`rounded-md px-2 py-0.5 text-xs font-extrabold ${
                                     isWon ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
                                   }`}
                                 >
@@ -446,7 +446,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
       </div>
 
       {/* Version History & 1-Click Rollback Table */}
-      <div className="space-y-2.5 pt-2 border-t border-[var(--glass-border)]">
+      <div className="space-y-2 pt-2 border-t border-[var(--glass-border)]">
         <h4 className="flex items-center gap-2 text-sm font-extrabold">
           <History className="h-4 w-4" style={{ color: accent }} />
           سجل نسخ الـ ICP والتراجع الفوري (Version History &amp; Rollback)
@@ -458,7 +458,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
             return (
               <div
                 key={ver.id}
-                className={`flex flex-col justify-between gap-3 rounded-2xl border p-3.5 text-xs sm:flex-row sm:items-center ${
+                className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 text-xs sm:flex-row sm:items-center ${
                   ver.isActive
                     ? 'border-emerald-500/45 bg-emerald-500/10'
                     : 'border-[var(--glass-border)] bg-[var(--glass-surface-subtle)]'
@@ -470,15 +470,15 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                     {ver.isActive ? (
                       <StatusBadge status="Ready" label="نشطة حالياً ✓" />
                     ) : (
-                      <span className="rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                      <span className="rounded-lg bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs text-[var(--text-muted)]">
                         نسخة سابقة محفوظة
                       </span>
                     )}
-                    <span className="ltr-value text-[11px] text-[var(--text-muted)]">
+                    <span className="ltr-value text-xs text-[var(--text-muted)]">
                       {new Date(ver.createdAt).toLocaleString('en-GB')}
                     </span>
                   </div>
-                  <div className="ltr-value flex flex-wrap gap-2 text-[11px] text-[var(--text-secondary)]">
+                  <div className="ltr-value flex flex-wrap gap-2 text-xs text-[var(--text-secondary)]">
                     <span>ICP Fit: <strong>{w.icpFit}%</strong></span>
                     <span>· Digital Need: <strong>{w.digitalNeed}%</strong></span>
                     <span>· Buying Power: <strong>{w.buyingPower}%</strong></span>
@@ -492,7 +492,7 @@ export function IcpLearningPanel({ slug, accent, accentText, onIcpChanged }: Icp
                     type="button"
                     disabled={busy}
                     onClick={() => handleRollback(ver)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3.5 py-2 text-xs font-extrabold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-60 shrink-0"
+                    className="inline-flex items-center gap-2 rounded-xl border border-amber-500/45 bg-amber-500/15 px-4 py-2 text-xs font-extrabold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-60 shrink-0"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     تراجع لهذه النسخة (Rollback)

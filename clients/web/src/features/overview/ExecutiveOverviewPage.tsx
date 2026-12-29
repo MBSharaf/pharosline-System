@@ -16,11 +16,14 @@ import {
 import { api, type DailyBriefItem, type ExecutiveOverview } from '../../lib/api';
 import { firstBrief } from '../../lib/homePrefetch';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
+import { HoldButton } from '../../components/motion/HoldButton';
+import { RollingNumber } from '../../components/motion/RollingNumber';
 import { cn } from '../../components/ui/GlassPrimitives';
 import type { WsTab } from '../workspaces/WorkspaceDetailPage';
 import { ActivityCard } from './ActivityCard';
 import { FollowUpList } from './FollowUpList';
 import { FunnelCard } from './FunnelCard';
+import { HomeHero } from './HomeHero';
 
 const AUDIT_ROWS = 5;
 
@@ -41,7 +44,14 @@ interface ExecutiveOverviewPageProps {
 export function ExecutiveOverviewPage(props: ExecutiveOverviewPageProps) {
   const { overview, onSelectWorkspace } = props;
   return (
-    <div className="space-y-6">
+    <div className="cascade space-y-6">
+      <HomeHero
+        overview={overview}
+        onOpenPending={props.onOpenPending}
+        onOpenInbox={props.onOpenInbox}
+        onOpenPipeline={props.onOpenPipeline}
+        onSelectWorkspace={onSelectWorkspace}
+      />
       <QuickActions {...props} />
       <div className="grid gap-6 lg:grid-cols-2">
         <ActivityCard pulse={overview.pulse} openPipelineValueEgp={overview.openPipelineValueEgp} />
@@ -87,12 +97,12 @@ function QuickActions({
     { label: 'الخزنة', icon: KeyRound, onClick: onOpenVault },
   ];
   return (
-    <section aria-label="أوامر سريعة" className="space-y-2.5 lg:hidden">
-      <div className="grid grid-cols-2 gap-2.5">
+    <section aria-label="أوامر سريعة" className="space-y-2 lg:hidden">
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={onOpenPipeline}
-          className="flex min-h-13 items-center justify-center gap-2 rounded-full bg-[var(--pharos-amber)] px-3 text-xs font-bold text-[#11100E] transition active:scale-[0.98]"
+          className="flex min-h-13 items-center justify-center gap-2 rounded-full bg-[var(--panel)] px-3 text-xs font-bold"
         >
           <Play className="h-4 w-4 fill-current" /> تشغيل الوكلاء
         </button>
@@ -108,27 +118,27 @@ function QuickActions({
           <Mic className="h-4 w-4" /> {fawzyListening ? 'فيروز سامعاك' : 'كلّم فيروز'}
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-4 gap-2">
         {small.map(({ label, icon: Icon, onClick }) => (
           <button
             key={label}
             type="button"
             onClick={onClick}
-            className="flex min-h-18 flex-col items-center justify-center gap-2 rounded-2xl bg-[var(--panel)] px-1 text-[11px] font-bold transition active:scale-95"
+            className="flex min-h-18 flex-col items-center justify-center gap-2 rounded-2xl bg-[var(--panel)] px-1 text-xs font-bold transition active:scale-95"
           >
             <Icon className="h-5 w-5 text-[var(--amber-ink)]" />
             {label}
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={onToggleGlobalKillSwitch}
+      <HoldButton
+        onConfirm={onToggleGlobalKillSwitch}
+        hint="اضغط مطوّل للتأكيد"
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-red-500/12 px-4 text-xs font-bold text-red-400 transition active:scale-[0.98]"
       >
         <ShieldAlert className="h-4 w-4" />
-        {overview.globalSendingPaused ? 'الطوارئ شغالة: استئناف الإرسال' : 'زر الطوارئ العام'}
-      </button>
+        {overview.globalSendingPaused ? 'اضغط مطوّل لاستئناف الإرسال' : 'اضغط مطوّل لوقف كل الإرسال'}
+      </HoldButton>
     </section>
   );
 }
@@ -136,8 +146,8 @@ function QuickActions({
 function ProjectList({ overview, onSelectWorkspace }: Pick<ExecutiveOverviewPageProps, 'overview' | 'onSelectWorkspace'>) {
   return (
     <section aria-label="المشاريع" className="rise-in">
-      <h2 className="pb-3 text-xl md:text-2xl">المشاريع</h2>
-      <div className="space-y-2.5">
+      <h2 className="pb-3 text-xl">المشاريع</h2>
+      <div className="space-y-2">
         {overview.workspaces.map((ws) => {
           const theme = getWorkspaceTheme(ws.slug);
           return (
@@ -155,7 +165,7 @@ function ProjectList({ overview, onSelectWorkspace }: Pick<ExecutiveOverviewPage
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">{ws.nameAr}</span>
-                <span className="block truncate text-[11px] text-[var(--text-secondary)]">
+                <span className="block truncate text-xs text-[var(--text-secondary)]">
                   {ws.sendingPaused ? 'الإرسال متوقف' : `${ws.leadsCount} عميل · ${ws.openDealsCount} صفقة`}
                 </span>
               </span>
@@ -174,7 +184,7 @@ function FawzyCard({ onSpeakMorningBrief, onOpenFawzy }: Pick<ExecutiveOverviewP
   return (
     <section
       aria-label="فيروز"
-      className="glass-hero-card rise-in flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] p-5 max-lg:hidden"
+      className="glass-hero-card rise-in flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] p-4 max-lg:hidden"
     >
       <div>
         <h2 className="text-xl">يومك في دقيقة</h2>
@@ -234,20 +244,20 @@ function BriefCard({ onOpenInbox }: { onOpenInbox: () => void }) {
   ];
 
   return (
-    <section aria-label="ملخص اليوم" className="glass-panel rise-in rounded-[1.75rem] p-5 md:p-6 lg:col-span-2">
+    <section aria-label="ملخص اليوم" className="glass-panel rise-in rounded-[1.75rem] p-4 md:p-6 lg:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-xl md:text-2xl">
+          <h2 className="flex items-center gap-2 text-xl">
             ملخص اليوم
             {brief?.verifiedMatch && <ShieldCheck className="h-4.5 w-4.5 text-emerald-400" aria-label="الأرقام مطابقة لقاعدة البيانات" />}
           </h2>
-          {brief && <p className="ltr-value mt-0.5 w-fit text-[11px] text-[var(--text-muted)]">{brief.dateCairo}</p>}
+          {brief && <p className="ltr-value mt-0.5 w-fit text-xs text-[var(--text-muted)]">{brief.dateCairo}</p>}
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onOpenInbox}
-            className="glass-pill flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-bold"
+            className="glass-pill flex h-10 items-center gap-2 rounded-full px-4 text-xs font-bold"
           >
             <Inbox className="h-4 w-4" /> الرسائل
           </button>
@@ -263,16 +273,16 @@ function BriefCard({ onOpenInbox }: { onOpenInbox: () => void }) {
           </button>
         </div>
       </div>
-      <dl className="mt-5 grid grid-cols-3 gap-x-3 gap-y-5 xl:grid-cols-6">
+      <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-4 xl:grid-cols-6">
         {stats.map((stat) => (
           <div key={stat.label} className="flex flex-col-reverse justify-end border-s border-[var(--glass-border-strong)] ps-3">
-            <dd className="figure ltr-value w-fit text-3xl">{stat.value ?? '–'}</dd>
-            <dt className="text-[11px] text-[var(--text-secondary)]">{stat.label}</dt>
+            <dd className="figure ltr-value w-fit text-4xl"><RollingNumber value={stat.value ?? '–'} /></dd>
+            <dt className="text-xs text-[var(--text-secondary)]">{stat.label}</dt>
           </div>
         ))}
       </dl>
       {brief && (
-        <p className="mt-5 text-xs leading-relaxed whitespace-pre-line text-[var(--text-secondary)] max-md:hidden">{brief.summaryAr}</p>
+        <p className="mt-4 text-xs leading-relaxed whitespace-pre-line text-[var(--text-secondary)] max-md:hidden">{brief.summaryAr}</p>
       )}
     </section>
   );
@@ -285,8 +295,8 @@ function SystemCard({ overview }: { overview: ExecutiveOverview }) {
     { label: 'جهات في قائمة المنع', value: overview.globalSuppressionsCount },
   ];
   return (
-    <section aria-label="النظام والأمان" className="glass-panel rise-in rounded-[1.75rem] p-5 md:p-6">
-      <h2 className="text-xl md:text-2xl">النظام والأمان</h2>
+    <section aria-label="النظام والأمان" className="glass-panel rise-in rounded-[1.75rem] p-4 md:p-6">
+      <h2 className="text-xl">النظام والأمان</h2>
       <dl className="mt-4 space-y-2 text-xs">
         {facts.map((fact) => (
           <div key={fact.label} className="flex items-center justify-between">
@@ -295,7 +305,7 @@ function SystemCard({ overview }: { overview: ExecutiveOverview }) {
           </div>
         ))}
       </dl>
-      <div className="mt-4 space-y-2 border-t border-[var(--glass-border)] pt-4 text-[11px] max-md:hidden">
+      <div className="mt-4 space-y-2 border-t border-[var(--glass-border)] pt-4 text-xs max-md:hidden">
         {overview.recentAuditLogs.slice(0, AUDIT_ROWS).map((log) => (
           <div key={log.id} className="flex items-center justify-between gap-3">
             <span className="ltr-value truncate">{log.action}</span>

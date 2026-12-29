@@ -25,16 +25,13 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { GlassCard, MetricRing, StatusBadge } from '../../components/ui/GlassPrimitives';
+import { Waiting } from '../../components/motion/Waiting';
 import { TactileMetricCard } from '../../components/ui/BentoWidgets';
 import { api, ApiError, type ContentStageUpdatedEvent, type ServiceOffer, type WorkspaceDetail } from '../../lib/api';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
 import { LeadsManagerPanel } from '../crm/LeadsManagerPanel';
 
-const tabLoading = (
-  <div role="status" className="py-16 text-center text-sm text-[var(--text-secondary)]">
-    جاري التحميل...
-  </div>
-);
+const tabLoading = <Waiting />;
 const EmailCampaignPage = lazy(async () => ({ default: (await import('../campaign/EmailCampaignPage')).EmailCampaignPage }));
 const DealsKanbanPanel = lazy(async () => ({ default: (await import('../crm/DealsKanbanPanel')).DealsKanbanPanel }));
 const PitchesApprovalPage = lazy(async () => ({ default: (await import('../pitches/PitchesApprovalPage')).PitchesApprovalPage }));
@@ -404,20 +401,22 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
     return <GlassCard className="p-8 text-center text-sm text-red-400">{error ?? 'المساحة غير متاحة.'}</GlassCard>;
   }
 
+  // On a phone a section opens on its own content; the project's summary sits in its overview and settings
+  const summaryOnPhone = activeTab === 'overview' || activeTab === 'settings' ? '' : 'max-lg:hidden';
   const weights = detail.activeIcp ? (JSON.parse(detail.activeIcp.weightsJson) as Record<string, number>) : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Sleek Workspace Glass Hero Banner (No redundant duplicate 7-button row!) */}
       <div
-        className="glass-hero-card overflow-hidden rounded-[1.75rem] p-5 sm:p-6"
+        className={`glass-hero-card overflow-hidden rounded-[1.75rem] p-4 sm:p-6 ${summaryOnPhone}`}
         style={{ background: `color-mix(in srgb, ${theme.accent} 14%, var(--panel))` }}
       >
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="ltr-value rounded-full px-3 py-0.5 text-[11px] font-extrabold"
+                className="ltr-value rounded-full px-3 py-0.5 text-xs font-extrabold"
                 style={{ backgroundColor: theme.accent, color: theme.accentText }}
               >
                 /api/w/{detail.summary.slug}
@@ -427,7 +426,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                 label={detail.settings.sendingPaused ? 'إيقاف طوارئ مفعل' : 'مساحة معزولة بالكامل'}
               />
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold">{detail.summary.nameAr}</h2>
+            <h2 className="mt-2 text-xl font-extrabold">{detail.summary.nameAr}</h2>
             <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">{detail.summary.descriptionAr}</p>
           </div>
 
@@ -446,7 +445,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
       </div>
 
       {/* Compact 4-Card Workspace Bento KPI Strip */}
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-4 xl:grid-cols-4 ${summaryOnPhone}`}>
         <TactileMetricCard
           title="العملاء المحتملين (Leads)"
           value={detail.summary.leadsCount}
@@ -562,7 +561,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
       </Suspense>
 
       {activeTab === 'connections' && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Phase 2.7: Workspace-Isolated Composio & Health Control Strip */}
           <GlassCard strong className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
             <div className="space-y-1">
@@ -570,7 +569,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                 <ShieldCheck className="h-4 w-4" />
                 <span>عزل تام لحساب Composio وهوية السوشيال لهذه المساحة (المرحلة 2.7)</span>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 كل منصة هنا مربوطة بمفتاح Composio المستقل لـ <strong>{detail.summary.nameAr}</strong> فقط؛ لا يمكن لأي مساحة الوصول لحسابات مساحة أخرى، ويكتشف النظام انتهاء الصلاحية (`Expired`) تلقائياً كل 10 دقائق.
               </p>
             </div>
@@ -578,7 +577,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
               <button
                 onClick={handleCheckSocialHealth}
                 disabled={socialBusy}
-                className="glass-pill flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-bold disabled:opacity-50"
+                className="glass-pill flex items-center gap-2 rounded-xl px-4 py-2 font-bold disabled:opacity-50"
               >
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 <span>فحص الصلاحية وقفل الهوية</span>
@@ -586,7 +585,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
               <button
                 onClick={handleSyncSocialInbox}
                 disabled={socialBusy}
-                className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-extrabold shadow transition hover:brightness-110 disabled:opacity-50"
+                className="flex items-center gap-2 rounded-xl px-4 py-2 font-extrabold shadow transition hover:brightness-110 disabled:opacity-50"
                 style={{ backgroundColor: theme.accent, color: theme.accentText }}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${socialBusy ? 'animate-spin' : ''}`} />
@@ -596,7 +595,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
           </GlassCard>
 
           {/* Platform Glass Grid (Gmail, IG, FB, LinkedIn, WhatsApp) */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {PLATFORM_CARDS.map((p) => {
               const Icon = p.icon;
               const matched = detail.connectedAccounts.find((a) => a.platform === p.key);
@@ -633,19 +632,19 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                       <StatusBadge status={badgeStatus} label={badgeLabel} />
                     </div>
                     <h4 className="mt-3 text-sm font-extrabold">{p.label}</h4>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-muted)]">{p.desc}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{p.desc}</p>
                     {matched?.lastError && (
-                      <div className="mt-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-[10px] text-red-300">
+                      <div className="mt-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-xs text-red-300">
                         {matched.lastError}
                       </div>
                     )}
                   </div>
-                  <div className="mt-3 space-y-1.5">
+                  <div className="mt-3 space-y-2">
                     {supportsComposio && (
                       <button
                         onClick={() => handleStartComposioOAuth(p.key)}
                         disabled={socialBusy}
-                        className="flex w-full items-center justify-center gap-1 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] py-1.5 text-[11px] font-extrabold transition hover:bg-white/15 disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-1 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] py-1.5 text-xs font-extrabold transition hover:bg-white/15 disabled:opacity-50"
                       >
                         <ExternalLink className="h-3 w-3" />
                         <span>{matched?.status === 'Expired' ? 'إعادة الربط (Composio)' : 'ربط عبر Composio'}</span>
@@ -653,7 +652,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                     )}
                     <button
                       onClick={() => setAccPlatform(p.key)}
-                      className="glass-pill w-full rounded-xl py-1.5 text-[11px] font-bold"
+                      className="glass-pill w-full rounded-xl py-1.5 text-xs font-bold"
                     >
                       {matched ? matched.displayName : 'إضافة يدوية ↓'}
                     </button>
@@ -665,7 +664,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <GlassCard className="lg:col-span-7">
-              <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+              <h3 className="mb-3 flex items-center gap-2 text-xl font-extrabold">
                 <Lock className="h-4 w-4" style={{ color: theme.accent }} />
                 الحسابات المسجّلة لهذه المساحة (Account Identity Lock)
               </h3>
@@ -684,7 +683,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                     return (
                       <div
                         key={acc.id}
-                        className={`space-y-2.5 rounded-2xl border p-3.5 text-xs ${
+                        className={`space-y-2 rounded-2xl border p-4 text-xs ${
                           isExpired
                             ? 'border-amber-500/45 bg-amber-500/8'
                             : isError
@@ -696,19 +695,19 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-extrabold">{acc.displayName}</span>
-                              <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] font-bold">
+                              <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs font-bold">
                                 {acc.platform}
                               </span>
                               {acc.composioConnectionId && (
-                                <span className="ltr-value rounded-md bg-[var(--ai-cyan)]/15 px-2 py-0.5 text-[10px] text-[var(--ai-ink)]">
+                                <span className="ltr-value rounded-md bg-[var(--ai-cyan)]/15 px-2 py-0.5 text-xs text-[var(--ai-ink)]">
                                   Composio: {acc.composioConnectionId.slice(0, 12)}…
                                 </span>
                               )}
                             </div>
-                            <div className="ltr-value mt-1 text-[11px] text-[var(--text-muted)]">
+                            <div className="ltr-value mt-1 text-xs text-[var(--text-muted)]">
                               ID: {acc.externalAccountId} {acc.handleOrEmail ? `· ${acc.handleOrEmail}` : ''}
                             </div>
-                            <div className="mt-1 flex flex-wrap gap-3 text-[10px] text-[var(--text-muted)]">
+                            <div className="mt-1 flex flex-wrap gap-3 text-xs text-[var(--text-muted)]">
                               {acc.tokenExpiresAt && (
                                 <span className={isExpired ? 'font-bold text-amber-400' : ''}>
                                   صلاحية التوكن: {new Date(acc.tokenExpiresAt).toLocaleString('en-GB')}
@@ -719,7 +718,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                               )}
                             </div>
                             {acc.lastError && (
-                              <div className="mt-1.5 text-[11px] font-bold text-red-400">{acc.lastError}</div>
+                              <div className="mt-2 text-xs font-bold text-red-400">{acc.lastError}</div>
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -769,19 +768,19 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
 
                         {/* Account Identity Lock Explicit Verification Box */}
                         {isConfirmStepOpen && !acc.ownerConfirmedAt && (
-                          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-[11px]">
+                          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs">
                             <div className="font-extrabold text-emerald-300">
                               تأكيد قفل هوية الحساب (Account Identity Lock) لمساحة «{detail.summary.nameAr}»
                             </div>
                             <p className="mt-1 text-[var(--text-secondary)]">
                               تحقق من أن هذا الحساب الفعلي يخص <strong>{detail.summary.nameAr}</strong> تحديداً وليس مشروعاً آخر قبل فتح الإرسال والردود:
                             </p>
-                            <div className="ltr-value mt-2 grid grid-cols-1 gap-1 rounded-lg bg-[var(--glass-surface-subtle)] p-2 text-[10px] sm:grid-cols-3">
+                            <div className="ltr-value mt-2 grid grid-cols-1 gap-1 rounded-lg bg-[var(--glass-surface-subtle)] p-2 text-xs sm:grid-cols-3">
                               <div>Name: <strong>{acc.displayName}</strong></div>
                               <div>Handle: <strong>{acc.handleOrEmail ?? '—'}</strong></div>
                               <div>External ID: <strong>{acc.externalAccountId}</strong></div>
                             </div>
-                            <div className="mt-2.5 flex justify-end gap-2">
+                            <div className="mt-2 flex justify-end gap-2">
                               <button
                                 onClick={() => setConfirmingAccountId(null)}
                                 className="glass-pill rounded-lg px-3 py-1 font-bold"
@@ -796,7 +795,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                                   await load();
                                   onChanged();
                                 }}
-                                className="rounded-lg bg-emerald-500 px-3.5 py-1 font-extrabold text-[#121110]"
+                                className="rounded-lg bg-emerald-500 px-4 py-1 font-extrabold text-[#121110]"
                               >
                                 أؤكد أنه حساب {detail.summary.nameEn} ✓
                               </button>
@@ -811,8 +810,8 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
             </GlassCard>
 
             <GlassCard strong className="lg:col-span-5">
-              <h3 className="mb-1 text-base font-extrabold">ربط حساب سوشيال / بريد جديد</h3>
-              <p className="mb-3 text-[11px] text-[var(--text-muted)]">
+              <h3 className="mb-1 text-xl font-extrabold">ربط حساب سوشيال / بريد جديد</h3>
+              <p className="mb-3 text-xs text-[var(--text-muted)]">
                 يُربط تلقائياً بمفتاح Composio الخاص بهذه المساحة فقط (يُمنع استخدام مفتاح مساحة أخرى).
               </p>
               <form onSubmit={handleAddAccount} className="space-y-3 text-xs">
@@ -870,7 +869,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <GlassCard className="lg:col-span-7">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-base font-extrabold">
+              <h3 className="flex items-center gap-2 text-xl font-extrabold">
                 <Sparkles className="h-4 w-4" style={{ color: theme.accent }} />
                 أوزان تقييم العملاء (ICP v{detail.activeIcp?.version ?? 1})
               </h3>
@@ -889,10 +888,10 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
               </div>
             )}
 
-            <div className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 text-xs">
-              <div className="mb-1.5 font-bold">الهوية الرسمية ونبرة الخطاب</div>
+            <div className="mt-4 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4 text-xs">
+              <div className="mb-2 font-bold">الهوية الرسمية ونبرة الخطاب</div>
               <p className="text-[var(--text-secondary)]">{detail.brand.toneAr}</p>
-              <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-[var(--text-muted)]">
+              <div className="mt-3 flex flex-wrap gap-4 text-xs text-[var(--text-muted)]">
                 <span className="ltr-value flex items-center gap-1">
                   <Globe className="h-3.5 w-3.5" /> {detail.brand.websiteUrl}
                 </span>
@@ -903,19 +902,19 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
           </GlassCard>
 
           <GlassCard className="lg:col-span-5">
-            <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+            <h3 className="mb-3 flex items-center gap-2 text-xl font-extrabold">
               <Database className="h-4 w-4" style={{ color: theme.accent }} />
               مصادر جلب العملاء المجانية ($0)
             </h3>
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {detail.leadSources.map((src) => (
                 <div
                   key={src.id}
-                  className="flex items-center justify-between rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] px-4 py-2.5 text-xs"
                 >
                   <div>
                     <div className="font-bold">{src.displayNameAr}</div>
-                    <div className="ltr-value text-[11px] text-[var(--text-muted)]">
+                    <div className="ltr-value text-xs text-[var(--text-muted)]">
                       {src.sourceKey} · Max {src.dailyQuota}/day
                     </div>
                   </div>
@@ -940,13 +939,13 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
 
           {/* Editable Real Project Dossier, Product Modules & Portfolio (Feeds Emails + PDFs) */}
           <GlassCard strong className="lg:col-span-12">
-            <h3 className="mb-1 text-base font-extrabold">
+            <h3 className="mb-1 text-xl font-extrabold">
               ملف المشروع الحقيقي، مزايا التطبيق/النظام، وسابقة الأعمال (مصدر الإيميلات والـ PDF)
             </h3>
             <p className="mb-4 text-xs text-[var(--text-secondary)]">
               كل معلومة هنا حقيقية وقابلة للتعديل بالكامل من طرفك، وتُستخدم مباشرة في كتابة الإيميلات المخصصة وشرائح الـ PDF لهذا المشروع فقط.
             </p>
-            <form onSubmit={handleSaveBrandDossier} className="grid grid-cols-1 gap-3.5 text-xs lg:grid-cols-2">
+            <form onSubmit={handleSaveBrandDossier} className="grid grid-cols-1 gap-4 text-xs lg:grid-cols-2">
               <div>
                 <label className="mb-1 block font-bold">الشعار التعريفي للمشروع (Tagline)</label>
                 <input value={brandTagline} onChange={(e) => setBrandTagline(e.target.value)} className="pharos-input w-full rounded-xl px-3 py-2.5" />
@@ -984,8 +983,8 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
       {activeTab === 'catalog' && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <GlassCard className="lg:col-span-7">
-            <h3 className="mb-4 text-base font-extrabold">كتالوج الخدمات والأسعار المعتمد (مصدر الحقيقة الوحيد للعروض)</h3>
-            <div className="space-y-2.5">
+            <h3 className="mb-4 text-xl font-extrabold">كتالوج الخدمات والأسعار المعتمد (مصدر الحقيقة الوحيد للعروض)</h3>
+            <div className="space-y-2">
               {detail.services.map((s) => (
                 <div
                   key={s.id}
@@ -998,17 +997,17 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-extrabold">{s.nameAr}</span>
-                      <span className="ltr-value text-[10px] text-[var(--text-muted)]">({s.nameEn})</span>
+                      <span className="ltr-value text-xs text-[var(--text-muted)]">({s.nameEn})</span>
                       {!s.isActive && <StatusBadge status="NotConnected" label="معطّلة" />}
                     </div>
                     <div className="mt-0.5 text-xs text-[var(--text-secondary)]">{s.summaryAr}</div>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="ltr-value shrink-0 text-end">
-                      <span className="text-base font-extrabold" style={{ color: theme.accent }}>
-                        {s.priceAmount.toLocaleString()} {s.currencyCode}
+                      <span className="text-xl font-extrabold" style={{ color: theme.accent }}>
+                        {s.priceAmount.toLocaleString('en-US')} {s.currencyCode}
                       </span>
-                      <div className="text-[10px] text-[var(--text-muted)]">{s.billingCycle}</div>
+                      <div className="text-xs text-[var(--text-muted)]">{s.billingCycle}</div>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
@@ -1034,7 +1033,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
 
           <GlassCard strong className="lg:col-span-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-base font-extrabold">
+              <h3 className="flex items-center gap-2 text-xl font-extrabold">
                 <Plus className="h-4 w-4" style={{ color: theme.accent }} />
                 {editingServiceId ? 'تعديل الخدمة المحددة' : 'إضافة خدمة أو باقة جديدة'}
               </h3>
@@ -1107,15 +1106,15 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
       {activeTab === 'settings' && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <GlassCard>
-            <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold">
+            <h3 className="mb-4 flex items-center gap-2 text-xl font-extrabold">
               <SlidersHorizontal className="h-4 w-4" style={{ color: theme.accent }} />
               ضوابط التشغيل والـ Approval Toggle
             </h3>
             <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
-              <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-3.5">
+              <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface-subtle)] p-4">
                 <div>
                   <div className="font-bold">طلب موافقتي قبل الإرسال (Approval Toggle)</div>
-                  <div className="text-[11px] text-[var(--text-muted)]">
+                  <div className="text-xs text-[var(--text-muted)]">
                     فوق 50% يتجهز تلقائياً وينتظر تأكيدك قبل الإرسال.
                   </div>
                 </div>
@@ -1155,7 +1154,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
 
               <button
                 type="submit"
-                className="rounded-2xl px-5 py-2.5 text-xs font-extrabold shadow"
+                className="rounded-2xl px-4 py-2.5 text-xs font-extrabold shadow"
                 style={{ backgroundColor: theme.accent, color: theme.accentText }}
               >
                 حفظ إعدادات المساحة
@@ -1164,7 +1163,7 @@ export function WorkspaceDetailPage({ slug, activeTab, lastContentStageEvent, on
           </GlassCard>
 
           <GlassCard>
-            <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold">
+            <h3 className="mb-4 flex items-center gap-2 text-xl font-extrabold">
               <Scale className="h-4 w-4 text-amber-400" />
               بوابة الامتثال القانوني (قانون 151 لسنة 2020)
             </h3>

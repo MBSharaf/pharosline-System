@@ -29,14 +29,14 @@ export function PublicUnsubscribePage({ token }: { token: string }) {
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
             <h1 className="text-xl font-extrabold">تم إلغاء الاشتراك بنجاح</h1>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{result.messageAr}</p>
-            <p className="ltr-value text-[11px] text-[var(--text-muted)]">
+            <p className="ltr-value text-xs text-[var(--text-muted)]">
               RFC 8058 One-Click Opt-Out Applied Globally Across All PHAROSLINE Projects.
             </p>
           </div>
         ) : (
           <div className="space-y-3">
             <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" />
-            <h1 className="text-lg font-extrabold">تعذّر التحقق من الرابط</h1>
+            <h1 className="text-xl font-extrabold">تعذّر التحقق من الرابط</h1>
             <p className="text-xs text-[var(--text-secondary)]">{error}</p>
           </div>
         )}

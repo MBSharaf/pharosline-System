@@ -151,16 +151,16 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
 
       <PhoneAndClaudePanel />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Add / Rotate Credential Form */}
         <GlassCard strong className="lg:col-span-5">
-          <div className="mb-4 flex items-center gap-2.5">
+          <div className="mb-4 flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[var(--pharos-amber-soft)] text-[var(--amber-ink)]">
               <KeyRound className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold">خزنة المفاتيح المشفّرة (Zero-Cost Vault)</h2>
-              <p className="text-[11px] text-[var(--text-muted)]">تُشفَّر بمفاتيح ASP.NET Data Protection خارج قاعدة البيانات</p>
+              <h2 className="text-xl font-extrabold">خزنة المفاتيح المشفّرة (Zero-Cost Vault)</h2>
+              <p className="text-xs text-[var(--text-muted)]">تُشفَّر بمفاتيح ASP.NET Data Protection خارج قاعدة البيانات</p>
             </div>
           </div>
 
@@ -250,7 +250,7 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
 
         {/* Saved Credentials List */}
         <GlassCard className="lg:col-span-7">
-          <h3 className="mb-4 text-base font-bold">المفاتيح المحفوظة ({credentials.length})</h3>
+          <h3 className="mb-4 text-xl font-bold">المفاتيح المحفوظة ({credentials.length})</h3>
           {credentials.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-8 text-center text-xs text-[var(--text-muted)]">
               لم تضف أي مفاتيح بعد. أضف Ollama المحلي أو Gemini/Groq Free أو مفتاح Composio لكل مساحة، وجرّب زر الاختبار المباشر.
@@ -265,18 +265,18 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold">{c.label}</span>
-                      <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-[10px] text-[var(--amber-ink)]">
+                      <span className="ltr-value rounded-md bg-[var(--glass-surface-subtle)] px-2 py-0.5 text-xs text-[var(--amber-ink)]">
                         {c.provider}
                       </span>
-                      <span className="ltr-value rounded-md border border-[var(--glass-border)] px-2 py-0.5 text-[10px]">
+                      <span className="ltr-value rounded-md border border-[var(--glass-border)] px-2 py-0.5 text-xs">
                         {c.workspaceSlug ? `ws:${c.workspaceSlug}` : 'global'}
                       </span>
                     </div>
-                    <div className="ltr-value mt-1.5 text-[11px] text-[var(--text-muted)]">
+                    <div className="ltr-value mt-2 text-xs text-[var(--text-muted)]">
                       Key: ••••••••{c.lastFour} {c.endpointUrl ? `· ${c.endpointUrl}` : ''}
                     </div>
                     {c.lastTestMessage && (
-                      <div className="mt-1 text-[11px] text-[var(--text-secondary)]">{c.lastTestMessage}</div>
+                      <div className="mt-1 text-xs text-[var(--text-secondary)]">{c.lastTestMessage}</div>
                     )}
                   </div>
 
@@ -313,7 +313,7 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
               {user.totpEnabled ? <ShieldCheck className="h-5 w-5" /> : <Shield className="h-5 w-5" />}
             </span>
             <div>
-              <h3 className="text-base font-bold">التحقق بخطوتين (Authenticator App TOTP 2FA)</h3>
+              <h3 className="text-xl font-bold">التحقق بخطوتين (Authenticator App TOTP 2FA)</h3>
               <p className="text-xs text-[var(--text-secondary)]">
                 حماية إضافية لحساب المالك وجميع مفاتيح الـ APIs ولوحة Hangfire.
               </p>
@@ -348,7 +348,7 @@ export function VaultSettingsPage({ user, workspaces, onProfileUpdated, onVaultC
                   />
                   <button
                     type="submit"
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 font-bold text-[#121110]"
+                    className="flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 font-bold text-[#121110]"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     تأكيد وتفعيل

@@ -1,4 +1,7 @@
+import type { CSSProperties } from 'react';
 import { LogOut, X } from 'lucide-react';
+import { SlidingPill } from '../../components/motion/SlidingPill';
+import { useSlideAway } from '../../components/motion/useSlideAway';
 import { cn } from '../../components/ui/GlassPrimitives';
 import type { OwnerProfile } from '../../lib/api';
 import { getWorkspaceTheme } from '../../lib/workspaceTheme';
@@ -7,24 +10,36 @@ import { PreferenceSwitches } from './ShellParts';
 
 const itemClass = (active: boolean) =>
   cn(
-    'flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-start text-xs font-bold transition',
-    active ? 'bg-[var(--solid)] text-[var(--on-solid)]' : 'text-[var(--text-secondary)] active:bg-[var(--glass-surface-subtle)]',
+    'stagger-row flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-start text-sm font-bold',
+    active ? 'text-[var(--on-solid)]' : 'text-[var(--text-secondary)]',
   );
+const order = (index: number) => ({ '--i': index }) as CSSProperties;
 
+/** A floating side menu: its rows come in one after another, one pill slides between them, and a swipe sends it back. */
 export function MobileDrawer(props: ShellProps & { user: OwnerProfile; onClose: () => void }) {
   const { view, lang, overview, user, onClose } = props;
   const ar = lang === 'ar';
+  const { panelRef, backdropRef, close, dragProps } = useSlideAway(ar ? 'right' : 'left', onClose);
+  // The screen changes at once, behind the menu while it leaves
   const go = (target: NavView) => {
     props.onNavigate(target);
-    onClose();
+    close();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex lg:hidden">
-      <div className="fade-in fixed inset-0 bg-black/60" onClick={onClose} />
-      <aside className="drawer-in relative z-10 flex h-full w-72 flex-col bg-[var(--shell)] p-4">
+    <div className="fixed inset-0 z-50 flex p-2 lg:hidden">
+      <div ref={backdropRef} className="fade-in fixed inset-0 bg-black/60" onClick={() => close()} />
+      <aside
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={ar ? 'القائمة' : 'Menu'}
+        {...dragProps}
+        className="drawer-in glass-shell relative z-10 flex h-full w-80 max-w-[calc(100vw-4rem)] touch-pan-y flex-col rounded-[2rem] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] outline-none"
+      >
         <div className="flex items-center justify-between gap-3 pb-4">
-          <button type="button" onClick={() => go({ kind: 'overview' })} className="flex items-center gap-2.5">
+          <button type="button" onClick={() => go({ kind: 'overview' })} className="flex items-center gap-2">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--pharos-cream)] p-1.5">
               <img src="/assets/pharosline-logo.png" alt="" className="h-full w-full object-contain" />
             </span>
@@ -32,17 +47,18 @@ export function MobileDrawer(props: ShellProps & { user: OwnerProfile; onClose: 
           </button>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => close()}
             aria-label={ar ? 'إغلاق القائمة الجانبية' : 'Close Navigation'}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--panel)]"
+            className="glass-layer flex h-11 w-11 items-center justify-center rounded-full"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+        <div className="no-scrollbar relative isolate min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <SlidingPill />
           <nav aria-label={ar ? 'القيادة المركزية' : 'Command Center'}>
-            {SCREENS.map(({ kind, label, icon: Icon }) => {
+            {SCREENS.map(({ kind, label, icon: Icon }, index) => {
               const badge = screenBadge(kind, overview);
               return (
                 <button
@@ -50,49 +66,52 @@ export function MobileDrawer(props: ShellProps & { user: OwnerProfile; onClose: 
                   type="button"
                   onClick={() => go({ kind })}
                   aria-current={view.kind === kind ? 'page' : undefined}
+                  style={order(index)}
                   className={itemClass(view.kind === kind)}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-5 w-5 shrink-0" />
                   <span className="min-w-0 flex-1 truncate">{label[lang]}</span>
-                  {badge > 0 && (
-                    <span className="ltr-value rounded-full bg-[var(--pharos-amber)] px-2 py-0.5 text-[10px] text-[#11100E]">{badge}</span>
-                  )}
+                  {badge > 0 && <span className="ltr-value badge-in rounded-full bg-[var(--pharos-amber)] px-2 text-xs text-[#11100E]">{badge}</span>}
                 </button>
               );
             })}
           </nav>
-          <nav aria-label={ar ? 'المشاريع المعزولة' : 'Isolated Workspaces'} className="border-t border-[var(--glass-border)] pt-3">
-            {(overview?.workspaces ?? []).map((ws) => {
+          <nav aria-label={ar ? 'المشاريع المعزولة' : 'Isolated Workspaces'} className="mt-2 border-t border-[var(--glass-border)] pt-2">
+            {(overview?.workspaces ?? []).map((ws, index) => {
               const active = view.kind === 'workspace' && view.slug === ws.slug;
+              const theme = getWorkspaceTheme(ws.slug);
               return (
                 <button
                   key={ws.id}
                   type="button"
                   onClick={() => go({ kind: 'workspace', slug: ws.slug, tab: 'leads' })}
                   aria-current={active ? 'page' : undefined}
+                  style={order(SCREENS.length + index)}
                   className={itemClass(active)}
                 >
                   <span
-                    className="mx-0.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: getWorkspaceTheme(ws.slug).accent }}
-                  />
+                    className="font-en flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs"
+                    style={{ backgroundColor: theme.accent, color: theme.accentText }}
+                  >
+                    {ws.nameEn.slice(0, 1)}
+                  </span>
                   <span className="min-w-0 flex-1 truncate">{ar ? ws.nameAr : ws.nameEn}</span>
-                  <span className="ltr-value text-[11px] opacity-70">{ws.leadsCount}</span>
+                  <span className="ltr-value text-xs opacity-80">{ws.leadsCount}</span>
                 </button>
               );
             })}
           </nav>
         </div>
 
-        <div className="space-y-3 border-t border-[var(--glass-border)] pt-3">
+        <div className="space-y-4 border-t border-[var(--glass-border)] pt-4">
           <PreferenceSwitches {...props} />
-          <div className="flex items-center gap-2.5 text-xs">
+          <div className="flex items-center gap-3 text-xs">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--solid)] font-bold text-[var(--on-solid)]">
               {user.displayName.slice(0, 2).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
               <div className="truncate font-bold">{user.displayName}</div>
-              <div className="ltr-value truncate text-[10px] text-[var(--text-muted)]">{user.email}</div>
+              <div className="ltr-value truncate text-[var(--text-muted)]">{user.email}</div>
             </div>
             <button
               type="button"
@@ -100,7 +119,7 @@ export function MobileDrawer(props: ShellProps & { user: OwnerProfile; onClose: 
               aria-label={ar ? 'تسجيل الخروج' : 'Sign out'}
               className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-muted)]"
             >
-              <LogOut className="h-4.5 w-4.5" />
+              <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>
